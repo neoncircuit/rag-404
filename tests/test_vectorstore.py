@@ -1,0 +1,99 @@
+"""
+Tests for the ChromaDB vector store.
+"""
+
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+from src.rag.vectorstore import ChromaVectorStore
+from src.rag.chunker import Chunk
+
+
+class TestChromaVectorStore:
+    @pytest.fixture
+    def store(self, tmp_path):
+        return ChromaVectorStore(
+            persist_directory=str(tmp_path / "chroma"),
+            collection_name="test",
+        )
+
+    @pytest.fixture
+    def sample_chunks(self):
+        return [
+            Chunk(content="HIPAA protects patient data", document_id="d1", chunk_index=0,
+                  metadata={"source": "a.txt", "file_type": "txt"}),
+            Chunk(content="Encryption is required for ePHI", document_id="d1", chunk_index=1,
+                  metadata={"source": "a.txt", "file_type": "txt"}),
+            Chunk(content="Python is a programming language", document_id="d2", chunk_index=0,
+                  metadata={"source": "b.txt", "file_type": "txt"}),
+        ]
+
+    @pytest.fixture
+    def sample_embeddings(self):
+        np.random.seed(42)
+        return np.random.randn(3, 384).tolist()
+
+    def test_add_and_query(self, store, sample_chunks, sample_embeddings):
+        store.add_documents(sample_chunks, sample_embeddings)
+
+        results = store.query(
+            query_embedding=sample_embeddings[0],
+            n_results=2,
+        )
+        assert len(results["documents"]) == 2
+
+    def test_collection_stats(self, store, sample_chunks, sample_embeddings):
+        store.add_documents(sample_chunks, sample_embeddings)
+        stats = store.get_collection_stats()
+        assert stats["document_count"] == 3
+        assert stats["collection_name"] == "test"
+
+    def test_list_collections(self, store):
+        collections = store.list_collections()
+        assert "test" in collections
+
+    def test_create_collection(self, store):
+        store.create_collection("new_collection")
+        assert "new_collection" in store.list_collections()
+
+    def test_switch_collection(self, store, sample_chunks, sample_embeddings):
+        store.add_documents(sample_chunks, sample_embeddings)
+
+        store.create_collection("other")
+        store.switch_collection("other")
+
+        stats = store.get_collection_stats()
+        assert stats["collection_name"] == "other"
+        assert stats["document_count"] == 0
+
+    def test_delete_collection(self, store):
+        store.create_collection("temp")
+        assert "temp" in store.list_collections()
+
+        store.delete_collection("temp")
+        assert "temp" not in store.list_collections()
+
+    def test_delete_documents(self, store, sample_chunks, sample_embeddings):
+        store.add_documents(sample_chunks, sample_embeddings)
+        assert store.get_collection_stats()["document_count"] == 3
+
+        store.delete_documents([sample_chunks[0].chunk_id])
+        assert store.get_collection_stats()["document_count"] == 2
+
+    def test_add_empty(self, store):
+        store.add_documents([], [])  # Should not raise
+
+    def test_mismatch_raises(self, store, sample_chunks):
+        from src.handlers.error_handler import VectorStoreError
+        with pytest.raises(VectorStoreError):
+            store.add_documents(sample_chunks, [[0.1, 0.2]])  # Wrong count
+
+    def test_upsert_idempotent(self, store, sample_chunks, sample_embeddings):
+        store.add_documents(sample_chunks, sample_embeddings)
+        store.add_documents(sample_chunks, sample_embeddings)  # Upsert same IDs
+        assert store.get_collection_stats()["document_count"] == 3

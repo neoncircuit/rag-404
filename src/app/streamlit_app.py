@@ -1,0 +1,124 @@
+"""
+RAG-404: Offline-First RAG Desktop Application.
+
+Launch with: streamlit run src/app/streamlit_app.py
+"""
+
+import streamlit as st
+
+from src.app.state import (
+    initialize_session,
+    get_pipeline,
+    add_message,
+    get_messages,
+    get_settings,
+)
+from collections.abc import Generator
+
+from src.app.components import (
+    render_sidebar,
+    render_document_upload,
+    render_chat_message,
+)
+
+
+def stream_to_chat(generator: Generator[str, None, None]) -> str:
+    """
+    Stream LLM output chunks into a Streamlit chat message.
+
+    Renders tokens progressively with a cursor indicator, then finalises
+    the rendered markdown when the stream ends.
+
+    Args:
+        generator: Yields text chunks from an LLM stream.
+
+    Returns:
+        The complete accumulated response string.
+    """
+    placeholder = st.empty()
+    full_text = ""
+    for chunk in generator:
+        full_text += chunk
+        placeholder.markdown(full_text + "▌")
+    placeholder.markdown(full_text)
+    return full_text
+
+
+def main() -> None:
+    """
+    Entry point for the RAG-404 Streamlit application.
+
+    Configures the page, initialises session state, renders the sidebar,
+    document upload section, and handles the chat input/response loop.
+    """
+    st.set_page_config(
+        page_title="RAG-404",
+        page_icon="🔒",
+        layout="wide",
+        initial_sidebar_state="expanded",
+    )
+
+    # Initialize session state
+    initialize_session()
+
+    # Initialize pipeline before rendering sidebar so model status is accurate
+    pipeline = get_pipeline()
+
+    # Sidebar
+    render_sidebar()
+
+    # Main content
+    st.title("RAG-404: Offline Document Q&A")
+    st.caption(
+        "Ask questions about your documents. Everything runs locally -- "
+        "no data leaves your machine."
+    )
+
+    if not pipeline:
+        st.error(
+            "Could not initialize the RAG pipeline. "
+            "Check that Ollama is running (`ollama serve`) or that "
+            "a GGUF model is configured in `config/model_config.yaml`."
+        )
+        st.stop()
+
+    # Document upload section
+    with st.expander("Upload Documents", expanded=False):
+        render_document_upload(pipeline)
+
+    st.divider()
+
+    # Summarization triggered by "Summarize Document" button
+    if st.session_state.pop("run_summarization", False):
+        doc_id = st.session_state.pop("summarize_document_id", None)
+        doc_name = st.session_state.pop("summarize_document_name", "the indexed document")
+        add_message("user", f"Summarize: {doc_name}")
+        render_chat_message("user", f"Summarize: {doc_name}")
+        with st.chat_message("assistant"):
+            result = stream_to_chat(pipeline.summarize_document(document_id=doc_id))
+        add_message("assistant", result)
+
+    # Chat history
+    for msg in get_messages():
+        render_chat_message(msg["role"], msg["content"])
+
+    # Chat input
+    if user_input := st.chat_input("Ask a question about your documents..."):
+        settings = get_settings()
+        add_message("user", user_input)
+        render_chat_message("user", user_input)
+        with st.chat_message("assistant"):
+            result = stream_to_chat(pipeline.query_stream(
+                user_input,
+                history=st.session_state.messages,
+                n_results=settings["n_results"],
+                max_tokens=settings["max_tokens"],
+                temperature=settings["temperature"],
+                system_prompt=settings.get("system_prompt"),
+                min_confidence=settings["min_confidence"],
+            ))
+        add_message("assistant", result)
+
+
+if __name__ == "__main__":
+    main()

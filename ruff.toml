@@ -1,0 +1,28 @@
+# Ruff configuration for RAG-404
+target-version = "py310"
+line-length = 120
+
+[lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "SIM", # flake8-simplify
+]
+ignore = [
+    "E501",   # line too long (handled by formatter)
+    "B008",   # do not perform function call in argument defaults
+    "SIM108", # use ternary operator
+]
+
+[lint.per-file-ignores]
+"tests/*" = ["B011", "SIM300"]
+"notebooks/*" = ["E402", "F811"]
+"examples/*" = ["E402"]
+
+[format]
+quote-style = "double"
+indent-style = "space"

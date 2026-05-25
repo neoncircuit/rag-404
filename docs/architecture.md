@@ -1,0 +1,393 @@
+# System Architecture
+
+## Overview
+
+RAG-404 is a fully offline Retrieval-Augmented Generation system. The architecture has four layers:
+
+```mermaid
+graph TB
+    subgraph UI["Streamlit UI (src/app/)"]
+        Chat[Chat Interface]
+        Upload[Document Upload]
+        Settings[Settings Panel]
+        Status[System Status]
+    end
+
+    subgraph Pipeline["RAG Pipeline (src/rag/pipeline.py)"]
+        Ingestion[Ingestion\nPDF, DOCX, TXT, MD]
+        Chunker[Chunker\nRecursive, Semantic, Sentence]
+        Retriever[Retriever\nDense + BM25 Hybrid + RRF Fusion]
+        Reranker[Re-ranker\nCross-Encoder]
+        Rewriter[Query Rewriter\nMulti-turn]
+        HyDE[HyDE\nHypothetical Docs]
+        Sanitizer[Input Sanitizer\nInjection Defense]
+        Prompt[Prompt Engineering\nTemplates, Few-shot]
+    end
+
+    subgraph Infra["Infrastructure Layer"]
+        LLM[LLM Backend\nsrc/llm/]
+        Embedder[Embedding Client\nSentence Transformers]
+        VectorDB[(ChromaDB\ndata/embeddings/chroma/)]
+        Cache[(Cache\nSQLite - data/cache/)]
+        Logger[Logger / Error Handler]
+        MLflow[MLflow Client\nsrc/utils/mlflow_client.py]
+    end
+
+    subgraph Eval["Evaluation (src/eval/)"]
+        JudgeOllama[Ollama Judge\nLocal]
+        JudgeGemini[Gemini Judge\nCloud API]
+        JudgeAnthropic[Anthropic Judge\nCloud API]
+        Metrics[Retrieval Metrics\nPrecision/Recall/MRR]
+    end
+
+    subgraph LLMBackends["LLM Backends"]
+        Ollama[Ollama Client\nlocalhost:11434]
+        LlamaCpp[llama.cpp Client\nDirect GGUF loading]
+    end
+
+    UI --> Pipeline
+    Ingestion --> Chunker --> Retriever --> Prompt
+    Pipeline --> Infra
+    Pipeline --> Eval
+    LLM --> LLMBackends
+```
+
+## Component Dependencies
+
+```mermaid
+graph TD
+    App[streamlit_app.py] --> RAG[RAGPipeline]
+    RAG --> LLM[LLM Client]
+    RAG --> Embed[LocalEmbeddingClient]
+    RAG --> Store[(ChromaVectorStore)]
+    RAG --> Ret[Retriever]
+    RAG --> Chunk[TextChunker]
+    RAG --> Loader[DocumentLoader]
+    RAG --> Template[RAGPromptTemplate]
+    RAG --> BM25[BM25Retriever]
+    RAG --> Reranker[CrossEncoderReranker]
+    RAG --> Rewriter[QueryRewriter]
+    RAG --> HyDE[HyDETransformer]
+    RAG --> Sanitizer[InputSanitizer]
+    RAG --> ECache[(EmbeddingCache)]
+    RAG --> RCache[(ResponseCache)]
+    RAG --> MLF[MLflowClient]
+    MLF --> MLS[MLflow Server\nlocalhost:5000]
+    RAG --> Evaluator[RAGEvaluator]
+    Evaluator --> Judge[JudgeBase]
+    Judge --> OJ[OllamaJudge]
+    Judge --> GJ[GeminiJudge]
+    Judge --> AJ[AnthropicJudge]
+    Evaluator --> RMetrics[Retrieval Metrics]
+    Evaluator --> MLF
+    LLM --> Base[LocalLLMBase]
+    Base --> OC[OllamaClient]
+    Base --> LC[LlamaCppClient]
+    Ret --> Store
+    Store --> Chroma[(ChromaDB)]
+```
+
+## Data Flow
+
+### Document Ingestion
+```mermaid
+flowchart TD
+    A[User uploads file] --> B[DocumentLoader\nDetect file type]
+    B --> C[Extract text + metadata\nSource, pages, dates]
+    C --> D[TextChunker\nSplit into overlapping passages]
+    D --> E[LocalEmbeddingClient\nGenerate vector per chunk]
+    E --> F[(ChromaVectorStore\nStore chunks + embeddings + metadata)]
+```
+
+### Query Processing
+```mermaid
+flowchart TD
+    A[User asks a question] --> S[InputSanitizer\nStrip injection patterns]
+    S --> R[QueryRewriter\nResolve follow-ups into standalone query]
+    R --> H{HyDE enabled?}
+    H -->|Yes| H2[HyDETransformer\nGenerate hypothetical answer]
+    H -->|No| E[Embed the query]
+    H2 --> E
+    E --> D[Dense Retrieval\nSearch ChromaVectorStore]
+    E --> BM[BM25 Retrieval\nKeyword search]
+    D --> F[RRF Fusion\nMerge dense + sparse results]
+    BM --> F
+    F --> RR{Re-rank enabled?}
+    RR -->|Yes| RR2[CrossEncoderReranker\nRe-score top-K candidates]
+    RR -->|No| T[RAGPromptTemplate\nFormat context + query]
+    RR2 --> T
+    T --> LLM[LLM Client\nGenerate answer - streaming]
+    LLM --> OUT[Response with source citations]
+```
+
+## Configuration
+
+All configuration is centralized in `config/`:
+
+| File | Purpose |
+|------|---------|
+| `model_config.yaml` | LLM backend, model paths, generation parameters |
+| `prompt_templates.yaml` | System prompts, RAG templates, chunking/retrieval settings |
+| `logging_config.yaml` | Log levels, handlers, output format |
+
+Environment variables in `.env` can override config values.
+
+## Directory Purposes
+
+| Directory | Contents | Persisted in Git |
+|-----------|----------|-----------------|
+| `src/` | All source code | Yes |
+| `src/eval/` | Evaluation framework (judges, metrics, data models) | Yes |
+| `config/` | YAML configuration | Yes |
+| `docs/` | Module documentation | Yes |
+| `examples/` | Runnable demo scripts | Yes |
+| `notebooks/` | Interactive Jupyter notebooks | Yes |
+| `tests/` | Unit and integration tests | Yes |
+| `tests/fixtures/documents/` | Synthetic legal/medical test documents | Yes |
+| `scripts/` | Helper scripts (setup, model download, test doc download) | Yes |
+| `models/` | Downloaded LLM/embedding models | No (gitignored) |
+| `data/cache/` | SQLite cache databases | No (gitignored) |
+| `data/embeddings/` | ChromaDB persistence | No (gitignored) |
+| `data/outputs/` | Logs and exported data | No (gitignored) |
+| `data/prompts/` | User-saved custom prompts | Yes |
+| `data/test_documents/` | Downloaded public domain test documents | No (gitignored) |
+
+## Experiment Tracking
+
+RAG-404 uses a shared MLflow container for experiment tracking. The tracking server is managed externally (see docker-services repo) and runs on `localhost:5000`.
+
+```mermaid
+flowchart LR
+    RAG[RAGPipeline] --> MC[MLflowClient]
+    MC --> |tracking_uri| MLS[(MLflow Server)]
+    MC --> |experiment: rag-404| MLS
+```
+
+Configuration is in `config/model_config.yaml` under the `mlflow` section, with `MLFLOW_TRACKING_URI` env var override. The client degrades gracefully — if the server is unreachable, the pipeline runs normally without tracking. Disabled by default to avoid overhead during development.
+
+### Logged Data
+
+| Pipeline Method | Parameters | Metrics |
+|----------------|------------|---------|
+| `query()` | model, temperature, max_tokens, n_results, chunk_strategy, min_confidence, use_reranking, use_hybrid, use_hyde, has_history | latency_ms, tokens_used, sources_count, avg/min/max_retrieval_score |
+| `ingest()` | chunk_size, chunk_overlap, chunk_strategy, file_path | documents_loaded, chunks_created, embeddings_generated, time_elapsed_s |
+| `summarize_document()` | batch_size, max_tokens, temperature, max_batches, total_chunks, document_id | total_chunks, num_batches |
+
+## Evaluation Pipeline
+
+RAG-404 includes an LLM-as-a-judge evaluation framework for measuring retrieval and generation quality. See `docs/evaluation.md` for the full design specification.
+
+```mermaid
+flowchart TD
+    A[Sample: query + context + answer] --> B[Retrieval Metrics]
+    A --> C[LLM-as-a-Judge]
+    B --> B1[Precision@K]
+    B --> B2[Recall@K]
+    B --> B3[Reciprocal Rank]
+    C --> C1[Faithfulness 1-5]
+    C --> C2[Relevance 1-5]
+    C --> C3[Completeness 1-5]
+    B1 --> D[RAGEvaluator]
+    B2 --> D
+    B3 --> D
+    C1 --> D
+    C2 --> D
+    C3 --> D
+    D --> MLF[(MLflow\nper-sample + aggregates)]
+```
+
+### Judge Backends
+
+| Backend | Package | Config Key | API Key Env Var | Notes |
+|---------|---------|-----------|-----------------|-------|
+| Ollama (local) | `ollama` (already installed) | `ollama` | None | Works offline |
+| Google Gemini | `google-genai` | `gemini` | `GOOGLE_API_KEY` | Vertex AI Express Mode, uses GCP credits |
+| Anthropic Claude | `anthropic` | `anthropic` | `ANTHROPIC_API_KEY` | Cloud API |
+
+The Gemini judge uses **Vertex AI Express Mode** by default (`use_vertex_ai: true`), which routes through `aiplatform.googleapis.com` and consumes GCP billing credits. A region-specific endpoint is configured via `http_options` since the SDK's `location` parameter is mutually exclusive with `api_key`. Set `use_vertex_ai: false` to fall back to the Gemini Developer API.
+
+All judge backends share a `JudgeBase` abstract interface with `score()` and `health_check()` methods. Cloud SDK imports are lazy — the system works without them installed (Ollama judge only).
+
+### Configuration
+
+Evaluation is disabled by default. Enable in `config/model_config.yaml`:
+
+```yaml
+advanced_rag:
+  evaluation:
+    enabled: true
+    judge:
+      backend: "ollama"     # ollama | gemini | anthropic
+      temperature: 0.1
+      max_tokens: 128
+      ollama:
+        model: "mistral"
+      gemini:
+        model: "gemini-2.5-flash"
+        use_vertex_ai: true
+        location: "asia-southeast1"
+      anthropic:
+        model: "claude-sonnet-4-20250514"
+```
+
+Or toggle from the Streamlit sidebar Settings panel.
+
+### Evaluation Logged Data
+
+| Metric | Type | Description |
+|--------|------|-------------|
+| `precision_at_k` | Retrieval | Fraction of top-K chunks that are relevant |
+| `recall_at_k` | Retrieval | Fraction of relevant chunks found in top-K |
+| `reciprocal_rank` | Retrieval | 1/rank of first relevant chunk |
+| `faithfulness` | Judge (1-5) | Every claim supported by context? |
+| `relevance` | Judge (1-5) | Answer addresses the question? |
+| `completeness` | Judge (1-5) | All key points covered? |
+| `latency_ms` | Timing | Evaluation time per sample |
+
+Enable tracking in `config/model_config.yaml`:
+
+```yaml
+mlflow:
+  enabled: true
+```
+
+Verify connectivity:
+
+```bash
+python scripts/test_mlflow_connection.py
+```
+
+View runs in the MLflow UI at `http://localhost:5000`.
+
+## Security Architecture
+
+RAG-404 implements a 4-layer defense model against prompt injection attacks. All layers are local (no cloud calls) and config-driven.
+
+```mermaid
+flowchart TD
+    subgraph Layer1["Layer 1: Ingestion"]
+        CV[ContentValidator]
+        CV --> VH[Strip HTML]
+        CV --> VU[Strip Hidden Unicode]
+        CV --> VS[Score Injection Patterns]
+        VS --> VR{Score > threshold?}
+        VR -->|Yes| REJ[Reject Document]
+        VR -->|No| ACC[Accept + Clean]
+    end
+
+    subgraph Layer2["Layer 2: Retrieval"]
+        RF[RetrievalSecurityFilter]
+        RF --> SC[Sanitize Context]
+        RF --> IS[Injection Score per Chunk]
+        IS --> DR{Score > threshold?}
+        DR -->|Yes| DROP[Drop Chunk]
+        DR -->|No| KEEP[Sanitize + Keep]
+        KEEP --> MC[Enforce max_chunks]
+    end
+
+    subgraph Layer3["Layer 3: Context Assembly"]
+        CA[ContextAssembler]
+        CA --> HF[Harden System Prompt]
+        CA --> WC[Wrap Context in Tags]
+        HF --> SEC[Security Framing]
+        WC --> TAGS['<retrieved_content source=untrusted>']
+    end
+
+    subgraph Layer4["Layer 4: Output"]
+        OV[OutputValidator]
+        OV --> II[Check Injection Influence]
+        OV --> TD[Check Topic Divergence]
+        OV --> DE[Check Data Exfiltration]
+        II --> WARN[Log Warnings]
+        TD --> WARN
+        DE --> WARN
+    end
+
+    DOC[Uploaded Document] --> CV
+    ACC --> CHUNK[Chunk + Embed]
+    RET[Retrieved Chunks] --> RF
+    MC --> CA
+    CA --> LLM[LLM Generation]
+    LLM --> OV
+    WARN --> AUDIT[(Security Audit Log)]
+```
+
+### Defense Layers
+
+| Layer | Module | What it does | When it runs |
+|-------|--------|-------------|--------------|
+| **1. Ingestion** | `src/rag/content_validator.py` | Strips HTML, hidden Unicode; scores injection patterns; rejects suspicious documents | Before chunking |
+| **2. Retrieval** | `src/rag/retrieval_filter.py` + `input_sanitizer.py` | Sanitizes chunk content, drops high-score chunks, enforces max chunk count | After reranking, before prompt formatting |
+| **3. Context Assembly** | `src/rag/context_assembler.py` | Wraps context in delimiter tags, prepends security framing to system prompt | Before template formatting |
+| **4. Output** | `src/rag/output_validator.py` | Checks response for injection influence, topic divergence, data exfiltration | After LLM generation (log & warn, don't suppress) |
+
+### Audit Logging
+
+All security events are logged to `data/security_audit.log` in JSONL format via `src/utils/security_logger.py`.
+
+```mermaid
+flowchart LR
+    CV[ContentValidator] --> SAL[(SecurityAuditLogger)]
+    RF[RetrievalSecurityFilter] --> SAL
+    OV[OutputValidator] --> SAL
+    SAL --> LOG[data/security_audit.log\nJSONL format]
+```
+
+| Event Layer | Fields Logged |
+|------------|---------------|
+| Ingestion | source, action (accepted/cleaned/rejected), injection_score |
+| Retrieval | query, chunks_before, chunks_after, dropped_reasons |
+| Output | query, passed, injection_influence_score, topic_divergence_score, exfiltration_risk_score, warnings |
+
+### Configuration
+
+Security is controlled via `config/model_config.yaml` under the `security` section. Each layer has independent toggles:
+
+```yaml
+security:
+  enabled: true                    # Master switch
+  ingestion:
+    strip_html: true
+    strip_hidden_unicode: true
+    max_injection_score: 0.5
+    max_document_length: 500000
+  retrieval:
+    sanitize_context: true
+    injection_detection: true
+    injection_score_threshold: 0.3
+    max_chunks: 5
+  context_assembly:
+    delimiter_tags: true
+    security_framing: true
+    sandwich_instructions: true
+    max_context_chars: 15000
+  output:
+    validate_response: true
+    check_injection_influence: true
+    check_topic_divergence: true
+    check_data_exfiltration: true
+  audit:
+    enabled: true
+    log_file: "data/security_audit.log"
+    log_clean_content: false
+```
+
+Set `security.enabled: false` to disable all layers with zero performance overhead.
+
+### Exceptions
+
+| Exception | Layer | When raised |
+|-----------|-------|-------------|
+| `SecurityValidationError` | Ingestion, Retrieval | Content fails injection score threshold or length limit |
+| `ContentSanitizationError` | Ingestion | Content cannot be safely processed |
+| `OutputValidationError` | Output | LLM response shows signs of injection influence (severity-rated) |
+
+## References
+
+- **RAG (original paper)** - Lewis, P. et al. (2020). *Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks.* [arXiv:2005.11401](https://arxiv.org/abs/2005.11401)
+- **Ollama** - [Official Docs](https://docs.ollama.com) | [GitHub](https://github.com/ollama/ollama)
+- **llama.cpp** - [Official Repository](https://github.com/ggml-org/llama.cpp)
+- **ChromaDB** - [Official Docs](https://docs.trychroma.com/) | [GitHub](https://github.com/chroma-core/chroma)
+- **Sentence Transformers** - [Official Docs (SBERT.net)](https://sbert.net/) | [GitHub](https://github.com/huggingface/sentence-transformers)
+- **Streamlit** - [Official Docs](https://docs.streamlit.io/) | [GitHub](https://github.com/streamlit/streamlit)
+- **MLflow** - [Official Docs](https://mlflow.org/docs/latest/index.html) | [GitHub](https://github.com/mlflow/mlflow)

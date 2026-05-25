@@ -1,0 +1,123 @@
+CLINICAL PRACTICE GUIDELINE
+Management of Hypertension in Adults
+
+Issuing Body: National Health Advisory Committee (NHAC)
+Publication Date: January 2025
+Guideline ID: NHAC-CPG-2025-HTN-01
+Effective Date: March 1, 2025
+Review Date: March 2028
+
+1. SCOPE AND TARGET POPULATION
+
+This guideline applies to the evaluation and management of hypertension in adults aged 18 years and older in outpatient primary care settings. It addresses screening, diagnosis, classification, pharmacological treatment, lifestyle modifications, follow-up monitoring, and special population considerations. This guideline does not address hypertensive emergencies, pediatric hypertension, or hypertension during pregnancy, which are covered by separate NHAC guidelines.
+
+2. CLASSIFICATION OF BLOOD PRESSURE IN ADULTS
+
+The following classification is based on the average of two or more properly measured, seated blood pressure readings on each of two or more office visits:
+
+Normal: Systolic less than 120 mmHg AND diastolic less than 80 mmHg
+Elevated: Systolic 120-129 mmHg AND diastolic less than 80 mmHg
+Stage 1 Hypertension: Systolic 130-139 mmHg OR diastolic 80-89 mmHg
+Stage 2 Hypertension: Systolic 140 mmHg or higher OR diastolic 90 mmHg or higher
+Hypertensive Crisis: Systolic higher than 180 mmHg AND/OR diastolic higher than 120 mmHg
+
+Patients classified as having Stage 1 or Stage 2 hypertension should have the diagnosis confirmed with either ambulatory blood pressure monitoring (ABPM) or home blood pressure monitoring (HBPM) before initiating pharmacological treatment, unless the patient presents with target organ damage or cardiovascular risk factors that warrant immediate treatment.
+
+3. INITIAL EVALUATION
+
+3.1 All patients with confirmed hypertension should receive a comprehensive evaluation including:
+- Detailed medical history including family history of cardiovascular disease, kidney disease, and diabetes
+- Physical examination with focus on cardiovascular system, body mass index, and waist circumference
+- Laboratory tests: basic metabolic panel (sodium, potassium, creatinine, glucose), fasting lipid panel, urinalysis, and thyroid-stimulating hormone
+- Electrocardiogram (ECG) to assess for left ventricular hypertrophy or arrhythmias
+
+3.2 Assess cardiovascular risk using the NHAC 10-year risk calculator. Patients with a 10-year risk of 10% or greater should be treated more aggressively regardless of blood pressure stage.
+
+4. PHARMACOLOGICAL TREATMENT RECOMMENDATIONS
+
+4.1 Stage 1 Hypertension (130-139/80-89 mmHg):
+First-line therapy for patients with Stage 1 hypertension and a 10-year cardiovascular risk below 10% should begin with a single agent from one of the following classes:
+- Thiazide diuretics (preferred first choice): chlorthalidone 12.5-25mg daily or hydrochlorothiazide 25-50mg daily
+- ACE inhibitors: lisinopril 10-40mg daily or enalapril 5-20mg twice daily
+- Angiotensin II receptor blockers (ARBs): losartan 50-100mg daily or valsartan 80-320mg daily
+- Calcium channel blockers (CCBs): amlodipine 2.5-10mg daily or nifedipine extended-release 30-90mg daily
+
+For patients with Stage 1 hypertension and a 10-year cardiovascular risk of 10% or greater, or those with comorbid conditions (diabetes, chronic kidney disease, or history of cardiovascular event), initiate two-drug combination therapy from different classes listed above.
+
+4.2 Stage 2 Hypertension (140/90 mmHg or higher):
+All patients with Stage 2 hypertension should be started on two-drug combination therapy from different first-line classes. Recommended initial combinations include:
+- Thiazide diuretic + ACE inhibitor
+- Thiazide diuretic + ARB
+- Thiazide diuretic + calcium channel blocker
+- ACE inhibitor + calcium channel blocker
+
+If blood pressure remains above target after 4 weeks of dual therapy, titrate to maximum tolerated doses. If still uncontrolled, add a third agent from a different class. Consider referral to a hypertension specialist if blood pressure remains uncontrolled on three agents at optimal doses.
+
+4.3 Medication Considerations:
+- ACE inhibitors and ARBs should NOT be used together (combination increases risk of hyperkalemia and renal impairment without additional benefit)
+- ACE inhibitors and ARBs are contraindicated in pregnancy (Category D)
+- Thiazide diuretics may exacerbate gout and hyperglycemia; monitor uric acid and glucose levels
+- Beta-blockers are NOT recommended as first-line therapy for uncomplicated hypertension but may be used for patients with concurrent heart failure, coronary artery disease, or rate-controlled atrial fibrillation
+
+5. LIFESTYLE MODIFICATIONS
+
+All patients with elevated blood pressure or hypertension should be counseled on lifestyle modifications regardless of whether pharmacological therapy is initiated. These modifications are evidence-based and have demonstrated reductions in systolic blood pressure of 5-20 mmHg when implemented consistently.
+
+5.1 Dietary Modifications:
+- DASH (Dietary Approaches to Stop Hypertension) eating plan: rich in fruits, vegetables, whole grains, low-fat dairy, and lean proteins. Reduces systolic BP by approximately 8-14 mmHg.
+- Sodium restriction: Limit sodium intake to no more than 2,300 mg per day. For patients with Stage 2 hypertension or those of African descent, target less than 1,500 mg per day. Reduces systolic BP by approximately 2-8 mmHg.
+- Potassium supplementation: Increase dietary potassium intake to 3,500-5,000 mg per day through foods (bananas, sweet potatoes, spinach, beans) unless contraindicated by renal impairment or potassium-sparing medication use.
+
+5.2 Physical Activity:
+- Aerobic exercise: At least 150 minutes per week of moderate-intensity aerobic activity (brisk walking, cycling, swimming) or 75 minutes per week of vigorous-intensity activity. Reduces systolic BP by approximately 4-9 mmHg.
+- Resistance training: 2-3 sessions per week targeting major muscle groups, in addition to aerobic exercise.
+
+5.3 Weight Management:
+- Maintain body mass index (BMI) between 18.5 and 24.9 kg/m2. For overweight or obese patients, a weight loss of 1 kg corresponds to an approximate reduction of 1 mmHg in systolic blood pressure.
+
+5.4 Other Modifications:
+- Alcohol: Limit to no more than 2 drinks per day for men and 1 drink per day for women
+- Smoking cessation: Smoking acutely raises blood pressure and is a major cardiovascular risk factor. Offer counseling and pharmacological cessation aids at every visit
+
+6. FOLLOW-UP AND MONITORING
+
+6.1 Monitoring Schedule:
+- Normal blood pressure: Recheck every 2 years, or annually if other cardiovascular risk factors present
+- Elevated blood pressure: Recheck in 3-6 months after lifestyle counseling
+- Stage 1 hypertension (untreated): Recheck in 3-6 months to confirm diagnosis and assess lifestyle modification impact
+- Stage 1 hypertension (on medication): Recheck 1 month after starting or changing medication, then every 3-6 months once at target
+- Stage 2 hypertension (on medication): Recheck 1 month after starting or changing medication, then every 2-3 months until at target, then every 3-6 months
+
+6.2 Laboratory Monitoring:
+- Basic metabolic panel (creatinine, potassium, sodium) at baseline and 2-4 weeks after starting ACE inhibitor or ARB therapy
+- Fasting glucose and lipid panel annually for all patients on thiazide diuretics
+- Urine albumin-to-creatinine ratio annually for patients with diabetes or chronic kidney disease
+
+7. SPECIAL POPULATIONS
+
+7.1 Elderly Patients (age 65 and older):
+- Target blood pressure: less than 130/80 mmHg if tolerated. In frail patients or those with significant comorbidities, a target of less than 140/90 mmHg may be acceptable.
+- Start with lower medication doses and titrate slowly to minimize orthostatic hypotension risk.
+- Preferred first-line agents: thiazide diuretics (at reduced doses) and calcium channel blockers.
+
+7.2 Patients with Chronic Kidney Disease:
+- Target blood pressure: less than 130/80 mmHg
+- First-line agents: ACE inhibitor or ARB (renoprotective benefit). Monitor serum creatinine and potassium closely.
+- Avoid NSAIDs which can worsen renal function and interfere with antihypertensive efficacy.
+
+7.3 Patients with Diabetes Mellitus:
+- Target blood pressure: less than 130/80 mmHg
+- First-line agents: ACE inhibitor or ARB (preferred for renal protection in diabetic patients)
+- Combination therapy often required to achieve target blood pressure
+
+8. QUALITY METRICS
+
+Healthcare providers should track the following quality indicators:
+- Percentage of hypertensive patients with blood pressure controlled to target (less than 140/90 for Stage 1, less than 130/80 for Stage 2 with comorbidities)
+- Percentage of patients with documented lifestyle counseling at diagnosis
+- Percentage of patients receiving appropriate laboratory monitoring within 30 days of medication initiation
+- 30-day follow-up rate after medication change for Stage 2 hypertension
+
+END OF GUIDELINE
+National Health Advisory Committee
+Document ID: NHAC-CPG-2025-HTN-01

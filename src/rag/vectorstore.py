@@ -1,0 +1,298 @@
+"""
+ChromaDB vector store wrapper for document embedding storage and retrieval.
+"""
+
+from pathlib import Path
+
+import chromadb
+
+from src.rag.chunker import Chunk
+from src.handlers.error_handler import VectorStoreError
+from src.utils.logger import get_logger
+
+logger = get_logger(__name__)
+
+
+class ChromaVectorStore:
+    """
+    Persistent vector store using ChromaDB.
+
+    Stores document chunk embeddings locally in data/embeddings/chroma/.
+    All data stays on disk -- survives application restarts.
+    """
+
+    def __init__(
+        self,
+        persist_directory: str = "data/embeddings/chroma",
+        collection_name: str = "default",
+    ):
+        """
+        Initialize the ChromaDB vector store.
+
+        Args:
+            persist_directory: Directory for persistent storage.
+            collection_name: Name of the default collection.
+        """
+        persist_path = Path(persist_directory)
+        persist_path.mkdir(parents=True, exist_ok=True)
+
+        self._client = chromadb.PersistentClient(path=str(persist_path))
+        self._collection_name = collection_name
+        self._collection = self._client.get_or_create_collection(
+            name=collection_name,
+            metadata={"hnsw:space": "cosine"},
+        )
+        logger.info(
+            f"ChromaDB initialized: {persist_directory} "
+            f"(collection: {collection_name})"
+        )
+
+    def create_collection(self, name: str) -> None:
+        """
+        Create a new collection.
+
+        Args:
+            name: Collection name.
+        """
+        try:
+            self._client.get_or_create_collection(
+                name=name,
+                metadata={"hnsw:space": "cosine"},
+            )
+            logger.info(f"Collection created: {name}")
+        except Exception as e:
+            raise VectorStoreError("create_collection", str(e))
+
+    def switch_collection(self, name: str) -> None:
+        """
+        Switch to a different collection.
+
+        Args:
+            name: Collection name to switch to.
+        """
+        self._collection = self._client.get_or_create_collection(
+            name=name,
+            metadata={"hnsw:space": "cosine"},
+        )
+        self._collection_name = name
+        logger.info(f"Switched to collection: {name}")
+
+    def list_collections(self) -> list[str]:
+        """
+        List all collection names.
+
+        Returns:
+            List of collection names.
+        """
+        collections = self._client.list_collections()
+        return [c.name for c in collections]
+
+    def delete_collection(self, name: str) -> None:
+        """
+        Delete a collection and all its data.
+
+        Args:
+            name: Collection name to delete.
+        """
+        try:
+            self._client.delete_collection(name=name)
+            logger.info(f"Collection deleted: {name}")
+            # If we deleted the active collection, switch to default
+            if name == self._collection_name:
+                self._collection = self._client.get_or_create_collection(
+                    name="default",
+                    metadata={"hnsw:space": "cosine"},
+                )
+                self._collection_name = "default"
+        except Exception as e:
+            raise VectorStoreError("delete_collection", str(e))
+
+    def add_documents(
+        self,
+        chunks: list[Chunk],
+        embeddings: list[list[float]],
+    ) -> None:
+        """
+        Add document chunks with their embeddings to the store.
+
+        Args:
+            chunks: List of Chunk objects.
+            embeddings: List of embedding vectors (same length as chunks).
+        """
+        if len(chunks) != len(embeddings):
+            raise VectorStoreError(
+                "add_documents",
+                f"Mismatch: {len(chunks)} chunks vs {len(embeddings)} embeddings",
+            )
+
+        if not chunks:
+            return
+
+        ids = [chunk.chunk_id for chunk in chunks]
+        documents = [chunk.content for chunk in chunks]
+        metadatas = []
+        for chunk in chunks:
+            meta = {**chunk.metadata}
+            meta["document_id"] = chunk.document_id
+            meta["chunk_id"] = chunk.chunk_id
+            meta["chunk_index"] = chunk.chunk_index
+            # ChromaDB requires string/int/float/bool values
+            metadatas.append({
+                k: v for k, v in meta.items()
+                if isinstance(v, (str, int, float, bool))
+            })
+
+        try:
+            self._collection.upsert(
+                ids=ids,
+                documents=documents,
+                embeddings=embeddings,
+                metadatas=metadatas,
+            )
+            logger.info(f"Added {len(chunks)} chunks to collection '{self._collection_name}'")
+        except Exception as e:
+            raise VectorStoreError("add_documents", str(e))
+
+    def query(
+        self,
+        query_embedding: list[float],
+        n_results: int = 5,
+        where_filter: dict | None = None,
+    ) -> dict:
+        """
+        Search for similar documents.
+
+        Args:
+            query_embedding: Query vector.
+            n_results: Number of results.
+            where_filter: Optional ChromaDB metadata filter.
+
+        Returns:
+            Dict with documents, distances, metadatas, and ids.
+        """
+        try:
+            kwargs = {
+                "query_embeddings": [query_embedding],
+                "n_results": min(n_results, self._collection.count() or 1),
+            }
+            if where_filter:
+                kwargs["where"] = where_filter
+
+            results = self._collection.query(**kwargs)
+
+            # Flatten from batch format (ChromaDB returns nested lists)
+            return {
+                "documents": results["documents"][0] if results["documents"] else [],
+                "distances": results["distances"][0] if results["distances"] else [],
+                "metadatas": results["metadatas"][0] if results["metadatas"] else [],
+                "ids": results["ids"][0] if results["ids"] else [],
+            }
+        except Exception as e:
+            raise VectorStoreError("query", str(e))
+
+    def get_collection_stats(self) -> dict:
+        """
+        Get statistics about the current collection.
+
+        Returns:
+            Dict with collection info.
+        """
+        return {
+            "collection_name": self._collection_name,
+            "document_count": self._collection.count(),
+            "all_collections": self.list_collections(),
+        }
+
+    def list_documents(self) -> list[dict]:
+        """
+        List unique documents in the current collection with metadata.
+
+        Returns:
+            List of dicts with keys: document_id, filename, chunk_count, file_type.
+            Sorted by filename.
+        """
+        try:
+            result = self._collection.get(include=["metadatas"])
+            if not result["metadatas"]:
+                return []
+
+            docs: dict[str, dict] = {}
+            for meta in result["metadatas"]:
+                doc_id = meta.get("document_id", "unknown")
+                if doc_id not in docs:
+                    docs[doc_id] = {
+                        "document_id": doc_id,
+                        "filename": meta.get("filename", meta.get("source", "unknown")),
+                        "file_type": meta.get("file_type", "unknown"),
+                        "chunk_count": 0,
+                    }
+                docs[doc_id]["chunk_count"] += 1
+
+            return sorted(docs.values(), key=lambda d: d["filename"])
+        except Exception as e:
+            raise VectorStoreError("list_documents", str(e))
+
+    def delete_by_document_id(self, document_id: str) -> int:
+        """
+        Delete all chunks belonging to a specific document.
+
+        Args:
+            document_id: The document_id metadata value to match.
+
+        Returns:
+            Number of chunks deleted.
+        """
+        try:
+            result = self._collection.get(
+                where={"document_id": document_id},
+                include=[],
+            )
+            ids = result["ids"]
+            if ids:
+                self._collection.delete(ids=ids)
+                logger.info(f"Deleted {len(ids)} chunks for document {document_id}")
+            return len(ids)
+        except Exception as e:
+            raise VectorStoreError("delete_by_document_id", str(e))
+
+    def get_all_chunks(self, limit: int = 1000, document_id: str | None = None) -> list[str]:
+        """
+        Retrieve document texts in the current collection in order.
+
+        Used for full-document summarization where all chunks are needed,
+        not just semantically similar ones.
+
+        Args:
+            limit: Maximum number of chunks to return, to bound memory usage.
+            document_id: If provided, only return chunks from this document.
+
+        Returns:
+            List of document text strings ordered by chunk_index.
+        """
+        try:
+            get_kwargs: dict = {"include": ["documents", "metadatas"], "limit": limit}
+            if document_id:
+                get_kwargs["where"] = {"document_id": document_id}
+
+            result = self._collection.get(**get_kwargs)
+            if not result["documents"]:
+                return []
+
+            paired = list(zip(result["documents"], result["metadatas"]))
+            paired.sort(key=lambda x: x[1].get("chunk_index", 0))
+            return [doc for doc, _ in paired]
+        except Exception as e:
+            raise VectorStoreError("get_all_chunks", str(e))
+
+    def delete_documents(self, doc_ids: list[str]) -> None:
+        """
+        Delete specific documents by ID.
+
+        Args:
+            doc_ids: List of chunk IDs to delete.
+        """
+        try:
+            self._collection.delete(ids=doc_ids)
+            logger.info(f"Deleted {len(doc_ids)} documents")
+        except Exception as e:
+            raise VectorStoreError("delete_documents", str(e))

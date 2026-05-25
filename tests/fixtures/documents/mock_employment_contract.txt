@@ -1,0 +1,66 @@
+EMPLOYMENT AGREEMENT
+
+This Employment Agreement ("Agreement") is entered into as of January 15, 2025, by and between Acme Technology Corporation, a Delaware corporation with its principal place of business at 1200 Innovation Drive, San Francisco, California 94105 ("Employer"), and Jordan M. Chen, residing at 456 Oak Street, San Francisco, California 94102 ("Employee").
+
+SECTION 1: POSITION AND DUTIES
+
+1.1 The Employer hereby employs the Employee as Senior Software Engineer, reporting directly to the Vice President of Engineering. The Employee shall perform all duties customary to the position and such other duties as may be reasonably assigned by the Employer.
+
+1.2 The Employee's primary responsibilities shall include designing and implementing distributed systems architecture, leading code reviews for the platform team, mentoring junior engineers, and contributing to technical strategy and roadmap planning.
+
+1.3 The Employee agrees to devote full professional time and attention to the duties of this position and shall not engage in any other business activity that conflicts with the interests of the Employer during the term of this Agreement.
+
+SECTION 2: COMPENSATION
+
+2.1 Base Salary. The Employer shall pay the Employee an annual base salary of $150,000, payable in accordance with the Employer's standard payroll schedule (bi-weekly, 26 pay periods per year), subject to applicable tax withholdings and deductions.
+
+2.2 Annual Bonus. The Employee shall be eligible for an annual performance bonus of up to 20% of the base salary, contingent upon meeting performance objectives established by the Board of Directors. The bonus, if earned, shall be paid within 30 days following the end of each fiscal year.
+
+2.3 Equity Compensation. Subject to approval by the Board of Directors, the Employee shall receive an initial stock option grant of 25,000 shares of common stock at an exercise price equal to the fair market value on the date of grant. The options shall vest over four years with a one-year cliff, meaning 25% vests on the first anniversary of the grant date and the remaining 75% vests monthly over the subsequent 36 months.
+
+SECTION 3: BENEFITS
+
+3.1 Health Insurance. The Employer shall provide the Employee with comprehensive health insurance coverage, including medical, dental, and vision plans. The Employer shall pay 90% of the premium cost for the Employee and 75% for dependents. Coverage begins on the first day of the month following 30 days of employment.
+
+3.2 Retirement Plan. The Employee shall be eligible to participate in the Employer's 401(k) retirement plan. The Employer shall match employee contributions up to 6% of the Employee's annual base salary. Matching contributions vest over three years: 33% after one year, 66% after two years, and 100% after three years of continuous service.
+
+3.3 Paid Time Off. The Employee shall receive 20 days of paid time off (PTO) per calendar year, accruing at a rate of 1.67 days per month. Unused PTO may be carried over to the following year up to a maximum of 5 days. Additionally, the Employee shall receive 10 paid holidays per year as designated by the Employer.
+
+SECTION 4: CONFIDENTIALITY AND NON-DISCLOSURE
+
+4.1 The Employee acknowledges that during the course of employment, the Employee will have access to confidential and proprietary information belonging to the Employer, including but not limited to trade secrets, source code, algorithms, business strategies, customer lists, financial data, and product roadmaps.
+
+4.2 The Employee agrees not to disclose, publish, or otherwise reveal any confidential information to any third party without the prior written consent of the Employer, both during and after the term of employment, for a period of five (5) years following termination.
+
+SECTION 5: NON-COMPETE CLAUSE
+
+5.1 During the term of this Agreement and for a period of 12 months following the termination of employment for any reason, the Employee shall not, directly or indirectly, engage in, render services to, or have any ownership interest in any business that competes with the Employer within the geographic area of the San Francisco Bay Area (defined as counties: San Francisco, San Mateo, Santa Clara, Alameda, and Marin).
+
+5.2 This non-compete restriction shall not apply if the Employee is terminated by the Employer without cause, in which case the non-compete period shall be reduced to 6 months.
+
+SECTION 6: TERMINATION
+
+6.1 Termination for Cause. The Employer may terminate this Agreement immediately and without prior notice for cause, including but not limited to: (a) material breach of this Agreement, (b) conviction of a felony, (c) gross negligence or willful misconduct, (d) unauthorized disclosure of confidential information, or (e) failure to perform assigned duties after written notice and a 15-day cure period.
+
+6.2 Termination Without Cause. The Employer may terminate this Agreement without cause by providing the Employee with 30 days written notice. In such event, the Employer shall pay the Employee severance equal to three months of base salary, less applicable withholdings, payable in a lump sum within 15 days of the termination date.
+
+6.3 Voluntary Resignation. The Employee may resign from employment by providing 30 days written notice to the Employer. The Employer may, at its discretion, waive all or part of the notice period.
+
+6.4 Return of Property. Upon termination for any reason, the Employee shall immediately return all Employer property, including equipment, documents, access credentials, and any copies of confidential information.
+
+SECTION 7: GOVERNING LAW AND DISPUTE RESOLUTION
+
+7.1 This Agreement shall be governed by and construed in accordance with the laws of the State of California, without regard to its conflict of law provisions.
+
+7.2 Any dispute arising out of or relating to this Agreement shall be resolved through binding arbitration administered by the American Arbitration Association in San Francisco, California, in accordance with its Employment Arbitration Rules.
+
+IN WITNESS WHEREOF, the parties have executed this Agreement as of the date first written above.
+
+EMPLOYER: Acme Technology Corporation
+By: ___________________________________
+Name: Patricia R. Williams
+Title: Chief Executive Officer
+
+EMPLOYEE:
+By: ___________________________________
+Name: Jordan M. Chen

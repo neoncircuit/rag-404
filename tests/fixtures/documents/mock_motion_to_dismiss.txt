@@ -1,0 +1,74 @@
+IN THE DISTRICT COURT OF FICTION COUNTY
+STATE OF CONFUSION
+
+CIVIL ACTION NO. 2025-CV-00847
+
+JOHN A. SMITH,
+        Plaintiff,
+
+v.                                                                                       DEFENDANT'S MOTION TO DISMISS
+
+ACME GLOBAL INDUSTRIES, INC.,
+a Delaware corporation,
+        Defendant.
+
+COMES NOW Defendant Acme Global Industries, Inc. ("Defendant" or "Acme"), by and through its undersigned counsel, and respectfully moves this Court, pursuant to Rule 12(b)(6) of the State Rules of Civil Procedure, to dismiss the Complaint filed by Plaintiff John A. Smith ("Plaintiff" or "Smith") in its entirety, with prejudice, for failure to state a claim upon which relief can be granted. In support of this Motion, Defendant states as follows:
+
+I. INTRODUCTION AND STATEMENT OF FACTS
+
+Plaintiff filed this action on March 3, 2025, alleging that Defendant is liable for personal injuries sustained by Plaintiff on January 12, 2025, at a commercial warehouse facility located at 8900 Industrial Parkway, Metropolis, State of Confusion. Plaintiff alleges he was contracted as an independent delivery driver and that he slipped and fell on a wet floor while making a delivery to Defendant's facility.
+
+Plaintiff asserts claims for: (1) negligence, (2) premises liability, and (3) breach of duty to maintain safe premises. Plaintiff seeks damages in excess of $500,000 for medical expenses, lost wages, pain and suffering, and emotional distress.
+
+II. ARGUMENT
+
+A. STANDARD OF REVIEW
+
+Under Rule 12(b)(6), a complaint must be dismissed if it fails to state a claim upon which relief can be granted. In evaluating a motion to dismiss, the Court accepts all well-pleaded facts as true and draws all reasonable inferences in favor of the plaintiff. However, "threadbare recitals of the elements of a cause of action, supported by mere conclusory statements, do not suffice." The complaint must contain sufficient factual matter to state a claim that is plausible on its face.
+
+B. ARGUMENT I: FAILURE TO STATE A CLAIM FOR NEGLIGENCE
+
+Plaintiff's negligence claim fails because the Complaint does not allege facts establishing the essential elements of duty, breach, causation, and damages. Nowhere does the Complaint specify what duty Defendant allegedly owed to Plaintiff, an independent contractor rather than an employee. Under well-established precedent in this jurisdiction, a property owner's duty to an independent contractor is limited to warning of hidden dangers unknown to the contractor. The Complaint merely recites in conclusory fashion that Defendant "owed a duty to maintain safe premises" without identifying any specific hazardous condition that Defendant knew or should have known about.
+
+Furthermore, Plaintiff alleges he "slipped on a wet floor" but does not allege that the wet condition was caused by Defendant's actions, that Defendant had actual or constructive notice of the condition, or that the condition existed for a sufficient time to charge Defendant with constructive knowledge. These omissions are fatal to the negligence claim.
+
+C. ARGUMENT II: STATUTE OF LIMITATIONS HAS EXPIRED
+
+Even assuming arguendo that Plaintiff could state a valid claim, the action is time-barred. The incident occurred on January 12, 2025, and Plaintiff filed suit on March 3, 2025. However, under the applicable statute, Section 9-2-14 of the State Code, personal injury claims arising from premises liability must be filed within 45 days of the incident when the claimant is an independent contractor performing commercial services. The 45-day period expired on February 26, 2025. Plaintiff's filing on March 3, 2025, is five days beyond the statutory deadline.
+
+Plaintiff cannot rely on the general two-year statute of limitations because the specific statutory provision for commercial contractors controls over the general provision. Under the principle of lex specialis derogat legi generali, the specific statute governing commercial contractor claims supersedes the general personal injury limitations period.
+
+D. ARGUMENT III: LACK OF PERSONAL JURISDICTION
+
+This Court lacks personal jurisdiction over Defendant. Acme Global Industries, Inc. is a Delaware corporation with its principal place of business in Wilmington, Delaware. While Acme maintains a warehouse facility in Metropolis, the warehouse is operated by a wholly-owned subsidiary, Acme Logistics LLC, which is incorporated in this state. Plaintiff has sued the parent corporation rather than the subsidiary that actually operates the facility.
+
+The mere ownership of a subsidiary that operates in this state does not establish personal jurisdiction over the parent corporation. Plaintiff has not alleged, and cannot demonstrate, that Acme Global Industries itself transacts business, owns property, or maintains any presence in this state sufficient to satisfy either general or specific jurisdiction.
+
+III. CONCLUSION AND PRAYER FOR RELIEF
+
+For the foregoing reasons, Defendant respectfully requests that this Honorable Court:
+
+1. Dismiss the Complaint in its entirety with prejudice;
+2. Award Defendant its costs and reasonable attorney's fees incurred in defending this action; and
+3. Grant such other and further relief as the Court deems just and proper.
+
+Respectfully submitted,
+
+/s/ Margaret L. Thompson
+Margaret L. Thompson, Esq. (Bar No. 98765)
+Harrison, Thompson & Associates LLP
+1200 Legal Plaza, Suite 400
+Metropolis, State of Confusion 10001
+Counsel for Defendant Acme Global Industries, Inc.
+
+CERTIFICATE OF SERVICE
+
+I hereby certify that on this 15th day of April, 2025, a true and correct copy of the foregoing Motion to Dismiss was served upon counsel for Plaintiff via electronic filing and certified mail:
+
+David K. Rodriguez, Esq.
+Rodriguez & Partners
+500 Justice Avenue
+Metropolis, State of Confusion 10002
+
+/s/ Margaret L. Thompson
+Margaret L. Thompson, Esq.

@@ -1,0 +1,260 @@
+# Setup Guide
+
+## System Requirements
+
+| Component | Minimum | Recommended |
+|-----------|---------|-------------|
+| OS | Windows 10, macOS 12, Ubuntu 20.04 | Latest stable |
+| Python | 3.10 | 3.11+ |
+| RAM | 8 GB | 16 GB |
+| Disk Space | 10 GB (for models) | 20 GB |
+| CPU | 4 cores | 8+ cores |
+| GPU | Not required | NVIDIA with CUDA (optional) |
+
+## Installation
+
+### One-Command Setup (Recommended for WSL/Linux)
+
+The setup script handles everything: virtual environment, dependencies, Ollama installation, model download, direnv configuration, and GPU setup.
+
+```bash
+./setup.sh
+```
+
+This runs `python scripts/setup.py --full`, which:
+1. Creates `.venv` and installs all Python dependencies
+2. Installs Ollama (Linux/WSL only) if not present
+3. Pulls the default model from `config/model_config.yaml` (currently `mistral`)
+4. Installs and configures direnv for auto-activating `.venv` on `cd`
+5. Adds `OLLAMA_NUM_GPU=99` to `.env` if an NVIDIA GPU is detected
+
+After setup completes, restart your shell (for direnv) and launch the app.
+
+### Minimal Setup (CI or Existing Environment)
+
+If you only need the Python environment (e.g., for CI or if Ollama is already configured):
+
+```bash
+python scripts/setup.py
+```
+
+Available flags:
+
+| Flag | Effect |
+|------|--------|
+| `--full` | Full setup including Ollama, models, direnv, GPU config |
+| `--check` | Check-only mode, makes no changes |
+| `--skip-venv` | Skip virtual environment creation |
+| `--skip-install` | Skip dependency installation |
+
+### Manual Activation (if not using direnv)
+
+Activate on Linux/macOS/WSL:
+```bash
+source .venv/bin/activate
+```
+
+Activate on Windows:
+```bash
+.venv\Scripts\activate
+```
+
+### Alternative Backend: llama.cpp
+
+If you prefer direct GGUF model loading instead of Ollama:
+
+Install the C++ build tools required to compile llama-cpp-python (Ubuntu/Debian):
+```bash
+sudo apt-get install build-essential cmake
+```
+
+Install the C++ build tools required to compile llama-cpp-python (macOS):
+```bash
+brew install cmake
+```
+
+Windows requires Visual Studio Build Tools with C++ workload.
+
+Then download a GGUF model:
+```bash
+python scripts/download_models.py
+```
+
+Edit `config/model_config.yaml` to set the backend:
+```yaml
+backend: "llama_cpp"  # instead of "ollama"
+```
+
+### Verify Installation
+
+Run the environment check to verify Python, dependencies, and system resources:
+
+```bash
+python scripts/setup_environment.py
+```
+
+### Verify MLflow Connectivity (Optional)
+
+If you have the shared MLflow container running, verify rag-404 can reach it:
+
+```bash
+python scripts/test_mlflow_connection.py
+```
+
+This checks connectivity and lists existing experiments. On success, you'll see the `rag-404` experiment created automatically. The MLflow UI is available at `http://localhost:5000`.
+
+### Evaluation Judge Backends (Optional)
+
+The evaluation pipeline uses LLM-as-a-judge scoring. It works with the local Ollama judge out of the box. For cloud judge backends (Gemini, Anthropic), add API keys to `.env`:
+
+```bash
+# In .env — only needed for cloud judge comparison
+GOOGLE_API_KEY=your-key-here
+ANTHROPIC_API_KEY=your-key-here
+```
+
+#### Setting up the Gemini judge (Vertex AI Express Mode)
+
+The Gemini judge uses Vertex AI Express Mode by default, which routes through GCP and consumes billing credits (no separate free tier).
+
+1. Go to [Vertex AI console](https://console.cloud.google.com/vertex-ai) and complete the Express Mode setup
+2. Go to [APIs & Services > Credentials](https://console.cloud.google.com/apis/credentials) and create or copy your API key
+3. Restrict the key to **Agent Platform (Vertex) API**
+4. Add the key to your `.env` file as `GOOGLE_API_KEY`
+
+The `google-genai` and `anthropic` packages are listed in `requirements.txt` and installed automatically. If they fail to install, the Ollama judge still works — cloud backends degrade gracefully.
+
+### Launch
+
+Start the application using the launcher (auto-selects an available port):
+```bash
+python examples/streamlit_launcher.py
+```
+
+Or start it directly with Streamlit:
+```bash
+streamlit run src/app/streamlit_app.py
+```
+
+Or start it via Docker (auto-selects port in 8501-8510 range):
+```bash
+docker compose up
+```
+
+## Model Downloads
+
+### Download Test Documents (Optional)
+
+Download public domain court opinions and government medical documents for testing the pipeline:
+
+```bash
+python scripts/download_test_docs.py
+```
+
+Files are saved to `data/test_documents/` and skipped if already present. See `docs/testing_with_real_documents.md` for the full testing guide including automated tests and manual Streamlit queries.
+
+### Using Ollama
+
+List your installed models:
+```bash
+ollama list
+```
+
+Pull Mistral (7B parameters, good balance):
+```bash
+ollama pull mistral
+```
+
+Pull Phi (smaller, for limited RAM):
+```bash
+ollama pull phi
+```
+
+Pull Llama 3 (Meta's latest, best quality):
+```bash
+ollama pull llama3
+```
+
+### Using GGUF Files Directly
+
+Download quantized models from Hugging Face and place them in the `models/` directory:
+
+```bash
+python scripts/download_models.py
+```
+
+## Security Configuration
+
+RAG-404 includes a 4-layer security defense against prompt injection. It is **enabled by default** and requires no configuration to start using.
+
+All security settings are in `config/model_config.yaml` under the `security:` section. The master `security.enabled` flag controls all layers:
+
+```yaml
+security:
+  enabled: true   # Set to false to disable all security layers
+```
+
+Each layer can be independently toggled:
+
+| Layer | Config Key | Default | What it does |
+|-------|-----------|---------|-------------|
+| Ingestion validation | `security.ingestion` | enabled | Strips HTML, hidden Unicode; scores injection patterns |
+| Retrieval filtering | `security.retrieval` | enabled | Sanitizes retrieved chunks; drops suspicious content |
+| Context hardening | `security.context_assembly` | enabled | Wraps context in untrusted tags; security framing |
+| Output validation | `security.output` | enabled | Checks responses for injection influence |
+
+Security events are logged to `data/security_audit.log` in JSONL format. Set `security.audit.log_clean_content: true` to also log content that passes validation (useful for tuning thresholds).
+
+## Troubleshooting
+
+### "llama-cpp-python failed to install"
+You need a C++ compiler. See Step 3 above.
+
+### "Cannot connect to Ollama"
+Make sure Ollama is running:
+```bash
+ollama serve
+```
+
+### "Out of memory"
+Try a smaller model or lower quantization:
+- Switch from `mistral` to `phi` in Ollama
+- Use Q4_K_M instead of Q5_K_M for GGUF files
+- Reduce `n_ctx` in `config/model_config.yaml`
+
+### "Slow generation"
+- Increase `n_threads` in config to match your CPU cores
+- If you have an NVIDIA GPU, set `n_gpu_layers: -1` to offload to GPU
+
+### GPU Not Used in WSL2 (Ollama runs CPU-only)
+
+Symptoms: generation is slow, `size_vram: 0B` in the Ollama API response.
+
+**Step 1** — Force GPU layers when starting Ollama:
+```bash
+OLLAMA_NUM_GPU=99 ollama serve
+```
+
+The launcher (`examples/streamlit_launcher.py`) automatically sets this when it starts Ollama.
+
+**Step 2** — If the GPU is still not detected, check the Ollama startup log:
+```bash
+OLLAMA_DEBUG=1 ollama serve 2>&1 | head -30
+```
+
+Look for `library=cuda` (GPU) vs `library=cpu`. If you see `library=cpu` despite having an NVIDIA GPU and CUDA installed, Ollama's CUDA runner is missing.
+
+**Step 3** — Reinstall Ollama to restore the CUDA runner at `/usr/local/lib/ollama`:
+```bash
+sudo apt-get install -y zstd
+curl -fsSL https://ollama.com/install.sh | sh
+```
+
+**Step 4** — Verify GPU is in use after sending a query:
+```bash
+curl -s http://localhost:11434/api/ps | python3 -m json.tool
+```
+
+The `size_vram` field should be non-zero (e.g., `5.0 GiB`) when a model is actively loaded on GPU.
+
+> **WSL2 note:** Do not install Ollama on both Windows and WSL — they maintain separate model stores and you will double your disk usage. Pick one environment (WSL recommended for GPU access) and use it exclusively.

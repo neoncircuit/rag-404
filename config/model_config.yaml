@@ -1,0 +1,144 @@
+# Backend selection: "ollama" or "llama_cpp"
+backend: "ollama"
+
+# Ollama backend configuration
+ollama:
+  host: "http://localhost:11434"
+  default_model: "mistral"
+  default_temperature: 0.7
+  default_max_tokens: 512
+  default_top_p: 0.9
+
+# llama.cpp backend configuration
+llama_cpp:
+  default_model: "models/mistral-7b-instruct-v0.2.Q4_K_M.gguf"
+  n_ctx: 4096
+  n_gpu_layers: 0  # 0 = CPU only, -1 = all layers on GPU
+  n_threads: null   # null = auto-detect
+  default_temperature: 0.7
+  default_max_tokens: 512
+  default_top_p: 0.9
+  default_repeat_penalty: 1.1
+  stop_tokens: ["</s>", "[INST]", "[/INST]"]
+
+# Embedding model configuration
+embedding:
+  default_model: "all-MiniLM-L6-v2"
+  model_cache_dir: "models/embeddings/"
+  batch_size: 32
+  normalize_embeddings: true
+
+# Directory paths
+models_directory: "models/"
+data_directory: "data/"
+
+# Advanced RAG features (all disabled by default for backward compatibility)
+advanced_rag:
+  chunking:
+    strategy: "sentences"  # characters | sentences | paragraphs | tokens | recursive | semantic
+    recursive_separators: ["\n\n", "\n", ". ", " "]
+    semantic_similarity_threshold: 0.75
+
+  query_rewriting:
+    enabled: true
+    max_history_turns: 4
+    max_rewrite_tokens: 128
+    rewrite_temperature: 0.0
+
+  reranker:
+    enabled: false
+    model: "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    max_candidates: 20
+    model_cache_dir: "models/reranker/"
+
+  hybrid_search:
+    enabled: false
+    rrf_k: 60
+    dense_weight: 0.5
+    sparse_weight: 0.5
+
+  hyde:
+    enabled: false
+    max_tokens: 256
+    temperature: 0.1
+
+  evaluation:
+    enabled: false
+    judge:
+      backend: "ollama"
+      temperature: 0.1
+      max_tokens: 128
+      ollama:
+        model: "mistral"
+      gemini:
+        model: "gemini-2.5-flash"
+        use_vertex_ai: true
+        location: "asia-southeast1"
+      anthropic:
+        model: "claude-sonnet-4-20250514"
+    scoring_criteria:
+      faithfulness: true
+      relevance: true
+      completeness: true
+
+# MLflow experiment tracking
+mlflow:
+  enabled: false
+  tracking_uri: "http://localhost:5000"
+  experiment_name: "rag-404"
+
+# Security hardening (4-layer defense)
+security:
+  enabled: true
+
+  # Layer 1: Ingestion-time validation
+  ingestion:
+    strip_html: true
+    strip_hidden_unicode: true
+    max_injection_score: 0.5
+    max_document_length: 500000
+
+  # Layer 2: Retrieval-time filtering
+  retrieval:
+    sanitize_context: true
+    injection_detection: true
+    injection_score_threshold: 0.3
+    max_chunks: 5
+
+  # Layer 3: Context assembly hardening
+  context_assembly:
+    delimiter_tags: true
+    security_framing: true
+    sandwich_instructions: true
+    max_context_chars: 15000
+
+  # Layer 4: Output validation
+  output:
+    validate_response: true
+    check_injection_influence: true
+    check_topic_divergence: true
+    check_data_exfiltration: true
+
+  # Audit logging
+  audit:
+    enabled: true
+    log_file: "data/security_audit.log"
+    log_clean_content: false
+
+# Hardware-tier model recommendations
+recommended_models:
+  low_memory:  # 4-8 GB RAM
+    ollama: "phi"
+    llama_cpp: "phi-2.Q4_K_M.gguf"
+    embedding: "all-MiniLM-L6-v2"
+    description: "Lightweight setup for systems with limited RAM"
+  medium_memory:  # 8-16 GB RAM
+    ollama: "mistral"
+    llama_cpp: "mistral-7b-instruct-v0.2.Q4_K_M.gguf"
+    embedding: "all-MiniLM-L6-v2"
+    description: "Balanced quality and resource usage"
+  high_memory:  # 16-32 GB RAM
+    ollama: "llama3"
+    llama_cpp: "Meta-Llama-3-8B-Instruct.Q5_K_M.gguf"
+    embedding: "BAAI/bge-base-en-v1.5"
+    description: "Best quality for systems with ample RAM"

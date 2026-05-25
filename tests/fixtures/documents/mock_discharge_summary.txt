@@ -1,0 +1,60 @@
+METROPOLIS GENERAL HOSPITAL
+DISCHARGE SUMMARY
+
+PATIENT INFORMATION
+Patient ID: MGH-2025-44219
+Age: 67 years
+Gender: Male
+Admission Date: February 10, 2025
+Discharge Date: February 17, 2025
+Attending Physician: Dr. Sarah K. Patel, Internal Medicine
+Admitting Diagnosis: Community-acquired pneumonia, left lower lobe
+Discharge Status: Improved, discharged to home
+
+ADMISSION DIAGNOSIS
+Community-acquired pneumonia (CAP), left lower lobe, confirmed by chest X-ray and positive sputum culture (Streptococcus pneumoniae). Patient presented to the Emergency Department with a 5-day history of progressive productive cough, fever (maximum 102.4F), pleuritic chest pain on the left side, increasing dyspnea on exertion, and generalized fatigue.
+
+HOSPITAL COURSE
+The patient was admitted through the Emergency Department on February 10, 2025, after presenting with fever, productive cough with yellow-green sputum, left-sided pleuritic chest pain, and shortness of breath. Initial vitals: temperature 101.8F, heart rate 98 bpm, respiratory rate 24 breaths/min, blood pressure 142/88 mmHg, SpO2 91% on room air. Physical examination revealed decreased breath sounds and crackles in the left lower lung field.
+
+Chest X-ray (performed in the ED) demonstrated a dense consolidation in the left lower lobe consistent with pneumonia. Complete blood count showed elevated white blood cell count at 14,200/mL with neutrophilic predominance. Comprehensive metabolic panel was notable for mild hyponatremia (sodium 132 mEq/L) and elevated C-reactive protein at 18.4 mg/dL. Blood cultures were drawn and sputum culture was sent. Sputum culture returned positive for Streptococcus pneumoniae, sensitive to penicillin and macrolides.
+
+The patient was started on intravenous ceftriaxone 1g daily and oral azithromycin 500mg daily for dual coverage of community-acquired pneumonia. Supplemental oxygen was administered via nasal cannula at 2L/min to maintain SpO2 above 94%. By hospital day 3, the patient demonstrated clinical improvement with decreasing oxygen requirements, reduced fever, and improved respiratory status. By hospital day 4, the patient was weaned off supplemental oxygen entirely, maintaining SpO2 of 96% on room air.
+
+The patient was transitioned from intravenous to oral antibiotics on hospital day 5 based on clinical improvement criteria: afebrile for 24 hours, normal mental status, stable vital signs, and ability to tolerate oral intake. The patient continued to improve through discharge.
+
+PROCEDURES PERFORMED
+1. Chest X-ray (PA and lateral views) - February 10, 2025: Demonstrated left lower lobe consolidation. Repeat chest X-ray on February 15, 2025 showed significant improvement with partial resolution of the consolidation.
+2. Sputum culture and sensitivity - February 10, 2025: Positive for Streptococcus pneumoniae, sensitive to penicillin, macrolides, and cephalosporins.
+3. Blood cultures (two sets) - February 10, 2025: No growth at 48 hours. Final report: no organisms isolated.
+4. Arterial blood gas - February 10, 2025: pH 7.44, pCO2 38 mmHg, pO2 68 mmHg on room air, consistent with mild hypoxemia.
+
+DISCHARGE DIAGNOSES
+Primary: Community-acquired pneumonia, left lower lobe (Streptococcus pneumoniae)
+Secondary: Mild hyponatremia (resolved), History of hypertension (well-controlled)
+
+DISCHARGE MEDICATIONS
+1. Amoxicillin 875mg - Take one tablet by mouth twice daily for 7 additional days (total antibiotic course: 12 days including hospital IV therapy)
+2. Acetaminophen 500mg - Take one to two tablets by mouth every 6 hours as needed for pain or fever (maximum 3,000mg per day)
+3. Lisinopril 20mg - Take one tablet by mouth daily (continuation of home medication for hypertension)
+4. Probiotic capsule - Take one capsule by mouth daily for duration of antibiotic therapy
+
+FOLLOW-UP INSTRUCTIONS
+1. Follow up with primary care physician, Dr. Robert Chen, within 7 days of discharge (by February 24, 2025). Call office at (555) 234-5678 to schedule appointment.
+2. Follow up with attending physician, Dr. Sarah Patel, in 2 weeks for reassessment and possible repeat chest X-ray. Appointment to be scheduled by hospital discharge planning.
+3. Return to the Emergency Department immediately if experiencing: temperature above 101.5F, worsening shortness of breath, chest pain, inability to keep medications down, confusion, or significant decrease in urine output.
+
+ACTIVITY AND DIETARY RESTRICTIONS
+1. Activity: Gradually increase activity as tolerated. Avoid strenuous exercise for 2-3 weeks. Short walks are encouraged. No driving until off all pain medications that cause drowsiness.
+2. Diet: Regular diet as tolerated. Increase fluid intake to at least 8 glasses of water per day. Avoid alcohol during antibiotic therapy.
+3. Rest: Ensure adequate sleep and rest periods. Fatigue may persist for 2-4 weeks after pneumonia.
+4. Infection control: Cover mouth when coughing. Wash hands frequently. Dispose of tissues properly.
+
+DISCHARGE CONDITION
+The patient is discharged in improved condition with vital signs stable and oxygen saturation adequate on room air. The patient demonstrated understanding of discharge instructions and medication regimen. Follow-up appointments were discussed and patient verbalized understanding of warning signs requiring emergency evaluation.
+
+Electronically signed by:
+Dr. Sarah K. Patel, MD
+Internal Medicine, Attending Physician
+Metropolis General Hospital
+Date: February 17, 2025

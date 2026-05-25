@@ -1,0 +1,18 @@
+version: "3.8"
+
+services:
+  rag-404:
+    build:
+      context: .
+      dockerfile: dockerfile
+    ports:
+      - "8501-8600:8501"  # Falls back to next available port if 8501 is occupied
+    volumes:
+      - ./models:/app/models          # Mount models from host
+      - ./data:/app/data              # Persist data across restarts
+      - ./config:/app/config          # Allow config changes without rebuild
+    environment:
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+    # Uncomment below for full air-gap after initial setup:
+    # network_mode: "none"

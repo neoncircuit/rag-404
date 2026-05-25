@@ -1,0 +1,55 @@
+# Models (large binary files)
+models/*.gguf
+models/embeddings/
+*.gguf
+
+# Vector store data
+data/embeddings/chroma/
+
+# Downloaded / regenerated data
+data/test_documents/
+data/samples/
+
+# Cache
+data/cache/*.db
+
+# Outputs & logs
+data/outputs/
+data/*.log
+
+# Environment
+.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+*.egg
+.pytest_cache/
+.ruff_cache/
+
+# Virtual environment
+.venv/
+venv/
+env/
+.direnv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Claude session data (keep CLAUDE.md committed)
+.claude/
