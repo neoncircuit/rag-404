@@ -85,7 +85,7 @@ def check_tests() -> bool:
         True if all tests pass.
     """
     return _run(
-        ["pytest", "tests/", "-v", "--tb=short", "-x", "-k", "not integration"],
+        ["pytest", "tests/", "-v", "--tb=short", "-x", "-m", "not integration"],
         "Unit tests",
     )
 

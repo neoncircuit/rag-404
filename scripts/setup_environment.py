@@ -5,8 +5,8 @@ Checks Python version, installed dependencies, available models, and system reso
 Run with: python scripts/setup_environment.py
 """
 
-import sys
 import importlib
+import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -72,6 +72,7 @@ def check_ollama():
     """
     try:
         import ollama
+
         client = ollama.Client()
         models = client.list()
         model_names = [m.model for m in models.models]
@@ -122,9 +123,12 @@ def check_system():
     # Check GPU
     try:
         import subprocess
+
         result = subprocess.run(
             ["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"],
-            capture_output=True, text=True, timeout=5,
+            capture_output=True,
+            text=True,
+            timeout=5,
         )
         if result.returncode == 0:
             print(f"GPU: {result.stdout.strip()}")

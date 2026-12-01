@@ -80,6 +80,7 @@ def section(title: str):
 
 # ─── System Detection ───────────────────────────────────────────
 
+
 def detect_system() -> dict:
     """
     Detect OS, architecture, and available tools.
@@ -99,7 +100,7 @@ def detect_system() -> dict:
     # WSL detection
     if system["os"] == "Linux":
         try:
-            with open("/proc/version", "r") as f:
+            with open("/proc/version") as f:
                 if "microsoft" in f.read().lower():
                     system["is_wsl"] = True
         except FileNotFoundError:
@@ -139,7 +140,9 @@ def check_pip() -> bool:
     try:
         result = subprocess.run(
             [sys.executable, "-m", "pip", "--version"],
-            capture_output=True, text=True, timeout=15,
+            capture_output=True,
+            text=True,
+            timeout=15,
         )
         if result.returncode == 0:
             version_str = result.stdout.split()[1]
@@ -243,7 +246,9 @@ def check_ollama() -> bool:
     try:
         result = subprocess.run(
             ["ollama", "list"],
-            capture_output=True, text=True, timeout=10,
+            capture_output=True,
+            text=True,
+            timeout=10,
         )
         if result.returncode == 0:
             lines = result.stdout.strip().split("\n")
@@ -271,9 +276,10 @@ def check_system_resources():
     """
     try:
         import psutil
+
         mem = psutil.virtual_memory()
-        total_gb = mem.total / (1024 ** 3)
-        available_gb = mem.available / (1024 ** 3)
+        total_gb = mem.total / (1024**3)
+        available_gb = mem.available / (1024**3)
         print(ok(f"RAM: {total_gb:.1f} GB total, {available_gb:.1f} GB available"))
         print(ok(f"CPU cores: {psutil.cpu_count(logical=True)}"))
 
@@ -339,18 +345,21 @@ def check_evaluation() -> None:
 
     try:
         import ollama  # noqa: F401
+
         backends.append("ollama (local)")
     except ImportError:
         pass
 
     try:
         import google.genai  # noqa: F401
+
         backends.append("gemini (cloud — google-genai)")
     except ImportError:
         pass
 
     try:
         import anthropic  # noqa: F401
+
         backends.append("anthropic (cloud)")
     except ImportError:
         pass
@@ -375,6 +384,7 @@ def check_security() -> None:
 
     try:
         import yaml
+
         with open(config_path) as f:
             config = yaml.safe_load(f)
         security = config.get("security", {})
@@ -404,7 +414,9 @@ def check_gpu():
         try:
             result = subprocess.run(
                 ["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"],
-                capture_output=True, text=True, timeout=10,
+                capture_output=True,
+                text=True,
+                timeout=10,
             )
             if result.returncode == 0 and result.stdout.strip():
                 print(ok(f"NVIDIA GPU: {result.stdout.strip()}"))
@@ -421,6 +433,7 @@ def check_gpu():
 
 
 # ─── Full Setup Actions ──────────────────────────────────────────
+
 
 def install_ollama(system: dict) -> bool:
     """
@@ -445,7 +458,8 @@ def install_ollama(system: dict) -> bool:
     # Ollama install script requires zstd on some systems
     subprocess.run(
         ["sudo", "apt-get", "install", "-y", "zstd"],
-        capture_output=True, timeout=60,
+        capture_output=True,
+        timeout=60,
     )
 
     try:
@@ -482,10 +496,11 @@ def pull_ollama_models() -> bool:
 
     # Read default model from config
     config_path = PROJECT_ROOT / "config" / "model_config.yaml"
-    model_name = "mistral"  # fallback
+    model_name = "qwen2.5:7b"  # fallback
     if config_path.exists():
         try:
             import yaml
+
             with open(config_path) as f:
                 config = yaml.safe_load(f)
             model_name = config.get("ollama", {}).get("default_model", model_name)
@@ -495,7 +510,10 @@ def pull_ollama_models() -> bool:
     # Check if already pulled
     try:
         result = subprocess.run(
-            ["ollama", "list"], capture_output=True, text=True, timeout=10,
+            ["ollama", "list"],
+            capture_output=True,
+            text=True,
+            timeout=10,
         )
         if result.returncode == 0 and model_name in result.stdout:
             print(ok(f"Model already available: {model_name}"))
@@ -546,7 +564,8 @@ def setup_direnv(system: dict) -> bool:
         try:
             result = subprocess.run(
                 ["sudo", "apt", "install", "-y", "direnv"],
-                capture_output=True, timeout=60,
+                capture_output=True,
+                timeout=60,
             )
             if result.returncode != 0:
                 print(warn("Failed to install direnv — install manually: sudo apt install direnv"))
@@ -565,7 +584,7 @@ def setup_direnv(system: dict) -> bool:
         content = bashrc.read_text()
         if hook_line not in content:
             with open(bashrc, "a") as f:
-                f.write(f'\n# direnv hook (added by rag-404 setup)\n{hook_line}\n')
+                f.write(f"\n# direnv hook (added by rag-404 setup)\n{hook_line}\n")
             print(ok("direnv hook added to ~/.bashrc"))
         else:
             print(ok("direnv hook already in ~/.bashrc"))
@@ -578,7 +597,8 @@ def setup_direnv(system: dict) -> bool:
         try:
             subprocess.run(
                 ["direnv", "allow", str(PROJECT_ROOT)],
-                capture_output=True, timeout=10,
+                capture_output=True,
+                timeout=10,
             )
             print(ok("direnv allowed for project"))
         except Exception:
@@ -624,6 +644,7 @@ def configure_gpu(system: dict) -> bool:
 
 # ─── Setup Actions ───────────────────────────────────────────────
 
+
 def create_venv() -> bool:
     """
     Create Python virtual environment.
@@ -639,7 +660,8 @@ def create_venv() -> bool:
     try:
         subprocess.run(
             [sys.executable, "-m", "venv", str(VENV_DIR)],
-            check=True, timeout=60,
+            check=True,
+            timeout=60,
         )
         print(ok("Virtual environment created"))
         return True
@@ -675,7 +697,8 @@ def upgrade_pip() -> bool:
     try:
         subprocess.run(
             [venv_python, "-m", "pip", "install", "--upgrade", "pip"],
-            capture_output=True, timeout=120,
+            capture_output=True,
+            timeout=120,
         )
         print(ok("pip upgraded in venv"))
         return True
@@ -704,7 +727,9 @@ def install_dependencies() -> bool:
     try:
         result = subprocess.run(
             [venv_python, "-m", "pip", "install", "-r", str(REQUIREMENTS)],
-            capture_output=True, text=True, timeout=600,
+            capture_output=True,
+            text=True,
+            timeout=600,
         )
         if result.returncode == 0:
             print(ok("All dependencies installed"))
@@ -775,43 +800,46 @@ def print_activation_instructions(system: dict):
 
     has_direnv = shutil.which("direnv")
 
-    print(f"""
+    print("""
   1. Activate the virtual environment:""")
 
     if has_direnv:
         print(f"""
-     {colored('direnv allow', 'cyan')}  (recommended — auto-activates on cd)""")
+     {colored("direnv allow", "cyan")}  (recommended — auto-activates on cd)""")
     else:
         print(f"""
-     {colored(activate, 'cyan')}
+     {colored(activate, "cyan")}
 
      Or install direnv for auto-activation on cd:
-     {colored('sudo apt install direnv', 'cyan')}  (then add hook to ~/.bashrc)
+     {colored("sudo apt install direnv", "cyan")}  (then add hook to ~/.bashrc)
      See: https://direnv.net/docs/installation.html""")
 
     print(f"""
   2. Verify with:
-     {colored('python scripts/setup_environment.py', 'cyan')}
+     {colored("python scripts/setup_environment.py", "cyan")}
 
   3. (Optional) Download test documents:
-     {colored('python scripts/download_test_docs.py', 'cyan')}
+     {colored("python scripts/download_test_docs.py", "cyan")}
 
   4. (Optional) Download a model via Ollama:
-     {colored('ollama pull llama3.2:1b', 'cyan')}
+     {colored("ollama pull llama3.2:1b", "cyan")}
 
   5. Launch the app:
-     {colored('streamlit run src/app/streamlit_app.py', 'cyan')}
+     {colored("streamlit run src/app/streamlit_app.py", "cyan")}
 """)
 
 
 # ─── Main ────────────────────────────────────────────────────────
+
 
 def main():
     parser = argparse.ArgumentParser(description="RAG-404 environment setup")
     parser.add_argument("--check", action="store_true", help="Check-only mode (no changes)")
     parser.add_argument("--skip-venv", action="store_true", help="Skip virtual environment creation")
     parser.add_argument("--skip-install", action="store_true", help="Skip dependency installation")
-    parser.add_argument("--full", action="store_true", help="Full setup: install Ollama, pull models, configure direnv and GPU")
+    parser.add_argument(
+        "--full", action="store_true", help="Full setup: install Ollama, pull models, configure direnv and GPU"
+    )
     args = parser.parse_args()
 
     header("RAG-404 Setup")
@@ -829,7 +857,7 @@ def main():
         print(fail(f"\nPython {MIN_PYTHON[0]}.{MIN_PYTHON[1]}+ is required. Aborting."))
         sys.exit(1)
 
-    pip_ok = check_pip()
+    check_pip()
     check_git()
     cpp_ok = check_cpp_compiler(system)
     cmake_ok = check_cmake()
