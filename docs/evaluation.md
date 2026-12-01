@@ -1,6 +1,6 @@
 # Module 6: Evaluation and Optimization
 
-> **Design Specification** — This document describes the evaluation framework planned for rag-404. The code does not yet exist (see `tasks/todo.md`: "LLM-as-a-judge evaluation pipeline"). This serves as the design reference for future implementation.
+> **Implementation guide** — This document describes the evaluation framework that ships with rag-404: retrieval metrics, local and cloud judge backends, the `RAGEvaluator` orchestrator, and the domain evaluation scripts. Everything here runs locally by default; cloud judges are opt-in.
 
 ## Why Evaluation Matters for Offline Document Summarization
 
@@ -13,7 +13,7 @@ The evaluation challenge for offline RAG is unique: there are no ground truth la
 ```mermaid
 flowchart TD
     subgraph GroundTruth["Ground Truth Creation"]
-        A[Select known documents] --> B[Create reference summaries\nby domain experts]
+        A[Select known documents] --> B[Create reference answers\nby domain experts]
         B --> C[Label relevant chunks\nfor retrieval evaluation]
     end
 
@@ -23,16 +23,16 @@ flowchart TD
     end
 
     subgraph Generation["Generation Evaluation"]
-        G[Generate summaries] --> H[Faithfulness check\nAnswer uses only context?]
+        G[Generate answers] --> H[Faithfulness check\nAnswer uses only context?]
         G --> I[Relevance check\nAnswer addresses query?]
         G --> J[Completeness check\nAll key points covered?]
     end
 
     subgraph Judge["LLM-as-a-Judge"]
-        H --> K[Local Mistral scores\nfaithfulness 1-5]
+        H --> K[Judge backend scores\n1-5 per criterion]
         I --> K
         J --> K
-        K --> L[Aggregate scores\nIdentify weak areas]
+        K --> L[RAGEvaluator aggregates\nand logs to MLflow]
     end
 
     GroundTruth --> Retrieval
@@ -40,80 +40,29 @@ flowchart TD
     Generation --> Judge
 ```
 
+The code lives in three places:
+
+| Path | Role |
+|------|------|
+| `src/eval/retrieval_metrics.py` | Pure retrieval metrics — no LLM or network dependency |
+| `src/eval/judge_*.py` | Judge backends behind the `JudgeBase` interface |
+| `src/rag/evaluator.py` | `RAGEvaluator` — combines metrics, judge scoring, MLflow logging |
+| `scripts/eval_legal.py`, `scripts/eval_medical.py` | Domain runners comparing feature/model configurations |
+
 ## Retrieval Metrics
 
 These metrics evaluate how well the system finds the right chunks, using a small labeled test set created from known documents.
 
-### Precision@K
+| Metric | Function | Question it answers |
+|--------|----------|---------------------|
+| Precision@K | `precision_at_k()` | Of the top-K retrieved chunks, how many are relevant? |
+| Recall@K | `recall_at_k()` | Of all labeled relevant chunks, how many were retrieved? |
+| Reciprocal Rank | `reciprocal_rank()` | How high does the first relevant chunk rank? |
+| Mean Reciprocal Rank | `mean_reciprocal_rank()` | Average reciprocal rank across queries |
 
-Of the top-K retrieved chunks, how many are actually relevant?
+`compute_retrieval_metrics(sample, k=5)` returns precision@K, recall@K, and reciprocal rank for a single `EvaluationSample`. The functions are pure Python and are covered by `tests/test_retrieval_metrics.py`.
 
-```python
-def precision_at_k(retrieved_ids: list[str], relevant_ids: set[str], k: int) -> float:
-    """
-    Calculate precision at K.
-
-    Args:
-        retrieved_ids: List of chunk IDs returned by the retriever, ranked by score.
-        relevant_ids: Set of chunk IDs labeled as relevant by a domain expert.
-        k: Number of top results to evaluate.
-
-    Returns:
-        Fraction of top-K results that are relevant (0.0 to 1.0).
-    """
-    top_k = retrieved_ids[:k]
-    if not top_k:
-        return 0.0
-    return len(set(top_k) & relevant_ids) / len(top_k)
-```
-
-### Recall@K
-
-Of all relevant chunks in the collection, how many were retrieved?
-
-```python
-def recall_at_k(retrieved_ids: list[str], relevant_ids: set[str], k: int) -> float:
-    """
-    Calculate recall at K.
-
-    Args:
-        retrieved_ids: List of chunk IDs returned by the retriever, ranked by score.
-        relevant_ids: Set of chunk IDs labeled as relevant by a domain expert.
-        k: Number of top results to evaluate.
-
-    Returns:
-        Fraction of all relevant chunks found in top-K results (0.0 to 1.0).
-    """
-    top_k = retrieved_ids[:k]
-    if not relevant_ids:
-        return 0.0
-    return len(set(top_k) & relevant_ids) / len(relevant_ids)
-```
-
-### Mean Reciprocal Rank (MRR)
-
-How high does the first relevant result rank? Averages across multiple queries.
-
-```python
-def mrr(queries_results: list[list[str]], queries_relevant: list[set[str]]) -> float:
-    """
-    Calculate Mean Reciprocal Rank across multiple queries.
-
-    Args:
-        queries_results: List of retrieved ID lists, one per query.
-        queries_relevant: List of relevant ID sets, one per query.
-
-    Returns:
-        Average reciprocal rank across all queries (0.0 to 1.0).
-    """
-    total = 0.0
-    for retrieved, relevant in zip(queries_results, queries_relevant):
-        for rank, doc_id in enumerate(retrieved, start=1):
-            if doc_id in relevant:
-                total += 1.0 / rank
-                break
-    return total / len(queries_results) if queries_results else 0.0
-```
+Not yet implemented: NDCG, hit rate, and a refusal metric (whether the system correctly refuses when no relevant evidence exists).
 
 ### Creating a Labeled Test Set
 
@@ -135,21 +84,35 @@ For summarization tasks specifically: does the map-reduce output cover all key p
 
 ## LLM-as-a-Judge
 
-Since ground truth summaries are expensive to create and cloud APIs are not available, rag-404 will use the same local LLM (Mistral) to score generated answers. This is the **LLM-as-a-judge** pattern.
+Ground truth summaries are expensive to create, so rag-404 uses an LLM to score generated answers. This is the **LLM-as-a-judge** pattern.
 
 ```mermaid
 flowchart LR
-    A[Generated Summary] --> B[Judge Prompt\nScore faithfulness 1-5]
+    A[Generated Answer] --> B[Judge Prompt\nScore one criterion 1-5]
     C[Retrieved Context] --> B
-    B --> D[Score: 4/5\n'One claim not found\nin context']
+    D[User Query] --> B
+    B --> E[JudgeScore\nscore + reasoning + raw response]
 ```
 
-### Judge Prompt Template
+### Judge Backends
 
-The judge receives the generated answer and the source context, then scores on specific criteria:
+All backends implement `JudgeBase` (`src/eval/judge_base.py`) with `score()`, `health_check()`, `backend_name`, and `model_name`. Cloud SDKs are imported lazily, so the system works with only the local backend installed.
+
+| Backend | Class | Config key | Default model | Network | Notes |
+|---------|-------|-----------|---------------|---------|-------|
+| Ollama | `OllamaJudge` | `ollama` | `qwen2.5:7b` | No | Default — keeps evaluation fully offline |
+| Google Gemini | `GeminiJudge` | `gemini` | `gemini-2.5-flash` | Yes | Opt-in, needs `GOOGLE_API_KEY` |
+| Anthropic Claude | `AnthropicJudge` | `anthropic` | `claude-sonnet-4-20250514` | Yes | Opt-in, needs `ANTHROPIC_API_KEY` |
+
+The default judge is the local Ollama backend running `qwen2.5:7b`, which keeps a default evaluation run fully offline (AGENTS.md rule 1). Generation and judging are separate choices: `qwen2.5:7b` is the default **generation** model, chosen after the legal-domain evaluation in `docs/lessons.md`, where Gemini 2.5 Flash scored the comparison as an opt-in judge so Qwen did not judge its own answers; the medical run in the same document used the local Ollama judge. Cloud judges exist for evaluation only, are opt-in, and are never part of the RAG path.
+
+Score parsing first tries the requested `N - reason` format, then falls back to the first digit `1-5` in the response. `raw_response` is always preserved on the `JudgeScore` for debugging.
+
+### Judge Prompt Templates
+
+The three rubric prompts live in `config/prompt_templates.yaml` under `judge_faithfulness`, `judge_relevance`, and `judge_completeness`. Each asks for a 1-5 score plus one sentence of reasoning, for example:
 
 ```yaml
-# Future: config/prompt_templates.yaml addition
 judge_faithfulness: |
   You are an evaluation judge. Score the following answer on faithfulness.
 
@@ -171,9 +134,76 @@ judge_faithfulness: |
   Respond with only the number and one sentence explaining your score.
 ```
 
+Individual criteria can be switched off in `advanced_rag.evaluation.scoring_criteria`.
+
 ### Limitations
 
 The judge model has its own biases and may miss subtle hallucinations. For legal and medical domains, human review remains the gold standard. LLM-as-a-judge provides a scalable first-pass filter, not a replacement for expert review.
+
+Cloud judges are subject to provider rate limits — `--judge-delay` spaces out judge calls, but there is no automatic retry/backoff yet. Local judges are slower per call (GPU inference) but have no quota.
+
+## Orchestration and MLflow Logging
+
+`RAGEvaluator` (`src/rag/evaluator.py`) ties the pieces together:
+
+1. `evaluate_retrieval()` computes precision@K, recall@K, and MRR for one query.
+2. `evaluate_generation()` scores the answer on each enabled criterion.
+3. `evaluate()` returns one `EvaluationResult` per sample.
+4. `run_evaluation()` opens a single MLflow run, logs the judge backend/model and sample count as params, logs per-sample metrics, then logs aggregates (`mean_precision_at_k`, `mean_recall_at_k`, `mean_mrr`, `mean_faithfulness`, `mean_relevance`, `mean_completeness`, `mean_latency_ms`).
+
+Evaluation is disabled by default in `config/model_config.yaml`:
+
+```yaml
+advanced_rag:
+  evaluation:
+    enabled: false
+    judge:
+      backend: "ollama"
+      temperature: 0.1
+      max_tokens: 128
+      ollama:
+        model: "qwen2.5:7b"
+```
+
+MLflow tracking is also disabled by default (`mlflow.enabled: false`); when disabled, the client degrades to no-ops so evaluation still runs. Set `MLFLOW_TRACKING_URI` to point at a running server, or enable it in config, to record runs.
+
+## Running an Evaluation
+
+The legal runner ingests the sample court document and compares feature configurations with the local Ollama judge:
+
+```bash
+python scripts/eval_legal.py
+```
+
+To score with Gemini instead of the local judge (opt-in, needs `GOOGLE_API_KEY` and the `google-genai` package):
+
+```bash
+python scripts/eval_legal.py --judge-backend gemini --judge-model gemini-2.5-flash
+```
+
+To run only selected configurations, pass their comma-separated labels (quote them because they contain spaces):
+
+```bash
+python scripts/eval_legal.py --configs "Basic Legal,Full Legal"
+```
+
+The medical runner first needs the public-domain CDC documents downloaded:
+
+```bash
+python scripts/download_test_docs.py
+```
+
+Then run the medical evaluation:
+
+```bash
+python scripts/eval_medical.py
+```
+
+Both scripts print per-query scores and a side-by-side comparison table, and exit non-zero if the judge health check fails.
+
+## Streamlit Evaluation Panel
+
+The sidebar Settings panel has an evaluation toggle that writes to `st.session_state.settings["evaluation"]`, so users can enable scoring at runtime without editing YAML. When enabled, the panel shows the judge model and its health status. This is a manual, per-query score display — not a batch runner.
 
 ## RAGAS: The Academic Framework
 
@@ -183,15 +213,11 @@ RAGAS (Retrieval Augmented Generation Assessment) is the standard academic frame
 - **Focused scope**: rag-404 targets document summarization, not general QA, so fewer metrics are needed
 - **Consumer hardware**: the evaluation pipeline must run on the same machine as the LLM and embedding model
 
-## Implementation Roadmap
+## Current Status and Next Steps
 
-This is tracked in `tasks/todo.md` as "LLM-as-a-judge evaluation pipeline":
+Implemented: retrieval metrics, three judge backends, the `RAGEvaluator` orchestrator with MLflow logging, the legal and medical evaluation scripts, and the Streamlit panel.
 
-1. Build labeled test sets from 5-10 known legal and medical documents
-2. Implement retrieval metrics (Precision@K, Recall@K, MRR) as `src/rag/evaluator.py`
-3. Implement faithfulness/relevance/completeness scoring via judge prompts
-4. Integrate with MLFlow for experiment tracking (see `tasks/todo.md`: "MLFlow integration")
-5. Add evaluation results to the Streamlit sidebar for real-time quality feedback
+Still missing: verified golden sets, NDCG and hit rate, a refusal metric, judge retry with backoff, and a single evaluation runner that writes results JSON alongside the MLflow run. These are tracked through the sprint task system (`tasks/current_sprint.md`), not this document.
 
 ## References
 

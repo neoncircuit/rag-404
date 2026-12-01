@@ -83,7 +83,4 @@ def create_judge(
 
         return AnthropicJudge(config=merged_config)
     else:
-        raise ValueError(
-            f"Unknown judge backend: '{backend}'. "
-            f"Supported: ollama, gemini, anthropic"
-        )
+        raise ValueError(f"Unknown judge backend: '{backend}'. Supported: ollama, gemini, anthropic")

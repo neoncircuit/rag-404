@@ -60,10 +60,7 @@ class AnthropicJudge(JudgeBase):
         eval_cfg = model_cfg.get("advanced_rag", {}).get("evaluation", {})
         judge_cfg = eval_cfg.get("judge", {})
         anthropic_cfg = judge_cfg.get("anthropic", {})
-        defaults = {
-            k: v for k, v in judge_cfg.items()
-            if k not in ("ollama", "gemini", "anthropic")
-        }
+        defaults = {k: v for k, v in judge_cfg.items() if k not in ("ollama", "gemini", "anthropic")}
         merged = {**defaults, **anthropic_cfg}
         self._config = config or merged
         self._model = self._config.get("model", "claude-sonnet-4-20250514")
@@ -85,10 +82,7 @@ class AnthropicJudge(JudgeBase):
 
                 self._client = anthropic.Anthropic(api_key=self._api_key)
             except ImportError:
-                logger.warning(
-                    "anthropic not installed. "
-                    "Install with: pip install anthropic"
-                )
+                logger.warning("anthropic not installed. Install with: pip install anthropic")
                 return None
             except Exception as e:
                 logger.warning(f"Failed to initialize Anthropic client: {e}")

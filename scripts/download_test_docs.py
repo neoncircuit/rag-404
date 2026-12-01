@@ -8,7 +8,6 @@ Idempotent -- skips files that already exist.
 Run with: python scripts/download_test_docs.py
 """
 
-import hashlib
 import json
 import sys
 import urllib.request
@@ -114,9 +113,7 @@ def _save_text(text: str, dest: Path) -> None:
     print(f"  Saved: {dest} ({len(text):,} chars)")
 
 
-def _fetch_courtlistener_opinion(
-    search_url: str, case_name: str, dest: Path
-) -> bool:
+def _fetch_courtlistener_opinion(search_url: str, case_name: str, dest: Path) -> bool:
     """
     Fetch a court opinion from CourtListener API.
 
@@ -161,12 +158,7 @@ def _fetch_courtlistener_opinion(
         if "<" in text and ">" in text:
             text = _extract_text_from_html(text)
 
-        header = (
-            f"{'=' * 70}\n"
-            f"{case_name}\n"
-            f"Source: CourtListener (public domain)\n"
-            f"{'=' * 70}\n\n"
-        )
+        header = f"{'=' * 70}\n{case_name}\nSource: CourtListener (public domain)\n{'=' * 70}\n\n"
         _save_text(header + text, dest)
         return True
 
@@ -197,12 +189,7 @@ def _fetch_html_page(url: str, title: str, dest: Path) -> bool:
         return False
 
     text = _extract_text_from_html(html)
-    header = (
-        f"{'=' * 70}\n"
-        f"{title}\n"
-        f"Source: {url} (US government work, public domain)\n"
-        f"{'=' * 70}\n\n"
-    )
+    header = f"{'=' * 70}\n{title}\nSource: {url} (US government work, public domain)\n{'=' * 70}\n\n"
     _save_text(header + text, dest)
     return True
 
@@ -225,7 +212,7 @@ def _fetch_antibiotic_resistance_report(dest: Path) -> bool:
         print(f"  SKIP (exists): {dest.name}")
         return True
 
-    print(f"  Downloading: CDC Antibiotic Resistance Threats (multi-page)...")
+    print("  Downloading: CDC Antibiotic Resistance Threats (multi-page)...")
 
     pathogen_pages: list[tuple[str, str]] = [
         (
@@ -235,42 +222,34 @@ def _fetch_antibiotic_resistance_report(dest: Path) -> bool:
         ),
         (
             "Candida auris (URGENT)",
-            "https://www.cdc.gov/antimicrobial-resistance/germs/health-concerns/"
-            "candida-auris.html",
+            "https://www.cdc.gov/antimicrobial-resistance/germs/health-concerns/candida-auris.html",
         ),
         (
             "Clostridioides difficile (URGENT)",
-            "https://www.cdc.gov/antimicrobial-resistance/germs/health-concerns/"
-            "c-difficile.html",
+            "https://www.cdc.gov/antimicrobial-resistance/germs/health-concerns/c-difficile.html",
         ),
         (
             "Carbapenem-resistant Enterobacteriaceae (URGENT)",
-            "https://www.cdc.gov/antimicrobial-resistance/germs/health-concerns/"
-            "cre.html",
+            "https://www.cdc.gov/antimicrobial-resistance/germs/health-concerns/cre.html",
         ),
         (
             "Drug-resistant Neisseria gonorrhoeae (URGENT)",
-            "https://www.cdc.gov/antimicrobial-resistance/germs/health-concerns/"
-            "gonorrhea.html",
+            "https://www.cdc.gov/antimicrobial-resistance/germs/health-concerns/gonorrhea.html",
         ),
         (
             "MRSA (SERIOUS)",
-            "https://www.cdc.gov/antimicrobial-resistance/germs/health-concerns/"
-            "mrsa.html",
+            "https://www.cdc.gov/antimicrobial-resistance/germs/health-concerns/mrsa.html",
         ),
         (
             "Drug-resistant Tuberculosis (SERIOUS)",
-            "https://www.cdc.gov/antimicrobial-resistance/germs/health-concerns/"
-            "tuberculosis.html",
+            "https://www.cdc.gov/antimicrobial-resistance/germs/health-concerns/tuberculosis.html",
         ),
     ]
 
     sections: list[str] = []
 
     # Fetch overview page
-    overview = _fetch_url(
-        "https://www.cdc.gov/antimicrobial-resistance/data-research/threats/index.html"
-    )
+    overview = _fetch_url("https://www.cdc.gov/antimicrobial-resistance/data-research/threats/index.html")
     if overview:
         sections.append(_extract_text_from_html(overview))
     else:
@@ -398,17 +377,19 @@ def _write_readme(results: dict[str, bool]) -> None:
         status = "downloaded" if success else "failed to download"
         content_lines.append(f"- `{filename}` — {status}")
 
-    content_lines.extend([
-        "",
-        "## Legal",
-        "- US Supreme Court opinions (public domain — US court opinions are not copyrightable)",
-        "",
-        "## Medical",
-        "- US government publications (public domain per 17 USC 105)",
-        "  - Hand hygiene guideline (clinical practice)",
-        "  - Opioid prescribing guideline (treatment protocol, dosing)",
-        "  - Antibiotic resistance threats report (pathogen data, resistance mechanisms)",
-    ])
+    content_lines.extend(
+        [
+            "",
+            "## Legal",
+            "- US Supreme Court opinions (public domain — US court opinions are not copyrightable)",
+            "",
+            "## Medical",
+            "- US government publications (public domain per 17 USC 105)",
+            "  - Hand hygiene guideline (clinical practice)",
+            "  - Opioid prescribing guideline (treatment protocol, dosing)",
+            "  - Antibiotic resistance threats report (pathogen data, resistance mechanisms)",
+        ]
+    )
     readme_path.write_text("\n".join(content_lines) + "\n", encoding="utf-8")
 
 

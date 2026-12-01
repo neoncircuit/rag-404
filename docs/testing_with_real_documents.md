@@ -60,12 +60,98 @@ pytest tests/ -v -k "not integration"
 
 ---
 
+### Legal evaluation
+
+The legal-domain evaluation script ingests the sample court document in `data/samples/1487-1994-sjls-jul-171.pdf` and scores the pipeline on a set of legal queries.
+
+```bash
+python scripts/eval_legal.py
+```
+
+The default judge is the local Ollama backend, so the run stays offline. You can optionally select a cloud judge:
+
+```bash
+python scripts/eval_legal.py --judge-backend gemini --judge-model gemini-2.5-flash
+```
+
+Run only selected configurations:
+
+```bash
+python scripts/eval_legal.py --configs basic,full
+```
+
+#### What the output means
+
+For each configuration the script prints:
+
+- **Keywords hit** — how many expected keywords appeared in the generated answer.
+- **Sources count** — number of retrieved chunks used as context.
+- **Faithfulness / Relevance / Completeness** — judge scores on a 1–5 scale.
+- **Totals** — summed scores across all queries for quick comparison.
+
+The comparison table at the end lets you see which chunking strategy, retrieval mode, or system prompt produces the most faithful answers for legal text.
+
+```mermaid
+flowchart LR
+    A[scripts/eval_legal.py] --> B[Ingest court document]
+    B --> C[Run legal query set]
+    C --> D[LLM-as-a-judge scores]
+    D --> E[Comparison table]
+```
+
+### Medical evaluation
+
+The medical-domain evaluation script ingests two CDC public domain documents (opioid prescribing guideline and antibiotic resistance threats summary) and scores the pipeline on treatment, findings, and summary queries.
+
+```bash
+python scripts/eval_medical.py
+```
+
+The default judge is the local Ollama backend, so the run stays offline. You can optionally select a cloud judge:
+
+```bash
+python scripts/eval_medical.py --judge-backend gemini --judge-model gemini-2.5-flash
+```
+
+Run only selected configurations:
+
+```bash
+python scripts/eval_medical.py --configs "Qwen Basic"
+```
+
+#### What the output means
+
+For each configuration the script prints:
+
+- **Keywords hit** — how many expected keywords appeared in the generated answer.
+- **Sources count** — number of retrieved chunks used as context.
+- **Faithfulness / Relevance / Completeness** — judge scores on a 1–5 scale.
+- **Totals** — summed scores across all queries for quick comparison.
+
+The comparison table at the end lets you see whether sentence chunking or the full feature stack (recursive chunking + hybrid + reranking + HyDE) produces more faithful answers for medical guideline text.
+
+```mermaid
+flowchart LR
+    A[scripts/eval_medical.py] --> B[Ingest CDC guideline documents]
+    B --> C[Run medical query set]
+    C --> D[LLM-as-a-judge scores]
+    D --> E[Comparison table]
+```
+
+---
+
 ## Manual Testing via Streamlit
 
 ### 1. Start the app
 
 ```bash
-streamlit run src/app/streamlit_app.py
+./run.sh
+```
+
+To validate and repair the environment without launching:
+
+```bash
+./run.sh --check
 ```
 
 ### 2. Upload documents
@@ -76,6 +162,8 @@ In the sidebar:
    - `tests/fixtures/documents/` — synthetic mock documents
    - `data/test_documents/` — downloaded public domain documents
 3. Click "Ingest Documents"
+
+If a PDF shows a **critical** or **warning** extraction status in **Preview extraction**, the file may be scanned or image-based. See [Optional OCR for scanned PDFs](setup_guide.md#optional-ocr-for-scanned-pdfs) before indexing.
 
 ### 3. Select a domain prompt
 
@@ -144,3 +232,5 @@ In Settings, choose:
 | Low retrieval scores | Try lowering the confidence threshold in Settings (default: 0.3) |
 | Slow first query | Embedding model loads lazily; first query is slower |
 | Download script failures | Check network connectivity; tests work fine with just synthetic fixtures |
+| PDF extraction critical/warning | Scanned PDFs need OCR — see [Optional OCR](setup_guide.md#optional-ocr-for-scanned-pdfs) |
+| Empty answers on a court PDF | Run `python scripts/diagnose_rag.py path/to/doc.pdf` and check extraction quality first |

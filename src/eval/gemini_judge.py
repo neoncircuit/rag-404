@@ -66,10 +66,7 @@ class GeminiJudge(JudgeBase):
         eval_cfg = model_cfg.get("advanced_rag", {}).get("evaluation", {})
         judge_cfg = eval_cfg.get("judge", {})
         gemini_cfg = judge_cfg.get("gemini", {})
-        defaults = {
-            k: v for k, v in judge_cfg.items()
-            if k not in ("ollama", "gemini", "anthropic")
-        }
+        defaults = {k: v for k, v in judge_cfg.items() if k not in ("ollama", "gemini", "anthropic")}
         merged = {**defaults, **gemini_cfg}
         self._config = config or merged
         self._model = self._config.get("model", "gemini-2.5-flash")
@@ -99,9 +96,7 @@ class GeminiJudge(JudgeBase):
                 if self._use_vertex_ai:
                     from google.genai import types
 
-                    base_url = (
-                        f"https://{self._location}-aiplatform.googleapis.com"
-                    )
+                    base_url = f"https://{self._location}-aiplatform.googleapis.com"
                     self._client = genai.Client(
                         vertexai=True,
                         api_key=self._api_key,
@@ -110,10 +105,7 @@ class GeminiJudge(JudgeBase):
                 else:
                     self._client = genai.Client(api_key=self._api_key)
             except ImportError:
-                logger.warning(
-                    "google-genai not installed. "
-                    "Install with: pip install google-genai"
-                )
+                logger.warning("google-genai not installed. Install with: pip install google-genai")
                 return None
             except Exception as e:
                 logger.warning(f"Failed to initialize Gemini client: {e}")

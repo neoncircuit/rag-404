@@ -28,9 +28,7 @@ def mock_judge() -> MagicMock:
     judge = MagicMock()
     judge.backend_name = "mock"
     judge.model_name = "mock-model"
-    judge.score.return_value = JudgeScore(
-        score=4.0, reasoning="Good answer", raw_response="4 - Good answer"
-    )
+    judge.score.return_value = JudgeScore(score=4.0, reasoning="Good answer", raw_response="4 - Good answer")
     return judge
 
 
@@ -153,9 +151,7 @@ class TestRAGEvaluatorEnabled:
 class TestRunEvaluation:
     """Tests for the batch evaluation with MLflow logging."""
 
-    def test_run_evaluation_logs_to_mlflow(
-        self, enabled_evaluator: RAGEvaluator, mock_mlflow: MagicMock
-    ) -> None:
+    def test_run_evaluation_logs_to_mlflow(self, enabled_evaluator: RAGEvaluator, mock_mlflow: MagicMock) -> None:
         """run_evaluation logs params and metrics to MLflow."""
         samples = [
             EvaluationSample(
@@ -180,9 +176,7 @@ class TestRunEvaluation:
         mock_mlflow.start_run.assert_called_once()
         mock_mlflow.log_params.assert_called()
 
-    def test_run_evaluation_returns_results(
-        self, enabled_evaluator: RAGEvaluator
-    ) -> None:
+    def test_run_evaluation_returns_results(self, enabled_evaluator: RAGEvaluator) -> None:
         """run_evaluation returns one result per sample."""
         samples = [EvaluationSample(query=f"Q{i}") for i in range(3)]
         results = enabled_evaluator.run_evaluation(samples)
@@ -221,9 +215,7 @@ class TestComputeAggregates:
         assert aggregates["mean_mrr"] == pytest.approx(0.75)
         assert aggregates["mean_latency_ms"] == pytest.approx(150.0)
 
-    def test_aggregate_with_judge_scores(
-        self, enabled_evaluator: RAGEvaluator
-    ) -> None:
+    def test_aggregate_with_judge_scores(self, enabled_evaluator: RAGEvaluator) -> None:
         """Aggregates include judge scores when present."""
         results = [
             EvaluationResult(

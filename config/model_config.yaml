@@ -4,8 +4,9 @@ backend: "ollama"
 # Ollama backend configuration
 ollama:
   host: "http://localhost:11434"
-  default_model: "mistral"
-  default_temperature: 0.7
+  # Default flipped to Qwen 2.5 7B after legal-domain eval (44/45 vs Mistral 41/45).
+  default_model: "qwen2.5:7b"
+  default_temperature: 0.2
   default_max_tokens: 512
   default_top_p: 0.9
 
@@ -15,7 +16,7 @@ llama_cpp:
   n_ctx: 4096
   n_gpu_layers: 0  # 0 = CPU only, -1 = all layers on GPU
   n_threads: null   # null = auto-detect
-  default_temperature: 0.7
+  default_temperature: 0.2
   default_max_tokens: 512
   default_top_p: 0.9
   default_repeat_penalty: 1.1
@@ -31,6 +32,18 @@ embedding:
 # Directory paths
 models_directory: "models/"
 data_directory: "data/"
+
+# PDF ingestion — default stays pypdf-only. OCR is optional and off by default.
+# Do not add ocrmypdf/Tesseract to main requirements.txt or the base Docker image.
+ingestion:
+  ocr:
+    enabled: false
+    # none | tesseract
+    # unlimited_ocr is reserved for a future optional GPU experiment (not implemented).
+    backend: none
+    # on_critical | on_warning | always
+    trigger: on_critical
+    language: eng
 
 # Advanced RAG features (all disabled by default for backward compatibility)
 advanced_rag:
@@ -69,7 +82,7 @@ advanced_rag:
       temperature: 0.1
       max_tokens: 128
       ollama:
-        model: "mistral"
+        model: "qwen2.5:7b"
       gemini:
         model: "gemini-2.5-flash"
         use_vertex_ai: true
@@ -133,10 +146,10 @@ recommended_models:
     embedding: "all-MiniLM-L6-v2"
     description: "Lightweight setup for systems with limited RAM"
   medium_memory:  # 8-16 GB RAM
-    ollama: "mistral"
+    ollama: "qwen2.5:7b"
     llama_cpp: "mistral-7b-instruct-v0.2.Q4_K_M.gguf"
     embedding: "all-MiniLM-L6-v2"
-    description: "Balanced quality and resource usage"
+    description: "Balanced quality and resource usage (Qwen 2.5 7B default after domain eval)"
   high_memory:  # 16-32 GB RAM
     ollama: "llama3"
     llama_cpp: "Meta-Llama-3-8B-Instruct.Q5_K_M.gguf"

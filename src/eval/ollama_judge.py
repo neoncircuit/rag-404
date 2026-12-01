@@ -36,10 +36,7 @@ class OllamaJudge(JudgeBase):
         judge_cfg = eval_cfg.get("judge", {})
         ollama_cfg = judge_cfg.get("ollama", {})
         # Merge shared settings (temperature, max_tokens) with backend-specific
-        defaults = {
-            k: v for k, v in judge_cfg.items()
-            if k not in ("ollama", "gemini", "anthropic")
-        }
+        defaults = {k: v for k, v in judge_cfg.items() if k not in ("ollama", "gemini", "anthropic")}
         merged = {**defaults, **ollama_cfg}
         self._config = config or merged
         self._model = self._config.get("model", "mistral")
@@ -141,16 +138,40 @@ class OllamaJudge(JudgeBase):
         """
         Verify Ollama is reachable and the judge model is available.
 
+        Model names may include an Ollama tag (e.g. ``qwen2.5:7b``). The check
+        matches on the base name and, when a tag is supplied, requires the tag
+        to match as well. A tagless requested name matches any tag for that
+        model.
+
         Returns:
             True if the Ollama server is running and the model exists.
         """
         try:
             client = self._get_client()
-            models = client.list()
-            model_names = [
-                m.get("name", "").split(":")[0] for m in models.get("models", [])
-            ]
-            return self._model in model_names
+            response = client.list()
+
+            # The Ollama Python SDK may return either a dict or a ListResponse
+            # object with a ``models`` attribute.
+            if hasattr(response, "models"):
+                model_list = response.models
+            else:
+                model_list = response.get("models", [])
+
+            requested_base, _, requested_tag = self._model.partition(":")
+            for m in model_list:
+                if hasattr(m, "model"):
+                    name = m.model
+                elif isinstance(m, dict):
+                    name = m.get("name", "")
+                else:
+                    name = ""
+                listed_base, _, listed_tag = name.partition(":")
+                if listed_base != requested_base:
+                    continue
+                if requested_tag and listed_tag != requested_tag:
+                    continue
+                return True
+            return False
         except Exception:
             logger.warning("Ollama judge health check failed")
             return False

@@ -2,16 +2,25 @@
 Medical domain RAG evaluation script.
 
 Runs evaluation of the RAG pipeline on public domain medical documents,
-comparing model and feature configurations. Uses Gemini judge for scoring
+comparing model and feature configurations. Uses an LLM-as-a-judge for scoring
 on faithfulness, relevance, and completeness (1-5 scale).
+
+The default judge is the local Ollama backend so the run stays fully offline
+and privacy-first. Cloud judges (Gemini, Anthropic) are available via CLI flags
+for users who explicitly opt in.
 
 Downloads are handled by scripts/download_test_docs.py. Run that first.
 
 Usage:
     python scripts/download_test_docs.py   # download medical documents
-    python scripts/eval_medical.py          # run evaluation
+    python scripts/eval_medical.py          # run evaluation (Ollama judge)
+    python scripts/eval_medical.py --judge-backend gemini --judge-model gemini-2.5-flash
+    python scripts/eval_medical.py --configs "Qwen Basic"
 """
 
+from __future__ import annotations
+
+import argparse
 import sys
 import time
 from dataclasses import dataclass, field
@@ -142,10 +151,10 @@ class EvalConfig:
 
 
 CONFIGURATIONS: list[EvalConfig] = [
-    EvalConfig("Qwen Basic", "qwen2.5"),
+    EvalConfig("Qwen Basic", "qwen2.5:7b"),
     EvalConfig(
         "Qwen Full",
-        "qwen2.5",
+        "qwen2.5:7b",
         chunk_strategy="recursive",
         use_reranking=True,
         use_hybrid=True,
@@ -173,9 +182,7 @@ def _check_documents() -> list[Path]:
             print(f"  WARNING: {p} not found")
 
     if not paths:
-        raise FileNotFoundError(
-            "No medical documents found. Run: python scripts/download_test_docs.py"
-        )
+        raise FileNotFoundError("No medical documents found. Run: python scripts/download_test_docs.py")
     return paths
 
 
@@ -201,6 +208,7 @@ def _run_configuration(
     evaluator: RAGEvaluator,
     config: EvalConfig,
     queries: list[MedicalQuery],
+    delay_s: float = 2.0,
 ) -> list[dict]:
     """
     Run all queries for a single model/feature configuration.
@@ -210,6 +218,7 @@ def _run_configuration(
         evaluator: RAGEvaluator with judge configured.
         config: Evaluation configuration.
         queries: Medical queries to evaluate.
+        delay_s: Optional delay between judge calls to avoid rate limits.
 
     Returns:
         List of result dicts with query, scores, and metadata.
@@ -230,10 +239,7 @@ def _run_configuration(
         context = _build_context(response.sources)
 
         # Check keyword hits
-        keyword_hits = sum(
-            1 for kw in mq.expected_keywords
-            if kw.lower() in response.answer.lower()
-        )
+        keyword_hits = sum(1 for kw in mq.expected_keywords if kw.lower() in response.answer.lower())
 
         # Score with judge
         judge_scores = evaluator.evaluate_generation(
@@ -264,9 +270,9 @@ def _run_configuration(
 
         results.append(result)
 
-        # Rate limit backoff for Vertex AI
-        if i < len(queries) - 1:
-            time.sleep(2)
+        # Rate limit backoff between judge calls
+        if delay_s > 0 and i < len(queries) - 1:
+            time.sleep(delay_s)
 
     return results
 
@@ -358,10 +364,66 @@ def _print_comparison_table(all_results: dict[str, list[dict]]) -> None:
     print(row)
 
 
-def main() -> None:
+def _filter_configs(configs: list[EvalConfig], labels: str | None) -> list[EvalConfig]:
+    """
+    Filter evaluation configurations by a comma-separated label list.
+
+    Args:
+        configs: All available configurations.
+        labels: Comma-separated labels, or None to keep all.
+
+    Returns:
+        Filtered list of configurations.
+    """
+    if not labels:
+        return list(configs)
+
+    allowed = {label.strip().lower() for label in labels.split(",")}
+    return [c for c in configs if c.label.lower() in allowed]
+
+
+def _parse_args() -> argparse.Namespace:
+    """
+    Parse command-line arguments.
+
+    Returns:
+        Parsed arguments namespace.
+    """
+    parser = argparse.ArgumentParser(description="Medical-domain RAG evaluation on CDC public domain documents.")
+    parser.add_argument(
+        "--judge-backend",
+        choices=["ollama", "gemini", "anthropic"],
+        default="ollama",
+        help="Judge backend to use for scoring (default: ollama).",
+    )
+    parser.add_argument(
+        "--judge-model",
+        default="qwen2.5:7b",
+        help="Model name for the selected judge backend (default: qwen2.5:7b).",
+    )
+    parser.add_argument(
+        "--configs",
+        default=None,
+        help="Comma-separated config labels to run (default: all).",
+    )
+    parser.add_argument(
+        "--judge-delay",
+        type=float,
+        default=2.0,
+        help="Seconds to sleep between judge calls to avoid rate limits (default: 2.0).",
+    )
+    return parser.parse_args()
+
+
+def main() -> int:
     """
     CLI entry point for medical domain RAG evaluation.
+
+    Returns:
+        Exit code (0 on success, 1 on failure).
     """
+    args = _parse_args()
+
     print("=" * 60)
     print("RAG-404 Medical Domain Evaluation")
     print("=" * 60)
@@ -372,15 +434,21 @@ def main() -> None:
     print(f"  Found {len(doc_paths)} document(s)")
 
     # Initialize judge directly (bypass RAGEvaluator config reading)
-    print("\n[2/4] Initializing Gemini judge...")
-    judge = create_judge(backend="gemini")
+    print(f"\n[2/4] Initializing {args.judge_backend} judge...")
+    judge = create_judge(
+        backend=args.judge_backend,
+        config={"model": args.judge_model},
+    )
 
     print(f"  Judge: {judge.backend_name} / {judge.model_name}")
     healthy = judge.health_check()
     print(f"  Health check: {'OK' if healthy else 'FAILED'}")
     if not healthy:
-        print("  ERROR: Judge health check failed. Check API key and connectivity.")
-        sys.exit(1)
+        if args.judge_backend == "ollama":
+            print("  ERROR: Judge health check failed. For Ollama, ensure the model is pulled: ollama pull qwen2.5:7b")
+        else:
+            print("  ERROR: Judge health check failed. Check API key and connectivity.")
+        return 1
 
     # Build evaluator with the judge injected
     model_cfg = get_model_config()
@@ -392,8 +460,13 @@ def main() -> None:
     # Run configurations
     print("\n[3/4] Running evaluations...")
     all_results: dict[str, list[dict]] = {}
+    selected_configs = _filter_configs(CONFIGURATIONS, args.configs)
 
-    for config in CONFIGURATIONS:
+    if not selected_configs:
+        print("  ERROR: No configurations matched --configs")
+        return 1
+
+    for config in selected_configs:
         print(f"\n  Setting up: {config.label} (model={config.model_name})")
 
         # Create pipeline for this config
@@ -410,10 +483,17 @@ def main() -> None:
         print("  Ingesting documents...")
         for doc_path in doc_paths:
             result = pipeline.ingest(str(doc_path))
-            print(f"    {doc_path.name}: {result.get('chunks', 0)} chunks")
+            chunks = getattr(result, "chunks_created", 0)
+            print(f"    {doc_path.name}: {chunks} chunks")
 
         # Run queries
-        results = _run_configuration(pipeline, evaluator, config, MEDICAL_QUERIES)
+        results = _run_configuration(
+            pipeline,
+            evaluator,
+            config,
+            MEDICAL_QUERIES,
+            delay_s=args.judge_delay,
+        )
         all_results[config.label] = results
         _print_results(results, config.label)
 
@@ -427,7 +507,8 @@ def main() -> None:
     print(f"\n{'=' * 60}")
     print("  Evaluation complete.")
     print(f"{'=' * 60}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

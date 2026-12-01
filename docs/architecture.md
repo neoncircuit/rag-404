@@ -175,7 +175,7 @@ Configuration is in `config/model_config.yaml` under the `mlflow` section, with 
 
 ## Evaluation Pipeline
 
-RAG-404 includes an LLM-as-a-judge evaluation framework for measuring retrieval and generation quality. See `docs/evaluation.md` for the full design specification.
+RAG-404 includes an LLM-as-a-judge evaluation framework for measuring retrieval and generation quality. See `docs/evaluation.md` for the implementation guide.
 
 ```mermaid
 flowchart TD
@@ -221,7 +221,7 @@ advanced_rag:
       temperature: 0.1
       max_tokens: 128
       ollama:
-        model: "mistral"
+        model: "qwen2.5:7b"
       gemini:
         model: "gemini-2.5-flash"
         use_vertex_ai: true
@@ -381,6 +381,31 @@ Set `security.enabled: false` to disable all layers with zero performance overhe
 | `SecurityValidationError` | Ingestion, Retrieval | Content fails injection score threshold or length limit |
 | `ContentSanitizationError` | Ingestion | Content cannot be safely processed |
 | `OutputValidationError` | Output | LLM response shows signs of injection influence (severity-rated) |
+
+## Open questions
+
+Decisions the docs don't cover yet (AGENTS.md rule 12). Until each one is answered, agents take the most conservative option.
+
+### Q1 — Does the LlamaIndex ban cover LlamaIndex's standalone parsers? (OCRia-nano-1 / LiteParse)
+
+- **Logged:** 2026-12-01 · **Status:** open · **Owner:** human
+- **Context:** [OCRia-nano-1](https://huggingface.co/llamaindex/OCRia-nano-1) is LlamaIndex's open-weights document parser. It's CPU-only, has 8.1M parameters, and runs inside LiteParse, their open-source local parser. It could become an optional `ingestion.ocr.backend` next to `tesseract` in `src/rag/ocr.py`. The pitch is better table and layout extraction for scanned legal and medical PDFs.
+- **Conflict:** Hard rule 2 and the Forbidden dependencies list name "LlamaIndex". LiteParse isn't the LlamaIndex RAG framework, but it comes from the same vendor and package ecosystem.
+- **Question:** Is the ban about the *framework* (orchestration and abstractions; we build the RAG pipeline ourselves) or the *vendor* (no LlamaIndex packages at all)?
+- **If allowed, still required:** an optional extras file only (rule 8); proof of no runtime network calls or telemetry (rule 1); a dependency justification (rule 11); our own MLflow eval against Tesseract before any performance claim (rule 7); off by default, with tests for both enabled and disabled (rule 4).
+- **Conservative default until answered:** not allowed. No LiteParse or OCRia dependency and no backend stub.
+
+```mermaid
+flowchart TD
+    A[OCRia-nano-1 proposed] --> B{Does rule 2 ban the vendor<br/>or only the framework?}
+    B -- Vendor --> C[Rejected: stay on Tesseract]
+    B -- Framework only --> D[Planner opens spike task]
+    D --> E[Verify offline + optional extra]
+    E --> F[MLflow eval vs Tesseract]
+    F --> G{Better on scanned PDFs?}
+    G -- Yes --> H[Add ocria_nano backend, default off]
+    G -- No --> C
+```
 
 ## References
 

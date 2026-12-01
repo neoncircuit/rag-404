@@ -114,9 +114,7 @@ class RAGEvaluator:
         template = self._prompt_config.get(template_name, "")
         return template.format(**kwargs)
 
-    def _score_criterion(
-        self, criterion: str, query: str, context: str, answer: str
-    ) -> JudgeScore | None:
+    def _score_criterion(self, criterion: str, query: str, context: str, answer: str) -> JudgeScore | None:
         """
         Score a single criterion using the judge.
 
@@ -234,14 +232,18 @@ class RAGEvaluator:
 
         with self._mlflow.start_run(run_name="evaluation"):
             if self._judge is not None:
-                self._mlflow.log_params({
-                    "judge_backend": self._judge.backend_name,
-                    "judge_model": self._judge.model_name,
-                })
-            self._mlflow.log_params({
-                "num_samples": len(samples),
-                "eval_k": k or self._k,
-            })
+                self._mlflow.log_params(
+                    {
+                        "judge_backend": self._judge.backend_name,
+                        "judge_model": self._judge.model_name,
+                    }
+                )
+            self._mlflow.log_params(
+                {
+                    "num_samples": len(samples),
+                    "eval_k": k or self._k,
+                }
+            )
 
             for i, sample in enumerate(samples):
                 result = self.evaluate(sample, k=k)
@@ -268,9 +270,7 @@ class RAGEvaluator:
 
         return results
 
-    def _compute_aggregates(
-        self, results: list[EvaluationResult]
-    ) -> dict[str, float]:
+    def _compute_aggregates(self, results: list[EvaluationResult]) -> dict[str, float]:
         """
         Compute aggregate metrics across all evaluation results.
 
@@ -285,28 +285,20 @@ class RAGEvaluator:
         if not results:
             return aggregates
 
-        aggregates["mean_precision_at_k"] = mean(
-            r.precision_at_k for r in results
-        )
+        aggregates["mean_precision_at_k"] = mean(r.precision_at_k for r in results)
         aggregates["mean_recall_at_k"] = mean(r.recall_at_k for r in results)
         aggregates["mean_mrr"] = mean(r.mrr for r in results)
         aggregates["mean_latency_ms"] = mean(r.latency_ms for r in results)
 
-        faithfulness_scores = [
-            r.faithfulness.score for r in results if r.faithfulness is not None
-        ]
+        faithfulness_scores = [r.faithfulness.score for r in results if r.faithfulness is not None]
         if faithfulness_scores:
             aggregates["mean_faithfulness"] = mean(faithfulness_scores)
 
-        relevance_scores = [
-            r.relevance.score for r in results if r.relevance is not None
-        ]
+        relevance_scores = [r.relevance.score for r in results if r.relevance is not None]
         if relevance_scores:
             aggregates["mean_relevance"] = mean(relevance_scores)
 
-        completeness_scores = [
-            r.completeness.score for r in results if r.completeness is not None
-        ]
+        completeness_scores = [r.completeness.score for r in results if r.completeness is not None]
         if completeness_scores:
             aggregates["mean_completeness"] = mean(completeness_scores)
 

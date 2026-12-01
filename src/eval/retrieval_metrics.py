@@ -106,13 +106,7 @@ def compute_retrieval_metrics(
         Dict with precision_at_k, recall_at_k, and reciprocal_rank scores.
     """
     return {
-        "precision_at_k": precision_at_k(
-            sample.retrieved_chunk_ids, sample.relevant_chunk_ids, k
-        ),
-        "recall_at_k": recall_at_k(
-            sample.retrieved_chunk_ids, sample.relevant_chunk_ids, k
-        ),
-        "reciprocal_rank": reciprocal_rank(
-            sample.retrieved_chunk_ids, sample.relevant_chunk_ids
-        ),
+        "precision_at_k": precision_at_k(sample.retrieved_chunk_ids, sample.relevant_chunk_ids, k),
+        "recall_at_k": recall_at_k(sample.retrieved_chunk_ids, sample.relevant_chunk_ids, k),
+        "reciprocal_rank": reciprocal_rank(sample.retrieved_chunk_ids, sample.relevant_chunk_ids),
     }

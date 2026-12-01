@@ -47,7 +47,7 @@ Three problems:
 2. **Hallucination** — Without grounding, LLMs fabricate plausible-sounding answers. RAG anchors generation to retrieved evidence.
 3. **Domain specificity** — General LLMs lack deep knowledge of private/internal corpora. RAG retrieves from your actual documents.
 
-**In this project**: The entire system exists because lawyers and doctors cannot send documents to cloud APIs. The LLM (Mistral via Ollama or llama.cpp) runs locally, and RAG ensures answers cite specific passages from the ingested documents rather than relying on training knowledge.
+**In this project**: The entire system exists because lawyers and doctors cannot send documents to cloud APIs. The LLM (Qwen 2.5 7B via Ollama by default, or a local GGUF file via llama.cpp) runs locally, and RAG ensures answers cite specific passages from the ingested documents rather than relying on training knowledge.
 
 ### "Walk through an end-to-end RAG pipeline"
 
@@ -120,11 +120,16 @@ flowchart TD
 
 **In this project**: The system sits between Naive and Advanced. It implements:
 - Multiple retrieval strategies (similarity, threshold, MMR) — `src/rag/retriever.py`
+- Recursive and semantic chunking, alongside character/sentence/paragraph/token strategies — `src/rag/chunker.py`
+- Hybrid search (BM25 + dense, fused with RRF) — `src/rag/bm25_retriever.py`, off by default
+- Cross-encoder re-ranking — `src/rag/reranker.py`, off by default
+- HyDE and conversational query rewriting — `src/rag/hyde.py`, `src/rag/query_rewriter.py` (HyDE off by default)
 - Domain-specific prompt templates (legal, medical) — `config/prompt_templates.yaml`
 - Few-shot examples per domain — `src/prompt_engineering/few_shot.py`
 - Map-reduce summarization for full-document queries — `src/rag/pipeline.py`
+- Four-layer injection defense — `src/rag/content_validator.py`, `retrieval_filter.py`, `context_assembler.py`, `output_validator.py`
 
-Not yet implemented: hybrid search (BM25 + dense), re-ranking with a cross-encoder, query rewriting, or agentic iterative retrieval. These are natural next steps.
+Advanced features are config-driven and default off, so the pipeline can be measured with and without them. Not yet in the pipeline: agentic iterative retrieval — `RAGChain` in `src/prompt_engineering/chainer.py` prototypes it but is not wired into `RAGPipeline`.
 
 ---
 
@@ -209,7 +214,7 @@ Run a retrieval benchmark:
 2. Embed all chunks, run queries, measure Recall@K and MRR
 3. Compare models on recall, latency, and memory
 
-**In this project**: `docs/evaluation.md` describes the planned evaluation pipeline with Precision@K, Recall@K, and MRR. Not yet implemented (tracked in `tasks/todo.md`).
+**In this project**: `docs/evaluation.md` describes the implemented evaluation framework. `src/eval/retrieval_metrics.py` implements Precision@K, Recall@K, and MRR as pure Python functions; `src/rag/evaluator.py` combines them with LLM-as-a-judge scoring and logs results to MLflow. `scripts/eval_legal.py` and `scripts/eval_medical.py` run the comparison between basic and full feature configurations.
 
 ---
 
@@ -225,7 +230,7 @@ Run a retrieval benchmark:
 
 **When BM25 outperforms dense**: Error codes, product SKUs, proper nouns, statute numbers — anything where the exact string matters more than the meaning.
 
-**In this project**: Currently dense retrieval only (ChromaDB cosine similarity). The `Retriever` class in `src/rag/retriever.py` supports three modes:
+**In this project**: Dense retrieval through ChromaDB cosine similarity is the default, with hybrid BM25 + dense search available behind `advanced_rag.hybrid_search.enabled` (off by default). The `Retriever` class in `src/rag/retriever.py` supports three dense modes:
 
 ```mermaid
 flowchart TD
@@ -257,13 +262,13 @@ Skip re-ranking when:
 - Corpus is small (<10K chunks)
 - Initial retrieval quality is already sufficient (high Recall@K)
 
-**In this project**: Not yet implemented. Would add a cross-encoder step after initial retrieval, likely using a small local model like `ms-marco-MiniLM-L-12-v2`.
+**In this project**: Implemented in `src/rag/reranker.py` as `CrossEncoderReranker`, using `cross-encoder/ms-marco-MiniLM-L-6-v2` over the top 20 candidates. It is disabled by default (`advanced_rag.reranker.enabled: false`) because evaluation showed re-ranking helps some queries and hurts others — see the retrieval experiments in `docs/lessons.md`.
 
 ### "What is HyDE (Hypothetical Document Embeddings)?"
 
 Generate a hypothetical answer to the query, embed that answer, and use it for retrieval instead of the query embedding. Bridges the gap between short queries and long document chunks.
 
-**Interview framing**: "In our system, we could add HyDE by having the LLM generate a draft answer first, embed that draft, and use it to retrieve. The trade-off is an extra LLM call per query (latency), but it significantly improves retrieval for short, ambiguous queries."
+**In this project**: Implemented in `src/rag/hyde.py` as `HyDETransformer`, config-driven and off by default. It generates a hypothetical answer with the local LLM, embeds it for dense retrieval, while BM25 keeps using the original query text so keyword precision is not lost.
 
 ---
 
@@ -353,7 +358,7 @@ Defense-in-depth strategy:
 |-------|-----------|----------------|
 | Retrieval | High recall — get the right chunks | MMR + threshold filtering (min_confidence=0.3) |
 | Prompt | Explicit citation instructions | "Cite the source chunk number for each claim" |
-| Generation | Low temperature | `temperature=0.3` in model config |
+| Generation | Low temperature | `temperature=0.2` in model config |
 | Post-generation | Citation verification | Check that cited chunk IDs exist in retrieved set |
 | Fallback | Abstention | If no chunks meet threshold, return "I don't have enough information" |
 
@@ -400,11 +405,12 @@ flowchart TD
     end
 ```
 
-**In this project**: `docs/evaluation.md` defines three metric categories:
+**In this project**: `docs/evaluation.md` documents the implemented framework:
 
-- **Retrieval**: Precision@K, Recall@K, MRR — implemented as pure Python functions, no external dependencies
+- **Retrieval**: Precision@K, Recall@K, MRR — pure Python functions in `src/eval/retrieval_metrics.py`, no external dependencies
 - **Generation**: Faithfulness (every claim grounded in context), Relevance (answers the question), Completeness (covers all key points)
-- **Judge**: Local Mistral scores generation quality 1-5 via structured prompts
+- **Judge**: the local Ollama judge (`qwen2.5:7b` by default) scores each criterion 1-5 via the prompts in `config/prompt_templates.yaml`; Gemini and Anthropic judges are opt-in for evaluation only
+- **Orchestration**: `RAGEvaluator` in `src/rag/evaluator.py` combines metrics and judge scores and logs per-sample and aggregate metrics to MLflow
 
 ### "Explain the RAGAS framework"
 
@@ -417,7 +423,7 @@ RAGAS (Retrieval Augmented Generation Assessment) is the academic standard for a
 | Context Precision | Are relevant chunks ranked high? | Retrieved context + ground truth |
 | Context Recall | Were all relevant chunks found? | Retrieved context + ground truth |
 
-**Why this project doesn't use RAGAS directly**: RAGAS typically requires OpenAI API calls for evaluation, which violates the offline constraint. Instead, the project uses local LLM-as-a-judge with the same Mistral model that powers generation. Trade-off: slightly less calibrated scoring, but zero network dependency.
+**Why this project doesn't use RAGAS directly**: RAGAS typically requires OpenAI API calls for evaluation, which violates the offline constraint. Instead, the project uses LLM-as-a-judge, and generation and judging are separate choices. The default judge is the local Ollama backend (`qwen2.5:7b`), which keeps a default run fully offline; Gemini 2.5 Flash and Anthropic are opt-in judges for evaluation only. Qwen 2.5 7B was chosen over Mistral 7B as the default **generation** model after the legal-domain evaluation in `docs/lessons.md`, where Gemini 2.5 Flash scored the comparison so Qwen did not judge its own answers (the medical run in the same document used the local Ollama judge). Trade-off: slightly less calibrated scoring than RAGAS, but zero network dependency by default.
 
 ### "How do you detect whether a bad answer came from poor retrieval or poor generation?"
 
@@ -432,7 +438,7 @@ Diagnostic approach:
 
 Use a (typically stronger) LLM to evaluate another LLM's outputs. The judge receives the generated answer and source context, then scores on specific criteria with a structured rubric.
 
-**In this project**: The planned judge prompt (in `docs/evaluation.md`) uses a 1-5 scale for faithfulness:
+**In this project**: The judge prompts live in `config/prompt_templates.yaml` (`judge_faithfulness`, `judge_relevance`, `judge_completeness`) and use a 1-5 scale for each criterion. Faithfulness, for example:
 
 ```
 Score (1-5):
@@ -582,7 +588,7 @@ Use this framework to structure your answer:
 
 **Requirements**: Lawyers query case files, statutes, and contracts. Must cite sources. Fully private (no cloud). Latency < 3s. Thousands of documents per case.
 
-**Architecture**: Ingestion pipeline parses PDFs (pypdf), chunks by sentences (respects legal paragraph structure), embeds with domain-specific sentence-transformer, stores in ChromaDB. Query pipeline embeds question, retrieves top-10 with MMR, formats prompt with citation instructions, generates with local Mistral.
+**Architecture**: Ingestion pipeline parses PDFs (pypdf), chunks by sentences (respects legal paragraph structure), embeds with domain-specific sentence-transformer, stores in ChromaDB. Query pipeline embeds question, retrieves top-10 with MMR, formats prompt with citation instructions, generates with local Qwen 2.5 7B.
 
 **Why these choices**:
 - Sentence chunking over character-based: legal text has well-formed sentences, character splitting breaks clauses
@@ -614,7 +620,7 @@ These are the "why did you..." questions interviewers love:
 | Decision | Justification |
 |----------|---------------|
 | No LangChain/LlamaIndex | Educational value, minimal dependencies, full control over every component. Demonstrates understanding of what frameworks abstract away. |
-| No cloud APIs | HIPAA/privacy constraint. Attorney-client privilege and medical PHI cannot leave the machine. |
+| No cloud APIs | Confidentiality constraint. Privileged legal files and medical records should not leave the machine. |
 | Dual backend (Ollama + llama.cpp) | Ollama for easy setup and model management; llama.cpp for direct GGUF loading with fine-grained GPU control. Strategy pattern makes them interchangeable. |
 | ChromaDB over Faiss | Persistent storage out-of-the-box, metadata filtering, collections. Faiss is faster for pure ANN but requires building persistence yourself. |
 | Sentence Transformers over OpenAI embeddings | Runs locally, no API key, 80MB model, sufficient quality for English text. |
