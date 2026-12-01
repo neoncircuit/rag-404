@@ -11,8 +11,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from src.llm.embedding_client import LocalEmbeddingClient
 from src.handlers.error_handler import EmbeddingError
+from src.llm.embedding_client import LocalEmbeddingClient
 
 
 class TestLocalEmbeddingClient:

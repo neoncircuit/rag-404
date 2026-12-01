@@ -11,8 +11,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from src.rag.retriever import Retriever, RetrievalResult
 from src.rag.chunker import Chunk
+from src.rag.retriever import RetrievalResult, Retriever
 
 
 class TestRetriever:
@@ -54,9 +54,7 @@ class TestRetriever:
         assert results[0].score > results[2].score
 
     def test_retrieve_with_threshold(self, retriever):
-        results = retriever.retrieve_with_threshold(
-            "test query", min_score=0.6, max_results=10
-        )
+        results = retriever.retrieve_with_threshold("test query", min_score=0.6, max_results=10)
         for r in results:
             assert r.score >= 0.6
 
@@ -90,12 +88,8 @@ class TestRetriever:
 
     def test_format_context_max_chars(self):
         results = [
-            RetrievalResult(
-                chunk=Chunk(content="A" * 500, metadata={}), score=0.9
-            ),
-            RetrievalResult(
-                chunk=Chunk(content="B" * 500, metadata={}), score=0.8
-            ),
+            RetrievalResult(chunk=Chunk(content="A" * 500, metadata={}), score=0.9),
+            RetrievalResult(chunk=Chunk(content="B" * 500, metadata={}), score=0.8),
         ]
 
         context = Retriever.format_context(results, max_chars=600)

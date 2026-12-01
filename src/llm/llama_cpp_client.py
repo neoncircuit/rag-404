@@ -8,8 +8,8 @@ No server process needed -- models are loaded directly into the Python process.
 from collections.abc import Generator
 from pathlib import Path
 
+from src.handlers.error_handler import GGUFValidationError, ModelLoadError
 from src.llm.base import LocalLLMBase
-from src.handlers.error_handler import ModelLoadError, GGUFValidationError
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -66,9 +66,7 @@ class LlamaCppClient(LocalLLMBase):
         with open(model_path, "rb") as f:
             magic = f.read(4)
             if magic != b"GGUF":
-                raise GGUFValidationError(
-                    str(model_path), f"Invalid magic bytes: {magic!r} (expected b'GGUF')"
-                )
+                raise GGUFValidationError(str(model_path), f"Invalid magic bytes: {magic!r} (expected b'GGUF')")
 
         n_ctx = kwargs.get("n_ctx", self._n_ctx)
         n_gpu_layers = kwargs.get("n_gpu_layers", self._n_gpu_layers)
@@ -84,12 +82,9 @@ class LlamaCppClient(LocalLLMBase):
             )
             self._model_path = str(model_path)
             self._n_ctx = n_ctx
-            logger.info(
-                f"Model loaded: {model_path.name} "
-                f"(ctx={n_ctx}, gpu_layers={n_gpu_layers})"
-            )
+            logger.info(f"Model loaded: {model_path.name} (ctx={n_ctx}, gpu_layers={n_gpu_layers})")
         except Exception as e:
-            raise ModelLoadError(str(model_path), str(e))
+            raise ModelLoadError(str(model_path), str(e)) from e
 
     def generate(
         self,

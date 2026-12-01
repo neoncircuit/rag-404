@@ -4,11 +4,12 @@ Text chunking: split documents into overlapping passages for embedding.
 
 from __future__ import annotations
 
+import hashlib
 import math
 import re
-import hashlib
 from dataclasses import dataclass, field
 
+from src.handlers.error_handler import InvalidArgumentError
 from src.llm.base import LocalLLMBase
 from src.utils.logger import get_logger
 
@@ -63,6 +64,13 @@ class TextChunker:
         if not text.strip():
             return []
 
+        if chunk_size <= 0:
+            raise InvalidArgumentError("chunk_size", "must be a positive integer")
+        if overlap < 0:
+            raise InvalidArgumentError("overlap", "must be a non-negative integer")
+        if overlap >= chunk_size:
+            raise InvalidArgumentError("overlap", "must be smaller than chunk_size to guarantee progress")
+
         chunks = []
         start = 0
         idx = 0
@@ -72,12 +80,14 @@ class TextChunker:
             chunk_text = text[start:end]
 
             if chunk_text.strip():
-                chunks.append(Chunk(
-                    content=chunk_text.strip(),
-                    metadata={**(metadata or {}), "strategy": "characters"},
-                    document_id=document_id,
-                    chunk_index=idx,
-                ))
+                chunks.append(
+                    Chunk(
+                        content=chunk_text.strip(),
+                        metadata={**(metadata or {}), "strategy": "characters"},
+                        document_id=document_id,
+                        chunk_index=idx,
+                    )
+                )
                 idx += 1
 
             start = end - overlap
@@ -112,7 +122,7 @@ class TextChunker:
             return []
 
         # Split into sentences
-        sentences = re.split(r'(?<=[.!?])\s+', text)
+        sentences = re.split(r"(?<=[.!?])\s+", text)
         sentences = [s.strip() for s in sentences if s.strip()]
 
         chunks = []
@@ -123,12 +133,14 @@ class TextChunker:
         for sentence in sentences:
             if current_length + len(sentence) > chunk_size and current_sentences:
                 chunk_text = " ".join(current_sentences)
-                chunks.append(Chunk(
-                    content=chunk_text,
-                    metadata={**(metadata or {}), "strategy": "sentences"},
-                    document_id=document_id,
-                    chunk_index=idx,
-                ))
+                chunks.append(
+                    Chunk(
+                        content=chunk_text,
+                        metadata={**(metadata or {}), "strategy": "sentences"},
+                        document_id=document_id,
+                        chunk_index=idx,
+                    )
+                )
                 idx += 1
 
                 # Keep overlap sentences
@@ -142,12 +154,14 @@ class TextChunker:
         if current_sentences:
             chunk_text = " ".join(current_sentences)
             if chunk_text.strip():
-                chunks.append(Chunk(
-                    content=chunk_text,
-                    metadata={**(metadata or {}), "strategy": "sentences"},
-                    document_id=document_id,
-                    chunk_index=idx,
-                ))
+                chunks.append(
+                    Chunk(
+                        content=chunk_text,
+                        metadata={**(metadata or {}), "strategy": "sentences"},
+                        document_id=document_id,
+                        chunk_index=idx,
+                    )
+                )
 
         logger.debug(f"Sentence chunking: {len(chunks)} chunks from {len(sentences)} sentences")
         return chunks
@@ -174,7 +188,7 @@ class TextChunker:
         if not text.strip():
             return []
 
-        paragraphs = re.split(r'\n\s*\n', text)
+        paragraphs = re.split(r"\n\s*\n", text)
         paragraphs = [p.strip() for p in paragraphs if p.strip()]
 
         chunks = []
@@ -185,12 +199,14 @@ class TextChunker:
         for para in paragraphs:
             if current_length + len(para) > max_chunk_size and current_parts:
                 chunk_text = "\n\n".join(current_parts)
-                chunks.append(Chunk(
-                    content=chunk_text,
-                    metadata={**(metadata or {}), "strategy": "paragraphs"},
-                    document_id=document_id,
-                    chunk_index=idx,
-                ))
+                chunks.append(
+                    Chunk(
+                        content=chunk_text,
+                        metadata={**(metadata or {}), "strategy": "paragraphs"},
+                        document_id=document_id,
+                        chunk_index=idx,
+                    )
+                )
                 idx += 1
                 current_parts = []
                 current_length = 0
@@ -201,12 +217,14 @@ class TextChunker:
         if current_parts:
             chunk_text = "\n\n".join(current_parts)
             if chunk_text.strip():
-                chunks.append(Chunk(
-                    content=chunk_text,
-                    metadata={**(metadata or {}), "strategy": "paragraphs"},
-                    document_id=document_id,
-                    chunk_index=idx,
-                ))
+                chunks.append(
+                    Chunk(
+                        content=chunk_text,
+                        metadata={**(metadata or {}), "strategy": "paragraphs"},
+                        document_id=document_id,
+                        chunk_index=idx,
+                    )
+                )
 
         logger.debug(f"Paragraph chunking: {len(chunks)} chunks from {len(paragraphs)} paragraphs")
         return chunks
@@ -300,13 +318,10 @@ class TextChunker:
 
         raw_splits = self._recursive_split(text, separators, chunk_size)
         merged = self._merge_small_splits(raw_splits, chunk_size)
-        chunks = self._apply_overlap_and_build(
-            merged, chunk_size, overlap, document_id, metadata, "recursive"
-        )
+        chunks = self._apply_overlap_and_build(merged, chunk_size, overlap, document_id, metadata, "recursive")
 
         logger.debug(
-            f"Recursive chunking: {len(chunks)} chunks from {len(text)} chars "
-            f"with {len(separators)} separator levels"
+            f"Recursive chunking: {len(chunks)} chunks from {len(text)} chars with {len(separators)} separator levels"
         )
         return chunks
 
@@ -336,9 +351,7 @@ class TextChunker:
         if not separators:
             # No separators left — fall back to character splitting
             return [
-                text[i : i + chunk_size]
-                for i in range(0, len(text), chunk_size)
-                if text[i : i + chunk_size].strip()
+                text[i : i + chunk_size] for i in range(0, len(text), chunk_size) if text[i : i + chunk_size].strip()
             ]
 
         separator = separators[0]
@@ -355,9 +368,7 @@ class TextChunker:
         result: list[str] = []
         for part in parts:
             if len(part) > chunk_size:
-                result.extend(
-                    self._recursive_split(part, remaining_separators, chunk_size)
-                )
+                result.extend(self._recursive_split(part, remaining_separators, chunk_size))
             else:
                 result.append(part.strip())
 
@@ -443,7 +454,7 @@ class TextChunker:
             return chunks
 
         # Split into sentences
-        sentences = re.split(r'(?<=[.!?])\s+', text)
+        sentences = re.split(r"(?<=[.!?])\s+", text)
         sentences = [s.strip() for s in sentences if s.strip()]
 
         if len(sentences) <= 1:
@@ -480,16 +491,18 @@ class TextChunker:
         for idx, group in enumerate(groups):
             chunk_text = " ".join(group)
             if chunk_text.strip():
-                chunks.append(Chunk(
-                    content=chunk_text,
-                    metadata={
-                        **(metadata or {}),
-                        "strategy": "semantic",
-                        "num_sentences": len(group),
-                    },
-                    document_id=document_id,
-                    chunk_index=idx,
-                ))
+                chunks.append(
+                    Chunk(
+                        content=chunk_text,
+                        metadata={
+                            **(metadata or {}),
+                            "strategy": "semantic",
+                            "num_sentences": len(group),
+                        },
+                        document_id=document_id,
+                        chunk_index=idx,
+                    )
+                )
 
         logger.debug(
             f"Semantic chunking: {len(chunks)} chunks from {len(sentences)} sentences "
@@ -509,7 +522,7 @@ class TextChunker:
         Returns:
             Cosine similarity in [-1, 1].
         """
-        dot = sum(a * b for a, b in zip(vec_a, vec_b))
+        dot = sum(a * b for a, b in zip(vec_a, vec_b, strict=True))
         norm_a = math.sqrt(sum(a * a for a in vec_a))
         norm_b = math.sqrt(sum(b * b for b in vec_b))
 
@@ -555,12 +568,14 @@ class TextChunker:
             content = content.strip()
 
             if content:
-                chunks.append(Chunk(
-                    content=content,
-                    metadata={**(metadata or {}), "strategy": strategy},
-                    document_id=document_id,
-                    chunk_index=idx,
-                ))
+                chunks.append(
+                    Chunk(
+                        content=content,
+                        metadata={**(metadata or {}), "strategy": strategy},
+                        document_id=document_id,
+                        chunk_index=idx,
+                    )
+                )
 
             prev_tail = segment
 

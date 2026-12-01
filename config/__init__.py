@@ -7,7 +7,6 @@ from pathlib import Path
 
 import yaml
 
-
 CONFIG_DIR = Path(__file__).parent
 PROJECT_ROOT = CONFIG_DIR.parent
 
@@ -29,7 +28,7 @@ def load_config(config_name: str) -> dict:
     if not config_path.exists():
         raise FileNotFoundError(f"Configuration file not found: {config_path}")
 
-    with open(config_path, "r") as f:
+    with open(config_path) as f:
         return yaml.safe_load(f) or {}
 
 
@@ -50,9 +49,7 @@ def get_model_config() -> dict:
     if os.getenv("DATA_DIR"):
         config["data_directory"] = os.getenv("DATA_DIR")
     if os.getenv("MLFLOW_TRACKING_URI"):
-        config.setdefault("mlflow", {})["tracking_uri"] = os.getenv(
-            "MLFLOW_TRACKING_URI"
-        )
+        config.setdefault("mlflow", {})["tracking_uri"] = os.getenv("MLFLOW_TRACKING_URI")
 
     return config
 

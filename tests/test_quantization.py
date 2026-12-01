@@ -10,22 +10,22 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from src.quantization.fundamentals import (
-    demonstrate_precision_types,
-    quantize_tensor,
-    dequantize_tensor,
-    measure_quantization_error,
-    estimate_model_size,
-    compare_model_sizes,
-    format_comparison_table,
-    GGUF_QUANTIZATION_TYPES,
-)
 from src.quantization.benchmark import (
+    BenchmarkReport,
+    BenchmarkResult,
+    benchmark_memory,
     compare_quantization_quality,
     generate_benchmark_report,
-    benchmark_memory,
-    BenchmarkResult,
-    BenchmarkReport,
+)
+from src.quantization.fundamentals import (
+    GGUF_QUANTIZATION_TYPES,
+    compare_model_sizes,
+    demonstrate_precision_types,
+    dequantize_tensor,
+    estimate_model_size,
+    format_comparison_table,
+    measure_quantization_error,
+    quantize_tensor,
 )
 
 
@@ -167,13 +167,15 @@ class TestBenchmark:
 
     def test_benchmark_report_markdown(self):
         report = BenchmarkReport()
-        report.add(BenchmarkResult(
-            model_name="test-model",
-            quantization="Q4_K_M",
-            tokens_per_second=10.5,
-            total_time_ms=1000.0,
-            peak_memory_mb=4096.0,
-        ))
+        report.add(
+            BenchmarkResult(
+                model_name="test-model",
+                quantization="Q4_K_M",
+                tokens_per_second=10.5,
+                total_time_ms=1000.0,
+                peak_memory_mb=4096.0,
+            )
+        )
         md = report.to_markdown()
         assert "test-model" in md
         assert "Q4_K_M" in md

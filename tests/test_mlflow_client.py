@@ -7,8 +7,6 @@ All tests use mocks — no real MLflow server required.
 import os
 from unittest.mock import MagicMock, patch
 
-import pytest
-
 from src.utils.mlflow_client import MLflowClient, _NoOpContext
 
 
@@ -30,13 +28,14 @@ class TestMLflowClientInit:
         """
         Client accepts custom configuration values.
         """
-        client = MLflowClient(
-            tracking_uri="http://custom:6000",
-            experiment_name="test-exp",
-            enabled=False,
-        )
-        assert client.tracking_uri == "http://custom:6000"
-        assert client.experiment_name == "test-exp"
+        with patch.dict(os.environ, {}, clear=True):
+            client = MLflowClient(
+                tracking_uri="http://custom:6000",
+                experiment_name="test-exp",
+                enabled=False,
+            )
+            assert client.tracking_uri == "http://custom:6000"
+            assert client.experiment_name == "test-exp"
 
     def test_env_var_overrides_tracking_uri(self) -> None:
         """
@@ -55,10 +54,11 @@ class TestMLflowClientInit:
             "experiment_name": "config-exp",
             "enabled": False,
         }
-        client = MLflowClient.from_config(config)
-        assert client.tracking_uri == "http://config:8000"
-        assert client.experiment_name == "config-exp"
-        assert client.enabled is False
+        with patch.dict(os.environ, {}, clear=True):
+            client = MLflowClient.from_config(config)
+            assert client.tracking_uri == "http://config:8000"
+            assert client.experiment_name == "config-exp"
+            assert client.enabled is False
 
     def test_from_config_defaults(self) -> None:
         """
@@ -102,9 +102,7 @@ class TestMLflowClientConnection:
         with patch.dict("sys.modules", {"mlflow": mock_mlflow}):
             client = MLflowClient(enabled=True)
             assert client.enabled is True
-            mock_mlflow.set_tracking_uri.assert_called_once_with(
-                "http://localhost:5000"
-            )
+            mock_mlflow.set_tracking_uri.assert_called_once_with("http://localhost:5000")
             mock_mlflow.set_experiment.assert_called_once_with("rag-404")
 
     @patch("src.utils.mlflow_client.logger")
@@ -157,7 +155,7 @@ class TestMLflowClientLogging:
 
         with patch.dict("sys.modules", {"mlflow": mock_mlflow}):
             client = MLflowClient(enabled=True)
-            result = client.start_run("test-run")
+            client.start_run("test-run")
             mock_mlflow.start_run.assert_called_once_with(run_name="test-run")
 
     def test_log_params_enabled(self) -> None:
@@ -182,9 +180,7 @@ class TestMLflowClientLogging:
         with patch.dict("sys.modules", {"mlflow": mock_mlflow}):
             client = MLflowClient(enabled=True)
             client.log_metrics({"accuracy": 0.95}, step=1)
-            mock_mlflow.log_metrics.assert_called_once_with(
-                {"accuracy": 0.95}, step=1
-            )
+            mock_mlflow.log_metrics.assert_called_once_with({"accuracy": 0.95}, step=1)
 
 
 class TestNoOpContext:

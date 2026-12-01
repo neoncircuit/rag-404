@@ -5,7 +5,6 @@ RAG chain strategies for multi-step retrieval and generation.
 from dataclasses import dataclass, field
 
 from src.llm.base import LocalLLMBase
-from src.llm.embedding_client import LocalEmbeddingClient
 from src.prompt_engineering.templates import RAGPromptTemplate
 from src.rag.retriever import Retriever
 from src.utils.logger import get_logger
@@ -76,9 +75,7 @@ class RAGChain:
 
         # Generate
         prompt = self._template.format_with_citations(query, context)
-        answer = self._llm.generate(
-            prompt, max_tokens=max_tokens, temperature=temperature
-        )
+        answer = self._llm.generate(prompt, max_tokens=max_tokens, temperature=temperature)
 
         return GenerationResult(
             answer=answer,
@@ -119,9 +116,7 @@ class RAGChain:
 
             context = self._retriever.format_context(all_results, numbered=True)
             prompt = self._template.format_with_citations(current_query, context)
-            answer = self._llm.generate(
-                prompt, max_tokens=max_tokens, temperature=temperature
-            )
+            answer = self._llm.generate(prompt, max_tokens=max_tokens, temperature=temperature)
 
             if round_num < n_rounds - 1:
                 # Refine query for next round
@@ -175,15 +170,11 @@ class RAGChain:
             f"Summarize the following text, focusing on information relevant to "
             f"this question: {query}\n\nText:\n{full_context}\n\nSummary:"
         )
-        summary = self._llm.generate(
-            summary_prompt, max_tokens=max_tokens, temperature=0.3
-        )
+        summary = self._llm.generate(summary_prompt, max_tokens=max_tokens, temperature=0.3)
 
         # Step 2: Answer using the summary
         answer_prompt = self._template.format_rag_prompt(query, summary)
-        answer = self._llm.generate(
-            answer_prompt, max_tokens=max_tokens, temperature=temperature
-        )
+        answer = self._llm.generate(answer_prompt, max_tokens=max_tokens, temperature=temperature)
 
         return GenerationResult(
             answer=answer,

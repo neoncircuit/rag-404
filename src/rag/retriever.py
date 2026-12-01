@@ -2,7 +2,7 @@
 Retrieval logic: search vector store and format context for the LLM.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -77,6 +77,7 @@ class Retriever:
             results.get("documents", []),
             results.get("distances", []),
             results.get("metadatas", []),
+            strict=True,
         ):
             chunk = Chunk(
                 content=doc,
@@ -112,9 +113,7 @@ class Retriever:
         """
         results = self.retrieve(query, n_results=max_results, where_filter=where_filter)
         filtered = [r for r in results if r.score >= min_score]
-        logger.debug(
-            f"Threshold filter: {len(results)} -> {len(filtered)} results (min_score={min_score})"
-        )
+        logger.debug(f"Threshold filter: {len(results)} -> {len(filtered)} results (min_score={min_score})")
         return filtered
 
     def retrieve_with_mmr(
@@ -142,9 +141,7 @@ class Retriever:
             List of diverse RetrievalResults.
         """
         # Get more candidates than needed
-        candidates = self.retrieve(
-            query, n_results=n_candidates, where_filter=where_filter
-        )
+        candidates = self.retrieve(query, n_results=n_candidates, where_filter=where_filter)
 
         if len(candidates) <= n_results:
             return candidates
@@ -164,9 +161,7 @@ class Retriever:
 
             for idx in remaining:
                 # Relevance to query
-                relevance = self._cosine_similarity(
-                    query_embedding, candidate_embeddings[idx]
-                )
+                relevance = self._cosine_similarity(query_embedding, candidate_embeddings[idx])
 
                 # Max similarity to already selected
                 if selected_indices:

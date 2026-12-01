@@ -58,9 +58,7 @@ class EmbeddingCache:
         """
         key = self._make_key(text, model_name)
         with sqlite3.connect(self._db_path) as conn:
-            row = conn.execute(
-                "SELECT embedding FROM embeddings WHERE key = ?", (key,)
-            ).fetchone()
+            row = conn.execute("SELECT embedding FROM embeddings WHERE key = ?", (key,)).fetchone()
 
         if row:
             return json.loads(row[0])
@@ -140,9 +138,7 @@ class ResponseCache:
         content = f"{model_name}:{temperature}:{prompt}"
         return hashlib.sha256(content.encode()).hexdigest()
 
-    def get(
-        self, prompt: str, model_name: str = "", temperature: float = 0.7
-    ) -> str | None:
+    def get(self, prompt: str, model_name: str = "", temperature: float = 0.7) -> str | None:
         """
         Retrieve a cached response.
 
@@ -156,9 +152,7 @@ class ResponseCache:
         """
         key = self._make_key(prompt, model_name, temperature)
         with sqlite3.connect(self._db_path) as conn:
-            row = conn.execute(
-                "SELECT response FROM responses WHERE key = ?", (key,)
-            ).fetchone()
+            row = conn.execute("SELECT response FROM responses WHERE key = ?", (key,)).fetchone()
 
         if row:
             return row[0]

@@ -9,8 +9,8 @@ from collections.abc import Generator
 
 import ollama
 
-from src.llm.base import LocalLLMBase
 from src.handlers.error_handler import ModelLoadError, OllamaConnectionError
+from src.llm.base import LocalLLMBase
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -54,9 +54,7 @@ class OllamaClient(LocalLLMBase):
             model_names = [m["name"] for m in models]
 
             # Match by base name (e.g., "mistral" matches "mistral:latest")
-            found = any(
-                model_name_or_path in name for name in model_names
-            )
+            found = any(model_name_or_path in name for name in model_names)
 
             if not found:
                 logger.info(f"Model '{model_name_or_path}' not found locally, pulling...")
@@ -68,8 +66,8 @@ class OllamaClient(LocalLLMBase):
 
         except Exception as e:
             if "connection" in str(e).lower() or "refused" in str(e).lower():
-                raise OllamaConnectionError(self._host, str(e))
-            raise ModelLoadError(model_name_or_path, str(e))
+                raise OllamaConnectionError(self._host, str(e)) from e
+            raise ModelLoadError(model_name_or_path, str(e)) from e
 
     def generate(
         self,
@@ -222,7 +220,7 @@ class OllamaClient(LocalLLMBase):
             ]
         except Exception as e:
             if "connection" in str(e).lower() or "refused" in str(e).lower():
-                raise OllamaConnectionError(self._host, str(e))
+                raise OllamaConnectionError(self._host, str(e)) from e
             raise
 
     def _ensure_model_loaded(self) -> None:

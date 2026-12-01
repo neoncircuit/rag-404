@@ -4,10 +4,8 @@ Logging utilities for the RAG system.
 
 import logging
 import logging.config
-from pathlib import Path
 
-from config import load_config, PROJECT_ROOT
-
+from config import PROJECT_ROOT, load_config
 
 _initialized = False
 
@@ -41,9 +39,7 @@ def setup_logging(config_path: str | None = None) -> None:
             level=logging.INFO,
             format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
         )
-        logging.getLogger(__name__).warning(
-            "Could not load logging config, using basic configuration"
-        )
+        logging.getLogger(__name__).warning("Could not load logging config, using basic configuration")
 
     _initialized = True
 

@@ -80,7 +80,7 @@ class TestPipelineMLflowQuery:
         mock_mlflow.log_params.assert_called()
         call_args = mock_mlflow.log_params.call_args[0][0]
         assert call_args["model"] == "test-model"
-        assert call_args["temperature"] == 0.7
+        assert call_args["temperature"] == 0.2
         assert "chunk_strategy" in call_args
 
     def test_query_logs_metrics_when_enabled(
@@ -102,16 +102,16 @@ class TestPipelineMLflowQuery:
         mock_result.score = 0.85
         mock_result.content = "test chunk"
 
-        with patch.object(pipeline._retriever, "retrieve_with_threshold", return_value=[mock_result]):
-            with patch.object(pipeline._retriever, "format_context", return_value="context"):
-                pipeline.query("test question")
+        with (
+            patch.object(pipeline._retriever, "retrieve_with_threshold", return_value=[mock_result]) as _,
+            patch.object(pipeline._retriever, "format_context", return_value="context") as _,
+        ):
+            pipeline.query("test question")
 
         # Should log retrieval scores and final metrics
         assert mock_mlflow.log_metrics.call_count >= 2
 
-    def test_query_no_error_when_mlflow_disabled(
-        self, mock_llm: MagicMock, mock_embedding: MagicMock
-    ) -> None:
+    def test_query_no_error_when_mlflow_disabled(self, mock_llm: MagicMock, mock_embedding: MagicMock) -> None:
         """
         query() works normally when MLflow is disabled.
         """
@@ -157,9 +157,7 @@ class TestPipelineMLflowIngest:
 
         mock_mlflow.log_metrics.assert_called()
 
-    def test_ingest_no_error_when_mlflow_disabled(
-        self, mock_llm: MagicMock, mock_embedding: MagicMock
-    ) -> None:
+    def test_ingest_no_error_when_mlflow_disabled(self, mock_llm: MagicMock, mock_embedding: MagicMock) -> None:
         """
         ingest() works normally when MLflow is disabled.
         """
@@ -193,19 +191,19 @@ class TestPipelineMLflowSummarize:
         )
 
         mock_chunks = ["chunk one", "chunk two"]
-        with patch.object(pipeline._vectorstore, "get_all_chunks", return_value=mock_chunks):
-            with patch.object(pipeline._template, "format_summarize_chunk", return_value="prompt"):
-                with patch.object(pipeline._template, "format_summarize_final", return_value="final"):
-                    list(pipeline.summarize_document())
+        with (
+            patch.object(pipeline._vectorstore, "get_all_chunks", return_value=mock_chunks) as _,
+            patch.object(pipeline._template, "format_summarize_chunk", return_value="prompt") as _,
+            patch.object(pipeline._template, "format_summarize_final", return_value="final") as _,
+        ):
+            list(pipeline.summarize_document())
 
         mock_mlflow.log_params.assert_called()
         params = mock_mlflow.log_params.call_args[0][0]
         assert params["batch_size"] == 10
         assert params["total_chunks"] == 2
 
-    def test_summarize_no_error_when_mlflow_disabled(
-        self, mock_llm: MagicMock, mock_embedding: MagicMock
-    ) -> None:
+    def test_summarize_no_error_when_mlflow_disabled(self, mock_llm: MagicMock, mock_embedding: MagicMock) -> None:
         """
         summarize_document() works normally when MLflow is disabled.
         """
@@ -219,3 +217,79 @@ class TestPipelineMLflowSummarize:
         with patch.object(pipeline._vectorstore, "get_all_chunks", return_value=[]):
             results = list(pipeline.summarize_document())
         assert len(results) > 0
+
+    def test_summarize_starts_run(self, mock_llm: MagicMock, mock_embedding: MagicMock, mock_mlflow: MagicMock) -> None:
+        """
+        summarize_document() opens an active MLflow run before logging.
+        """
+        mock_mlflow.start_run.return_value.__enter__ = MagicMock(return_value=None)
+        mock_mlflow.start_run.return_value.__exit__ = MagicMock(return_value=False)
+
+        pipeline = RAGPipeline(
+            llm_client=mock_llm,
+            embedding_client=mock_embedding,
+            mlflow_client=mock_mlflow,
+        )
+
+        mock_chunks = ["chunk one", "chunk two"]
+        with (
+            patch.object(pipeline._vectorstore, "get_all_chunks", return_value=mock_chunks) as _,
+            patch.object(pipeline._template, "format_summarize_chunk", return_value="prompt") as _,
+            patch.object(pipeline._template, "format_summarize_final", return_value="final") as _,
+        ):
+            list(pipeline.summarize_document())
+
+        mock_mlflow.start_run.assert_called_once_with("summarize_document")
+        mock_mlflow.log_params.assert_called()
+        mock_mlflow.log_metrics.assert_called()
+
+
+class TestPipelineMLflowQueryStream:
+    """
+    Tests for MLflow logging in query_stream() method.
+    """
+
+    def test_query_stream_starts_run(
+        self, mock_llm: MagicMock, mock_embedding: MagicMock, mock_mlflow: MagicMock
+    ) -> None:
+        """
+        query_stream() opens an active MLflow run before logging.
+        """
+        mock_mlflow.start_run.return_value.__enter__ = MagicMock(return_value=None)
+        mock_mlflow.start_run.return_value.__exit__ = MagicMock(return_value=False)
+
+        pipeline = RAGPipeline(
+            llm_client=mock_llm,
+            embedding_client=mock_embedding,
+            mlflow_client=mock_mlflow,
+        )
+
+        mock_result = MagicMock()
+        mock_result.score = 0.85
+        mock_result.content = "test chunk"
+
+        with (
+            patch.object(pipeline._retriever, "retrieve_with_threshold", return_value=[mock_result]) as _,
+            patch.object(pipeline._retriever, "format_context", return_value="context") as _,
+        ):
+            chunks = list(pipeline.query_stream("test question"))
+
+        assert len(chunks) > 0
+        mock_mlflow.start_run.assert_called_once_with("query_stream")
+        mock_mlflow.log_params.assert_called()
+        mock_mlflow.log_metrics.assert_called()
+
+    def test_query_stream_no_error_when_mlflow_disabled(self, mock_llm: MagicMock, mock_embedding: MagicMock) -> None:
+        """
+        query_stream() works normally when MLflow is disabled.
+        """
+        mlflow_off = MLflowClient(enabled=False)
+        pipeline = RAGPipeline(
+            llm_client=mock_llm,
+            embedding_client=mock_embedding,
+            mlflow_client=mlflow_off,
+        )
+
+        with patch.object(pipeline._retriever, "retrieve_with_threshold", return_value=[]):
+            chunks = list(pipeline.query_stream("test question"))
+        assert len(chunks) > 0

@@ -50,13 +50,15 @@ def list_available_models(models_dir: str = "models/") -> list[dict]:
     models = []
     for gguf_file in models_path.glob("*.gguf"):
         size_bytes = gguf_file.stat().st_size
-        models.append({
-            "name": gguf_file.stem,
-            "path": str(gguf_file),
-            "size_bytes": size_bytes,
-            "size_gb": round(size_bytes / (1024**3), 2),
-            "valid": validate_gguf(str(gguf_file)),
-        })
+        models.append(
+            {
+                "name": gguf_file.stem,
+                "path": str(gguf_file),
+                "size_bytes": size_bytes,
+                "size_gb": round(size_bytes / (1024**3), 2),
+                "valid": validate_gguf(str(gguf_file)),
+            }
+        )
 
     return sorted(models, key=lambda m: m["name"])
 
@@ -73,6 +75,7 @@ def list_ollama_models(host: str = "http://localhost:11434") -> list[dict]:
     """
     try:
         import ollama
+
         client = ollama.Client(host=host)
         response = client.list()
         return [
@@ -97,9 +100,12 @@ def detect_gpu_layers() -> int:
     """
     try:
         import subprocess
+
         result = subprocess.run(
             ["nvidia-smi", "--query-gpu=memory.total", "--format=csv,noheader,nounits"],
-            capture_output=True, text=True, timeout=5,
+            capture_output=True,
+            text=True,
+            timeout=5,
         )
         if result.returncode == 0:
             vram_mb = int(result.stdout.strip().split("\n")[0])
@@ -149,10 +155,12 @@ def create_client(backend: str = "ollama", **kwargs) -> LocalLLMBase:
     """
     if backend == "ollama":
         from src.llm.ollama_client import OllamaClient
+
         host = kwargs.get("host", "http://localhost:11434")
         return OllamaClient(host=host)
     elif backend == "llama_cpp":
         from src.llm.llama_cpp_client import LlamaCppClient
+
         return LlamaCppClient(
             n_ctx=kwargs.get("n_ctx", 4096),
             n_gpu_layers=kwargs.get("n_gpu_layers", 0),

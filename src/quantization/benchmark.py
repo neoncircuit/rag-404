@@ -149,9 +149,7 @@ def benchmark_memory() -> dict:
     }
 
 
-def compare_quantization_quality(
-    original_tensor: np.ndarray, bit_widths: list[int] | None = None
-) -> list[dict]:
+def compare_quantization_quality(original_tensor: np.ndarray, bit_widths: list[int] | None = None) -> list[dict]:
     """
     Compare quantization quality across different bit-widths.
 
@@ -163,9 +161,9 @@ def compare_quantization_quality(
         List of dicts with error metrics for each bit-width.
     """
     from src.quantization.fundamentals import (
-        quantize_tensor,
         dequantize_tensor,
         measure_quantization_error,
+        quantize_tensor,
     )
 
     if bit_widths is None:
@@ -177,11 +175,13 @@ def compare_quantization_quality(
         reconstructed = dequantize_tensor(quantized, scale, zero_point)
         errors = measure_quantization_error(original_tensor, reconstructed)
 
-        results.append({
-            "bits": bits,
-            "compression_ratio": f"{32 / bits:.1f}x",
-            **errors,
-        })
+        results.append(
+            {
+                "bits": bits,
+                "compression_ratio": f"{32 / bits:.1f}x",
+                **errors,
+            }
+        )
 
     return results
 
@@ -196,14 +196,8 @@ def generate_benchmark_report(results: list[dict]) -> str:
     Returns:
         Formatted string report.
     """
-    header = (
-        f"| {'Bits':>4} | {'Compression':>11} | {'MSE':>12} | "
-        f"{'MAE':>10} | {'Cosine Sim':>10} | {'SNR (dB)':>9} |"
-    )
-    separator = (
-        f"|{'-' * 6}|{'-' * 13}|{'-' * 14}|"
-        f"{'-' * 12}|{'-' * 12}|{'-' * 11}|"
-    )
+    header = f"| {'Bits':>4} | {'Compression':>11} | {'MSE':>12} | {'MAE':>10} | {'Cosine Sim':>10} | {'SNR (dB)':>9} |"
+    separator = f"|{'-' * 6}|{'-' * 13}|{'-' * 14}|{'-' * 12}|{'-' * 12}|{'-' * 11}|"
 
     lines = ["Quantization Quality Comparison", "=" * 40, "", header, separator]
 

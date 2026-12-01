@@ -9,7 +9,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from src.rag.chunker import TextChunker, Chunk
+from src.handlers.error_handler import InvalidArgumentError
+from src.rag.chunker import Chunk, TextChunker
 
 
 class TestChunk:
@@ -41,7 +42,7 @@ class TestCharacterChunking:
         if len(chunks) >= 2:
             end_of_first = chunks[0].content[-50:]
             # Overlap should appear at the start of next chunk
-            assert len(chunks[1].content) > 0
+            assert end_of_first in chunks[1].content
 
     def test_empty_text(self, chunker):
         assert chunker.chunk_by_characters("") == []
@@ -66,11 +67,23 @@ class TestCharacterChunking:
 
     def test_metadata_propagation(self, chunker):
         text = "A" * 200
-        chunks = chunker.chunk_by_characters(
-            text, chunk_size=100, metadata={"source": "test.txt"}
-        )
+        chunks = chunker.chunk_by_characters(text, chunk_size=100, metadata={"source": "test.txt"})
         for chunk in chunks:
             assert chunk.metadata["source"] == "test.txt"
+
+    def test_invalid_chunk_size(self, chunker):
+        with pytest.raises(InvalidArgumentError):
+            chunker.chunk_by_characters("text", chunk_size=0)
+        with pytest.raises(InvalidArgumentError):
+            chunker.chunk_by_characters("text", chunk_size=-10)
+
+    def test_invalid_overlap(self, chunker):
+        with pytest.raises(InvalidArgumentError):
+            chunker.chunk_by_characters("text", chunk_size=100, overlap=-1)
+        with pytest.raises(InvalidArgumentError):
+            chunker.chunk_by_characters("text", chunk_size=100, overlap=100)
+        with pytest.raises(InvalidArgumentError):
+            chunker.chunk_by_characters("text", chunk_size=100, overlap=200)
 
 
 class TestSentenceChunking:
@@ -190,9 +203,7 @@ class TestRecursiveChunking:
     def test_custom_separators(self, chunker):
         """Should work with custom separator list."""
         text = "Part A---Part B---Part C"
-        chunks = chunker.chunk_recursive(
-            text, chunk_size=20, separators=["---", " "]
-        )
+        chunks = chunker.chunk_recursive(text, chunk_size=20, separators=["---", " "])
         assert len(chunks) >= 1
         for chunk in chunks:
             assert chunk.content.strip()
@@ -239,8 +250,9 @@ class TestSemanticChunking:
         Returns:
             Mock embedding client with embed_documents method.
         """
-        import numpy as np
         from unittest.mock import MagicMock
+
+        import numpy as np
 
         dim = 8
 
@@ -261,7 +273,7 @@ class TestSemanticChunking:
                     random_dir = np.random.RandomState(i + 200).randn(dim)
                 random_dir = random_dir / np.linalg.norm(random_dir)
                 prev_norm = prev / (np.linalg.norm(prev) + 1e-8)
-                new_vec = sim * prev_norm + np.sqrt(max(0, 1 - sim ** 2)) * random_dir
+                new_vec = sim * prev_norm + np.sqrt(max(0, 1 - sim**2)) * random_dir
                 new_vec = new_vec / (np.linalg.norm(new_vec) + 1e-8)
                 embs.append(new_vec.tolist())
 
@@ -275,9 +287,7 @@ class TestSemanticChunking:
         """Sentences with high similarity should be grouped together."""
         client = self._make_mock_client([0.9, 0.9, 0.9])
         text = "First sentence. Second sentence. Third sentence. Fourth sentence."
-        chunks = chunker.chunk_semantic(
-            text, chunk_size=512, embedding_client=client, similarity_threshold=0.75
-        )
+        chunks = chunker.chunk_semantic(text, chunk_size=512, embedding_client=client, similarity_threshold=0.75)
         assert len(chunks) == 1
         assert chunks[0].metadata["strategy"] == "semantic"
 
@@ -285,18 +295,14 @@ class TestSemanticChunking:
         """Sentences with low similarity should be split into separate chunks."""
         client = self._make_mock_client([0.9, 0.3, 0.3])
         text = "Topic A sentence. Topic A detail. Topic B sentence. Topic C sentence."
-        chunks = chunker.chunk_semantic(
-            text, chunk_size=512, embedding_client=client, similarity_threshold=0.75
-        )
+        chunks = chunker.chunk_semantic(text, chunk_size=512, embedding_client=client, similarity_threshold=0.75)
         assert len(chunks) >= 2
 
     def test_respects_chunk_size(self, chunker):
         """Groups exceeding chunk_size should be force-split."""
         client = self._make_mock_client([0.9, 0.9, 0.9, 0.9])
         text = ". ".join([f"Word number {i}" for i in range(20)])
-        chunks = chunker.chunk_semantic(
-            text, chunk_size=50, embedding_client=client, similarity_threshold=0.75
-        )
+        chunks = chunker.chunk_semantic(text, chunk_size=50, embedding_client=client, similarity_threshold=0.75)
         assert len(chunks) > 1
 
     def test_fallback_without_embedding_client(self, chunker):
@@ -313,18 +319,14 @@ class TestSemanticChunking:
     def test_single_sentence(self, chunker):
         client = self._make_mock_client([])
         text = "Just one sentence here."
-        chunks = chunker.chunk_semantic(
-            text, chunk_size=512, embedding_client=client
-        )
+        chunks = chunker.chunk_semantic(text, chunk_size=512, embedding_client=client)
         assert len(chunks) == 1
 
     def test_metadata_num_sentences(self, chunker):
         """Each chunk should record how many sentences it contains."""
         client = self._make_mock_client([0.3, 0.3])
         text = "Sentence one. Sentence two. Sentence three."
-        chunks = chunker.chunk_semantic(
-            text, chunk_size=512, embedding_client=client, similarity_threshold=0.75
-        )
+        chunks = chunker.chunk_semantic(text, chunk_size=512, embedding_client=client, similarity_threshold=0.75)
         total_sentences = sum(c.metadata["num_sentences"] for c in chunks)
         assert total_sentences == 3
 
@@ -332,8 +334,7 @@ class TestSemanticChunking:
         client = self._make_mock_client([0.3])
         text = "First sentence. Second sentence."
         chunks = chunker.chunk_semantic(
-            text, chunk_size=512, embedding_client=client,
-            document_id="doc99", similarity_threshold=0.75
+            text, chunk_size=512, embedding_client=client, document_id="doc99", similarity_threshold=0.75
         )
         for chunk in chunks:
             assert chunk.document_id == "doc99"

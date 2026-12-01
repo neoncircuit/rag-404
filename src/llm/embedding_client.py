@@ -5,8 +5,6 @@ Generates vector embeddings for documents and queries entirely offline.
 Models are downloaded once and cached locally.
 """
 
-from pathlib import Path
-
 from src.handlers.error_handler import EmbeddingError
 from src.utils.logger import get_logger
 
@@ -62,9 +60,7 @@ class LocalEmbeddingClient:
             # Use cached model files without network calls when available.
             # Falls back to downloading on first run.
             try:
-                self._model = SentenceTransformer(
-                    name, local_files_only=True, **load_kwargs
-                )
+                self._model = SentenceTransformer(name, local_files_only=True, **load_kwargs)
             except OSError:
                 logger.info(f"Model not cached locally, downloading: {name}")
                 self._model = SentenceTransformer(name, **load_kwargs)
@@ -77,11 +73,9 @@ class LocalEmbeddingClient:
                 test_embedding = self._model.encode(["test"])
                 self._dimension = test_embedding.shape[1]
 
-            logger.info(
-                f"Embedding model loaded: {name} (dim={self._dimension})"
-            )
+            logger.info(f"Embedding model loaded: {name} (dim={self._dimension})")
         except Exception as e:
-            raise EmbeddingError(f"Failed to load model '{name}': {e}")
+            raise EmbeddingError(f"Failed to load model '{name}': {e}") from e
 
     def embed_documents(self, texts: list[str], batch_size: int = 32) -> list[list[float]]:
         """
@@ -108,7 +102,7 @@ class LocalEmbeddingClient:
             )
             return embeddings.tolist()
         except Exception as e:
-            raise EmbeddingError(f"Failed to embed {len(texts)} documents: {e}")
+            raise EmbeddingError(f"Failed to embed {len(texts)} documents: {e}") from e
 
     def embed_query(self, text: str) -> list[float]:
         """
@@ -129,7 +123,7 @@ class LocalEmbeddingClient:
             )
             return embedding[0].tolist()
         except Exception as e:
-            raise EmbeddingError(f"Failed to embed query: {e}")
+            raise EmbeddingError(f"Failed to embed query: {e}") from e
 
     def get_embedding_dimension(self) -> int:
         """

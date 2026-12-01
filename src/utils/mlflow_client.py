@@ -78,13 +78,9 @@ class MLflowClient:
                     self._experiment_name,
                 )
             else:
-                logger.warning(
-                    "MLflow server unreachable at %s", self._tracking_uri
-                )
+                logger.warning("MLflow server unreachable at %s", self._tracking_uri)
         except ImportError:
-            logger.warning(
-                "mlflow package not installed. Install with: pip install mlflow"
-            )
+            logger.warning("mlflow package not installed. Install with: pip install mlflow")
         except Exception as e:
             logger.warning("MLflow initialization failed: %s", e)
 

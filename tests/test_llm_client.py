@@ -10,9 +10,9 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+from src.handlers.error_handler import GGUFValidationError, ModelLoadError
 from src.llm.base import LocalLLMBase
-from src.llm.utils import create_client, validate_gguf, list_available_models
-from src.handlers.error_handler import ModelLoadError, OllamaConnectionError
+from src.llm.utils import create_client, list_available_models, validate_gguf
 
 
 class TestLocalLLMBase:
@@ -26,8 +26,11 @@ class TestLocalLLMBase:
 
     def test_interface_methods(self):
         methods = [
-            "load_model", "generate", "generate_stream",
-            "count_tokens", "unload_model",
+            "load_model",
+            "generate",
+            "generate_stream",
+            "count_tokens",
+            "unload_model",
         ]
         for method in methods:
             assert hasattr(LocalLLMBase, method)
@@ -139,7 +142,7 @@ class TestLlamaCppClient:
         fake.write_bytes(b"fake data")
 
         client = LlamaCppClient()
-        with pytest.raises(Exception):
+        with pytest.raises(GGUFValidationError, match="File must have .gguf extension"):
             client.load_model(str(fake))
 
     def test_generate_without_model(self):
@@ -161,12 +164,12 @@ class TestLlamaCppClient:
 class TestCreateClient:
     def test_create_ollama(self):
         with patch("src.llm.ollama_client.OllamaClient") as mock:
-            client = create_client("ollama")
+            create_client("ollama")
             mock.assert_called_once()
 
     def test_create_llama_cpp(self):
         with patch("src.llm.llama_cpp_client.LlamaCppClient") as mock:
-            client = create_client("llama_cpp", n_ctx=2048)
+            create_client("llama_cpp", n_ctx=2048)
             mock.assert_called_once()
 
     def test_unknown_backend(self):

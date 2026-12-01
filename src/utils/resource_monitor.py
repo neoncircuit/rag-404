@@ -4,7 +4,8 @@ System resource monitoring for local model inference.
 
 import functools
 import time
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 import psutil
 
@@ -40,13 +41,16 @@ def get_gpu_memory() -> dict | None:
     """
     try:
         import subprocess
+
         result = subprocess.run(
             [
                 "nvidia-smi",
                 "--query-gpu=memory.total,memory.used,memory.free",
                 "--format=csv,noheader,nounits",
             ],
-            capture_output=True, text=True, timeout=5,
+            capture_output=True,
+            text=True,
+            timeout=5,
         )
         if result.returncode == 0:
             parts = result.stdout.strip().split(", ")
@@ -109,9 +113,6 @@ def check_model_fits(model_size_gb: float, overhead_gb: float = 1.5) -> bool:
     fits = mem["available_gb"] >= required_gb
 
     if not fits:
-        logger.warning(
-            f"Model may not fit: needs {required_gb:.1f}GB, "
-            f"only {mem['available_gb']:.1f}GB available"
-        )
+        logger.warning(f"Model may not fit: needs {required_gb:.1f}GB, only {mem['available_gb']:.1f}GB available")
 
     return fits

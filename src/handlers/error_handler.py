@@ -9,6 +9,24 @@ class RAGSystemError(Exception):
     """
 
 
+class InvalidArgumentError(RAGSystemError):
+    """
+    Raised when a function receives an invalid argument value.
+
+    Args:
+        param: Name of the invalid parameter.
+        reason: Description of why the value is invalid.
+    """
+
+    def __init__(self, param: str, reason: str = ""):
+        self.param = param
+        self.reason = reason
+        msg = f"Invalid argument: {param}"
+        if reason:
+            msg += f" - {reason}"
+        super().__init__(msg)
+
+
 class ModelLoadError(RAGSystemError):
     """
     Raised when a model fails to load.
@@ -39,10 +57,7 @@ class InsufficientMemoryError(RAGSystemError):
     def __init__(self, required_mb: float, available_mb: float):
         self.required_mb = required_mb
         self.available_mb = available_mb
-        super().__init__(
-            f"Insufficient memory: {required_mb:.0f}MB required, "
-            f"{available_mb:.0f}MB available"
-        )
+        super().__init__(f"Insufficient memory: {required_mb:.0f}MB required, {available_mb:.0f}MB available")
 
 
 class GGUFValidationError(RAGSystemError):

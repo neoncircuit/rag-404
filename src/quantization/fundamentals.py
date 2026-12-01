@@ -8,7 +8,6 @@ memory requirements while preserving acceptable quality.
 
 import numpy as np
 
-
 # Reference table for GGUF quantization types used by llama.cpp
 GGUF_QUANTIZATION_TYPES = {
     "F32": {
@@ -101,9 +100,7 @@ def demonstrate_precision_types() -> dict:
     return precisions
 
 
-def quantize_tensor(
-    tensor: np.ndarray, bits: int = 8
-) -> tuple[np.ndarray, float, float]:
+def quantize_tensor(tensor: np.ndarray, bits: int = 8) -> tuple[np.ndarray, float, float]:
     """
     Quantize a floating-point tensor to a lower bit-width using min-max scaling.
 
@@ -133,16 +130,12 @@ def quantize_tensor(
     zero_point = tensor_min
 
     # Quantize
-    quantized = np.clip(
-        np.round((tensor - zero_point) / scale), qmin, qmax
-    ).astype(np.uint8 if bits == 8 else np.int32)
+    quantized = np.clip(np.round((tensor - zero_point) / scale), qmin, qmax).astype(np.uint8 if bits == 8 else np.int32)
 
     return quantized, scale, zero_point
 
 
-def dequantize_tensor(
-    quantized: np.ndarray, scale: float, zero_point: float
-) -> np.ndarray:
+def dequantize_tensor(quantized: np.ndarray, scale: float, zero_point: float) -> np.ndarray:
     """
     Dequantize a tensor back to floating point.
 
@@ -157,9 +150,7 @@ def dequantize_tensor(
     return (quantized.astype(np.float32) * scale) + zero_point
 
 
-def measure_quantization_error(
-    original: np.ndarray, reconstructed: np.ndarray
-) -> dict:
+def measure_quantization_error(original: np.ndarray, reconstructed: np.ndarray) -> dict:
     """
     Measure the error introduced by quantization.
 
@@ -247,13 +238,15 @@ def compare_model_sizes(param_count: int) -> list[dict]:
     results = []
     for name, info in GGUF_QUANTIZATION_TYPES.items():
         size = estimate_model_size(param_count, info["bits"])
-        results.append({
-            "quantization": name,
-            "bits": info["bits"],
-            "size_gb": size["gigabytes"],
-            "description": info["description"],
-            "quality": info["quality"],
-        })
+        results.append(
+            {
+                "quantization": name,
+                "bits": info["bits"],
+                "size_gb": size["gigabytes"],
+                "description": info["description"],
+                "quality": info["quality"],
+            }
+        )
     return results
 
 
@@ -276,9 +269,7 @@ def format_comparison_table(param_count: int, model_name: str = "Model") -> str:
     lines = [f"\n{model_name} ({param_count / 1e9:.0f}B parameters)", separator, header, separator]
 
     for c in comparisons:
-        lines.append(
-            f"{c['quantization']:<14} {c['bits']:>4} {c['size_gb']:>10.2f} {c['quality']:<45}"
-        )
+        lines.append(f"{c['quantization']:<14} {c['bits']:>4} {c['size_gb']:>10.2f} {c['quality']:<45}")
 
     lines.append(separator)
     return "\n".join(lines)

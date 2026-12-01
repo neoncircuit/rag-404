@@ -62,11 +62,11 @@ def truncate_to_token_limit(
     Returns:
         Truncated text that fits within the token limit.
     """
-    count_fn = (
-        lambda t: count_tokens_for_model(t, model_client)
-        if model_client
-        else estimate_tokens(t)
-    )
+
+    def count_fn(t: str) -> int:
+        if model_client:
+            return count_tokens_for_model(t, model_client)
+        return estimate_tokens(t)
 
     if count_fn(text) <= max_tokens:
         return text
