@@ -5,7 +5,7 @@ live in `tasks/` beside this file.
 
 | Date | Task | What shipped | Verified by |
 | --- | --- | --- | --- |
-| <YYYY-MM-DD> | <task-slug> | <summary> | <command or check> |
+| 2026-12-02 | p0-repo-hygiene | Ignore rules fixed, stale docs corrected, 3 months of work committed in 11 groups and pushed | `python scripts/check.py` exit 0 (406 passed); commit coverage 130/130; reviewer PASS |
 
 ## Not Completed
 

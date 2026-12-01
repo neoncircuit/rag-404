@@ -12,7 +12,7 @@
 
 Each entry maps to a folder in `tasks/active/`.
 
-- [ ] Repo hygiene before push (`active/p0-repo-hygiene/`)
+- [x] Repo hygiene before push (`sprints/sprint-001/tasks/p0-repo-hygiene/`)
 - [ ] Golden eval sets (legal + medical) (`active/p1-golden-sets/`)
 - [ ] NDCG, hit rate, refusal metric, judge retry (`active/p1-eval-metrics/`)
 - [ ] Unified eval runner with MLflow + JSON results (`active/p1-eval-runner/`)

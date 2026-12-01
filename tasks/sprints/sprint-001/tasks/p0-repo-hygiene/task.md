@@ -35,9 +35,8 @@ The working tree is clean of accidental files, docs no longer contradict the cod
 
 ## Status
 
-`todo`
+`done`
 
 ## Outcome
 
-Fill in when the task closes. What actually happened, and what would a future
-reader need to know? This is the raw material for the sprint retrospective.
+Closed 2026-12-02. The backlog was committed as 11 groups (`383a0b1`..`53959ee`) and pushed to `origin/master`, and the working tree is clean. The first review returned CHANGES REQUESTED: the judge model was conflated with the generation model in `docs/interview_prep.md`. The re-review found three more issues: CLAUDE.md referenced a `.claude/` directory that doesn't exist (CLAUDE.md was trimmed to match), a stale `tasks/todo.md` path in the new ingestion doc, and `review.md` missing from the commit groups. Final PASS: 130/130 paths covered, `scripts/check.py` exit 0 (406 passed). Lessons: rerun commit-coverage checks after any late file lands. Keep coder and reviewer in separate sessions; opencode filled both roles on the final pass. Still open from the re-review (not fixed): `.envrc` has no `eol=lf` rule, and `check.py` calls bare `pytest`/`ruff`.
