@@ -24,11 +24,15 @@ The setup script handles everything: virtual environment, dependencies, Ollama i
 This runs `python scripts/setup.py --full`, which:
 1. Creates `.venv` and installs all Python dependencies
 2. Installs Ollama (Linux/WSL only) if not present
-3. Pulls the default model from `config/model_config.yaml` (currently `mistral`)
+3. Pulls the default model from `config/model_config.yaml` (currently `qwen2.5:7b`)
 4. Installs and configures direnv for auto-activating `.venv` on `cd`
 5. Adds `OLLAMA_NUM_GPU=99` to `.env` if an NVIDIA GPU is detected
 
-After setup completes, restart your shell (for direnv) and launch the app.
+After setup completes, restart your shell (for direnv) and launch the app:
+
+```bash
+./run.sh
+```
 
 ### Minimal Setup (CI or Existing Environment)
 
@@ -126,12 +130,17 @@ The `google-genai` and `anthropic` packages are listed in `requirements.txt` and
 
 ### Launch
 
-Start the application using the launcher (auto-selects an available port):
+Start the application using the launcher (auto-repairs environment and auto-selects an available port):
 ```bash
-python examples/streamlit_launcher.py
+./run.sh
 ```
 
-Or start it directly with Streamlit:
+Validate/repair the environment without launching:
+```bash
+./run.sh --check
+```
+
+Or start it directly with Streamlit (requires manual venv activation and Ollama setup):
 ```bash
 streamlit run src/app/streamlit_app.py
 ```
@@ -160,7 +169,12 @@ List your installed models:
 ollama list
 ```
 
-Pull Mistral (7B parameters, good balance):
+Pull Qwen 2.5 7B (default after domain eval; good balance for 8–16 GB RAM):
+```bash
+ollama pull qwen2.5:7b
+```
+
+Pull Mistral (alternative 7B):
 ```bash
 ollama pull mistral
 ```
@@ -205,6 +219,89 @@ Each layer can be independently toggled:
 
 Security events are logged to `data/security_audit.log` in JSONL format. Set `security.audit.log_clean_content: true` to also log content that passes validation (useful for tuning thresholds).
 
+## Optional OCR for scanned PDFs
+
+Default PDF extraction uses **pypdf** only. Scanned or image-based PDFs often produce empty or sparse text; the loader surfaces this as a quality `critical` or `warning` status.
+
+Optional local OCR (Tesseract via `ocrmypdf`) is **off by default** and is not part of the base Docker image or `requirements.txt`.
+
+```mermaid
+flowchart TD
+    A[PDF file] --> B[pypdf extract]
+    B --> C{Quality check}
+    C -->|ok| D[Index page text]
+    C -->|warning / critical| E{OCR enabled + trigger matches?}
+    E -->|no| F[Keep pypdf text + warn user]
+    E -->|yes| G[Optional Tesseract / ocrmypdf]
+    G --> H[Re-extract searchable PDF]
+    H --> D
+    F --> I[See setup guide OCR section]
+```
+
+### When quality warnings mean you need OCR
+
+| Status | Typical cause | What to do |
+|--------|---------------|------------|
+| `critical` | No extractable text (scan / image PDF) | Enable optional OCR or preprocess offline before ingest |
+| `warning` (sparse chars/page) | Weak or partial text layer | Try OCR if retrieval answers are empty |
+| `warning` (partial pages) | Some pages are images | OCR or replace those pages with text PDFs |
+| `ok` | Dense digital text | No OCR needed |
+
+Streamlit's **Preview extraction** panel and `scripts/diagnose_rag.py` show the same signals.
+
+### Install the optional Tesseract path (CPU-friendly)
+
+Install the Tesseract system binary (Ubuntu/Debian/WSL):
+
+```bash
+sudo apt-get update && sudo apt-get install -y tesseract-ocr
+```
+
+Install the Tesseract system binary (macOS):
+
+```bash
+brew install tesseract
+```
+
+On Windows, install [Tesseract OCR](https://github.com/UB-Mannheim/tesseract/wiki) and ensure `tesseract` is on your `PATH`.
+
+Install the optional Python package into the project venv:
+
+```bash
+source .venv/bin/activate
+pip install -r requirements-ocr.txt
+```
+
+Or install via the setuptools extra:
+
+```bash
+pip install -e ".[ocr]"
+```
+
+### Enable OCR in config
+
+Edit `config/model_config.yaml`:
+
+```yaml
+ingestion:
+  ocr:
+    enabled: true
+    backend: tesseract
+    trigger: on_critical   # on_critical | on_warning | always
+    language: eng
+```
+
+| Key | Default | Meaning |
+|-----|---------|---------|
+| `ingestion.ocr.enabled` | `false` | Master switch; default stack unchanged when false |
+| `ingestion.ocr.backend` | `none` | Use `tesseract` after installing optional deps |
+| `ingestion.ocr.trigger` | `on_critical` | When to run OCR relative to quality status |
+| `ingestion.ocr.language` | `eng` | Tesseract language code(s), e.g. `eng+fra` |
+
+### Future optional GPU path (not wired)
+
+[Baidu Unlimited-OCR](https://github.com/baidu/Unlimited-OCR) (MIT, offline after model download) may help multi-column/table PDFs, but it pulls a heavy torch / Transformers (and optionally vLLM) stack. It is **not** implemented in rag-404, not in default dependencies, and not in Docker. Treat it as a future optional GPU experiment only.
+
 ## Troubleshooting
 
 ### "llama-cpp-python failed to install"
@@ -218,7 +315,7 @@ ollama serve
 
 ### "Out of memory"
 Try a smaller model or lower quantization:
-- Switch from `mistral` to `phi` in Ollama
+- Switch from `qwen2.5:7b` to `phi` in Ollama
 - Use Q4_K_M instead of Q5_K_M for GGUF files
 - Reduce `n_ctx` in `config/model_config.yaml`
 
@@ -235,7 +332,7 @@ Symptoms: generation is slow, `size_vram: 0B` in the Ollama API response.
 OLLAMA_NUM_GPU=99 ollama serve
 ```
 
-The launcher (`examples/streamlit_launcher.py`) automatically sets this when it starts Ollama.
+The launcher (`run.sh`) automatically sets this when it starts Ollama.
 
 **Step 2** — If the GPU is still not detected, check the Ollama startup log:
 ```bash

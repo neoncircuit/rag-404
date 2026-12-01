@@ -2,14 +2,28 @@
 Document ingestion: load PDF, TXT, DOCX, and Markdown files.
 """
 
+from __future__ import annotations
+
 import hashlib
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from src.handlers.error_handler import DocumentIngestionError
+from src.rag.ocr import (
+    cleanup_temp_pdf,
+    extract_pages_from_pdf,
+    get_ocr_config,
+    run_pdf_ocr,
+    should_run_ocr,
+)
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
+
+_OCR_DOCS_HINT = (
+    "See docs/setup_guide.md (Optional OCR for scanned PDFs) to enable the optional local Tesseract/ocrmypdf path."
+)
 
 
 @dataclass
@@ -24,9 +38,7 @@ class Document:
 
     def __post_init__(self):
         if not self.document_id:
-            self.document_id = hashlib.md5(
-                (self.content[:200] + str(self.metadata)).encode()
-            ).hexdigest()
+            self.document_id = hashlib.md5((self.content[:200] + str(self.metadata)).encode()).hexdigest()
 
 
 class DocumentLoader:
@@ -34,7 +46,37 @@ class DocumentLoader:
     Load documents from various file formats.
 
     Supports PDF, TXT, Markdown, and DOCX files. All processing is local.
+    PDF text extraction defaults to pypdf; optional OCR is config-gated.
     """
+
+    def __init__(self, ocr_config: dict[str, Any] | None = None) -> None:
+        """
+        Initialize the document loader.
+
+        Args:
+            ocr_config: Optional OCR settings override (keys: enabled, backend,
+                trigger, language). When None, values are loaded from
+                ``config/model_config.yaml`` under ``ingestion.ocr``.
+        """
+        self._ocr_config = ocr_config
+
+    def _resolved_ocr_config(self) -> dict[str, Any]:
+        """
+        Return effective OCR settings for this loader instance.
+
+        Returns:
+            Dict with keys: enabled, backend, trigger, language.
+        """
+        if self._ocr_config is not None:
+            defaults: dict[str, Any] = {
+                "enabled": False,
+                "backend": "none",
+                "trigger": "on_critical",
+                "language": "eng",
+            }
+            defaults.update(self._ocr_config)
+            return defaults
+        return get_ocr_config()
 
     def load(self, file_path: str) -> list[Document]:
         """
@@ -60,15 +102,17 @@ class DocumentLoader:
 
         loader = loaders.get(suffix)
         if not loader:
-            raise DocumentIngestionError(
-                file_path, f"Unsupported file type: {suffix}"
-            )
+            raise DocumentIngestionError(file_path, f"Unsupported file type: {suffix}")
 
         return loader(file_path)
 
     def load_pdf(self, file_path: str) -> list[Document]:
         """
         Load a PDF file, one Document per page.
+
+        Uses pypdf by default. When ``ingestion.ocr.enabled`` is true and the
+        configured trigger matches the quality assessment, optionally runs local
+        OCR (Tesseract via ocrmypdf) and re-extracts text.
 
         Args:
             file_path: Path to the PDF file.
@@ -77,31 +121,194 @@ class DocumentLoader:
             List of Documents, one per page.
         """
         try:
-            from pypdf import PdfReader
-        except ImportError:
-            raise DocumentIngestionError(file_path, "pypdf not installed: pip install pypdf")
+            pages, total_pages = extract_pages_from_pdf(file_path)
+            documents = self._pages_to_documents(
+                pages,
+                file_path=file_path,
+                total_pages=total_pages,
+                ocr_backend=None,
+            )
 
-        try:
-            reader = PdfReader(file_path)
-            documents = []
+            quality = self.assess_pdf_quality(documents, total_pages)
+            ocr_cfg = self._resolved_ocr_config()
 
-            for i, page in enumerate(reader.pages):
-                text = page.extract_text() or ""
-                if text.strip():
-                    documents.append(Document(
-                        content=text,
-                        metadata={
-                            "source": str(file_path),
-                            "page": i + 1,
-                            "total_pages": len(reader.pages),
-                            "file_type": "pdf",
-                        },
-                    ))
+            if should_run_ocr(
+                enabled=bool(ocr_cfg.get("enabled", False)),
+                trigger=str(ocr_cfg.get("trigger", "on_critical")),
+                quality_status=str(quality["status"]),
+            ):
+                backend = str(ocr_cfg.get("backend", "none"))
+                language = str(ocr_cfg.get("language", "eng"))
+                logger.info(f"OCR trigger matched for {file_path} (status={quality['status']}, backend={backend})")
+                documents = self._load_pdf_via_ocr(
+                    file_path,
+                    backend=backend,
+                    language=language,
+                )
+                quality = self.assess_pdf_quality(
+                    documents,
+                    documents[0].metadata.get("total_pages", total_pages) if documents else total_pages,
+                )
 
+            self._warn_pdf_quality(file_path, quality)
             logger.info(f"Loaded PDF: {file_path} ({len(documents)} pages with text)")
             return documents
+        except DocumentIngestionError:
+            raise
         except Exception as e:
-            raise DocumentIngestionError(file_path, str(e))
+            raise DocumentIngestionError(file_path, str(e)) from e
+
+    def _load_pdf_via_ocr(
+        self,
+        file_path: str,
+        *,
+        backend: str,
+        language: str,
+    ) -> list[Document]:
+        """
+        OCR a PDF and extract page Documents from the searchable result.
+
+        Args:
+            file_path: Path to the original PDF.
+            backend: OCR backend name (``tesseract``).
+            language: Tesseract language code(s).
+
+        Returns:
+            List of Documents with ``ocr_backend`` metadata set.
+        """
+        searchable_path: str | None = None
+        try:
+            searchable_path = run_pdf_ocr(
+                file_path,
+                backend=backend,
+                language=language,
+            )
+            pages, total_pages = extract_pages_from_pdf(searchable_path)
+            return self._pages_to_documents(
+                pages,
+                file_path=file_path,
+                total_pages=total_pages,
+                ocr_backend=backend,
+            )
+        finally:
+            cleanup_temp_pdf(searchable_path)
+
+    @staticmethod
+    def _pages_to_documents(
+        pages: list[tuple[str, int]],
+        *,
+        file_path: str,
+        total_pages: int,
+        ocr_backend: str | None,
+    ) -> list[Document]:
+        """
+        Build Document objects from extracted page texts.
+
+        Args:
+            pages: List of (text, page_number) pairs.
+            file_path: Original source path stored in metadata.
+            total_pages: Total page count for the PDF.
+            ocr_backend: Backend name when OCR was used, else None.
+
+        Returns:
+            List of Document objects with citation metadata.
+        """
+        documents: list[Document] = []
+        for text, page_number in pages:
+            metadata: dict[str, Any] = {
+                "source": str(file_path),
+                "page": page_number,
+                "total_pages": total_pages,
+                "file_type": "pdf",
+            }
+            if ocr_backend:
+                metadata["ocr_backend"] = ocr_backend
+            documents.append(Document(content=text, metadata=metadata))
+        return documents
+
+    @staticmethod
+    def assess_pdf_quality(documents: list[Document], total_pages: int) -> dict:
+        """
+        Assess the quality of extracted PDF text.
+
+        Args:
+            documents: Documents extracted from the PDF.
+            total_pages: Total number of pages in the PDF.
+
+        Returns:
+            Dict with keys: status ("ok" | "warning" | "critical"),
+            message (human-readable), extracted_pages, total_pages, chars_per_page.
+        """
+        if total_pages == 0:
+            return {
+                "status": "ok",
+                "message": "PDF has no pages.",
+                "extracted_pages": 0,
+                "total_pages": 0,
+                "chars_per_page": 0.0,
+            }
+
+        extracted_pages = len(documents)
+        total_chars = sum(len(doc.content) for doc in documents)
+        chars_per_page = total_chars / total_pages
+
+        if extracted_pages == 0:
+            return {
+                "status": "critical",
+                "message": (
+                    "No text extracted. The PDF may be scanned or image-based; "
+                    f"consider OCR before indexing. {_OCR_DOCS_HINT}"
+                ),
+                "extracted_pages": 0,
+                "total_pages": total_pages,
+                "chars_per_page": 0.0,
+            }
+
+        if chars_per_page < 100:
+            return {
+                "status": "warning",
+                "message": (
+                    f"Sparse extraction ({chars_per_page:.0f} chars/page). "
+                    "The PDF may be scanned or have a poor text layer; consider OCR. "
+                    f"{_OCR_DOCS_HINT}"
+                ),
+                "extracted_pages": extracted_pages,
+                "total_pages": total_pages,
+                "chars_per_page": chars_per_page,
+            }
+
+        if extracted_pages < total_pages:
+            return {
+                "status": "warning",
+                "message": (
+                    f"Only {extracted_pages}/{total_pages} pages produced text. "
+                    "Some pages may be images or have unsupported encodings. "
+                    f"{_OCR_DOCS_HINT}"
+                ),
+                "extracted_pages": extracted_pages,
+                "total_pages": total_pages,
+                "chars_per_page": chars_per_page,
+            }
+
+        return {
+            "status": "ok",
+            "message": f"Good text density ({chars_per_page:.0f} chars/page).",
+            "extracted_pages": extracted_pages,
+            "total_pages": total_pages,
+            "chars_per_page": chars_per_page,
+        }
+
+    @staticmethod
+    def _warn_pdf_quality(file_path: str, report: dict) -> None:
+        """
+        Log warnings when PDF text extraction looks poor or empty.
+
+        Args:
+            file_path: Path to the PDF file.
+            report: Quality report from ``assess_pdf_quality``.
+        """
+        if report["status"] in ("critical", "warning"):
+            logger.warning(f"PDF {file_path}: {report['message']}")
 
     def load_text(self, file_path: str) -> list[Document]:
         """
@@ -124,18 +331,20 @@ class DocumentLoader:
                 raise DocumentIngestionError(file_path, "File is empty")
 
             logger.info(f"Loaded text: {file_path} ({len(content)} chars)")
-            return [Document(
-                content=content,
-                metadata={
-                    "source": str(file_path),
-                    "file_type": "txt",
-                    "char_count": len(content),
-                },
-            )]
+            return [
+                Document(
+                    content=content,
+                    metadata={
+                        "source": str(file_path),
+                        "file_type": "txt",
+                        "char_count": len(content),
+                    },
+                )
+            ]
         except DocumentIngestionError:
             raise
         except Exception as e:
-            raise DocumentIngestionError(file_path, str(e))
+            raise DocumentIngestionError(file_path, str(e)) from e
 
     def load_markdown(self, file_path: str) -> list[Document]:
         """
@@ -153,18 +362,20 @@ class DocumentLoader:
                 raise DocumentIngestionError(file_path, "File is empty")
 
             logger.info(f"Loaded markdown: {file_path} ({len(content)} chars)")
-            return [Document(
-                content=content,
-                metadata={
-                    "source": str(file_path),
-                    "file_type": "markdown",
-                    "char_count": len(content),
-                },
-            )]
+            return [
+                Document(
+                    content=content,
+                    metadata={
+                        "source": str(file_path),
+                        "file_type": "markdown",
+                        "char_count": len(content),
+                    },
+                )
+            ]
         except DocumentIngestionError:
             raise
         except Exception as e:
-            raise DocumentIngestionError(file_path, str(e))
+            raise DocumentIngestionError(file_path, str(e)) from e
 
     def load_docx(self, file_path: str) -> list[Document]:
         """
@@ -179,9 +390,7 @@ class DocumentLoader:
         try:
             from docx import Document as DocxDocument
         except ImportError:
-            raise DocumentIngestionError(
-                file_path, "python-docx not installed: pip install python-docx"
-            )
+            raise DocumentIngestionError(file_path, "python-docx not installed: pip install python-docx") from None
 
         try:
             doc = DocxDocument(file_path)
@@ -192,22 +401,22 @@ class DocumentLoader:
                 raise DocumentIngestionError(file_path, "Document has no text content")
 
             logger.info(f"Loaded DOCX: {file_path} ({len(paragraphs)} paragraphs)")
-            return [Document(
-                content=content,
-                metadata={
-                    "source": str(file_path),
-                    "file_type": "docx",
-                    "paragraph_count": len(paragraphs),
-                },
-            )]
+            return [
+                Document(
+                    content=content,
+                    metadata={
+                        "source": str(file_path),
+                        "file_type": "docx",
+                        "paragraph_count": len(paragraphs),
+                    },
+                )
+            ]
         except DocumentIngestionError:
             raise
         except Exception as e:
-            raise DocumentIngestionError(file_path, str(e))
+            raise DocumentIngestionError(file_path, str(e)) from e
 
-    def load_directory(
-        self, dir_path: str, glob_pattern: str = "*"
-    ) -> list[Document]:
+    def load_directory(self, dir_path: str, glob_pattern: str = "*") -> list[Document]:
         """
         Load all supported documents from a directory.
 

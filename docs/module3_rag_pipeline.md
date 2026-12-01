@@ -31,7 +31,8 @@ The `DocumentLoader` class handles multiple file formats:
 
 | Format | Library | Features |
 |--------|---------|----------|
-| PDF | pypdf | Per-page extraction, metadata |
+| PDF | pypdf (default) | Per-page extraction, metadata, quality warnings |
+| PDF (optional) | ocrmypdf + Tesseract | Config-gated OCR fallback for scans |
 | DOCX | python-docx | Paragraph-level extraction |
 | TXT | Built-in | UTF-8/Latin-1 auto-detection |
 | Markdown | Built-in | Section-aware loading |
@@ -43,6 +44,20 @@ loader = DocumentLoader()
 docs = loader.load("legal_brief.pdf")      # PDF
 docs = loader.load_directory("documents/")  # Batch loading
 ```
+
+```mermaid
+flowchart TD
+    A[PDF] --> B[pypdf extract]
+    B --> C{Quality assess}
+    C -->|ok| D[Documents with source/page]
+    C -->|trigger match + OCR on| E[Optional Tesseract path]
+    E --> F[Searchable PDF]
+    F --> D
+    C -->|OCR off / no match| G[Warn + keep pypdf text]
+    G --> D
+```
+
+Default PDF extraction stays **pypdf-only**. Optional OCR is disabled unless `ingestion.ocr.enabled: true` in `config/model_config.yaml`. See [Optional OCR for scanned PDFs](setup_guide.md#optional-ocr-for-scanned-pdfs). Unlimited-OCR (Baidu) is documented there as a future GPU experiment only and is not wired into the core stack.
 
 ## Chunking Strategies
 
@@ -83,6 +98,52 @@ chunks = chunker.chunk_by_tokens(text, chunk_size=256, tokenizer=llm_client)
 **Overlap** ensures that information at chunk boundaries isn't lost. 10-20% overlap is typical.
 
 ## Prompt Engineering for RAG
+
+### Faithful Generation
+
+The default RAG system prompt is hardened to reduce hallucination by requiring source citations and keeping entities separate. The pipeline also lowers the default generation temperature to `0.2` so answers stay close to the retrieved context.
+
+Key instructions in the default prompt:
+
+- Cite every factual claim with the corresponding source number, e.g. `[1]`, `[2]`.
+- Keep people, organizations, dates, and facts separate; do not conflate information from different sources.
+- If the context does not contain enough information to answer, say so clearly.
+- Do not invent, assume, or combine facts that are not supported by the context.
+
+### Domain-Key Resolution
+
+The pipeline accepts either a domain key (`default`, `legal`, `medical`) or custom system prompt text. Domain keys are resolved from `config/prompt_templates.yaml` before the prompt is sent to the LLM.
+
+```mermaid
+flowchart LR
+    A[system_prompt = "default"] --> B{RAGPromptTemplate.resolve_system_prompt}
+    B -->|known key| C[Load YAML prompt text]
+    B -->|custom text| D[Pass through unchanged]
+    B -->|None| E[Load default YAML prompt]
+    C --> F[Format RAG prompt]
+    D --> F
+    E --> F
+```
+
+```python
+from src.prompt_engineering.templates import RAGPromptTemplate
+
+template = RAGPromptTemplate()
+
+# Domain key is expanded to the full YAML prompt
+prompt = template.format_rag_prompt(
+    query="What is HIPAA?",
+    context=context,
+    system_prompt="default",
+)
+
+# Custom text is passed through unchanged
+prompt = template.format_rag_prompt(
+    query="What is HIPAA?",
+    context=context,
+    system_prompt="You are a compliance auditor.",
+)
+```
 
 ### Templates
 
@@ -161,6 +222,7 @@ if cached is None:
 ## Code Reference
 
 - `src/rag/ingestion.py` - Document loading
+- `src/rag/ocr.py` - Optional local OCR (Tesseract / ocrmypdf)
 - `src/rag/chunker.py` - Text chunking
 - `src/rag/retriever.py` - Retrieval logic
 - `src/prompt_engineering/templates.py` - RAG prompts
@@ -175,3 +237,6 @@ if cached is None:
 - **Cosine Similarity** - [Wikipedia](https://en.wikipedia.org/wiki/Cosine_similarity)
 - **pypdf** - [Official Docs](https://pypdf.readthedocs.io/) | [GitHub](https://github.com/py-pdf/pypdf)
 - **python-docx** - [Official Docs](https://python-docx.readthedocs.io/) | [Quickstart](https://python-docx.readthedocs.io/en/latest/user/quickstart.html)
+- **ocrmypdf** - [Official Docs](https://ocrmypdf.readthedocs.io/) | [GitHub](https://github.com/ocrmypdf/OCRmyPDF)
+- **Tesseract** - [GitHub](https://github.com/tesseract-ocr/tesseract)
+- **Unlimited-OCR (future optional GPU)** - [baidu/Unlimited-OCR](https://github.com/baidu/Unlimited-OCR) | [arXiv:2606.23050](https://arxiv.org/abs/2606.23050)

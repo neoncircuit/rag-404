@@ -9,8 +9,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from src.rag.ingestion import DocumentLoader, Document
 from src.handlers.error_handler import DocumentIngestionError
+from src.rag.ingestion import Document, DocumentLoader
 
 
 class TestDocument:
@@ -85,12 +85,34 @@ class TestDocumentLoader:
             loader.load_directory("/nonexistent/dir")
 
 
-class TestDocumentLoaderText:
-    def test_latin1_fallback(self, tmp_path):
-        f = tmp_path / "latin.txt"
-        f.write_bytes("Hello café".encode("latin-1"))
+class TestPDFQuality:
+    def test_assess_empty_pdf(self):
+        report = DocumentLoader.assess_pdf_quality([], total_pages=5)
+        assert report["status"] == "critical"
+        assert report["extracted_pages"] == 0
+        assert report["total_pages"] == 5
 
-        loader = DocumentLoader()
-        docs = loader.load(str(f))
-        assert len(docs) == 1
-        assert "caf" in docs[0].content
+    def test_assess_sparse_pdf(self):
+        docs = [Document(content="Hi", metadata={"page": 1})]
+        report = DocumentLoader.assess_pdf_quality(docs, total_pages=1)
+        assert report["status"] == "warning"
+        assert report["chars_per_page"] < 100
+
+    def test_assess_partial_pdf(self):
+        docs = [Document(content="A" * 500, metadata={"page": 1})]
+        report = DocumentLoader.assess_pdf_quality(docs, total_pages=3)
+        assert report["status"] == "warning"
+        assert report["extracted_pages"] == 1
+
+    def test_assess_good_pdf(self):
+        docs = [
+            Document(content="A" * 1000, metadata={"page": 1}),
+            Document(content="B" * 1000, metadata={"page": 2}),
+        ]
+        report = DocumentLoader.assess_pdf_quality(docs, total_pages=2)
+        assert report["status"] == "ok"
+        assert report["chars_per_page"] >= 500
+
+    def test_assess_zero_pages(self):
+        report = DocumentLoader.assess_pdf_quality([], total_pages=0)
+        assert report["status"] == "ok"

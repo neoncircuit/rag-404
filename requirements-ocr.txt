@@ -1,0 +1,11 @@
+# Optional local OCR extras for scanned/image PDFs.
+# Not part of the default install or Docker image.
+#
+# System dependency (required):
+#   - Tesseract OCR binary (see docs/setup_guide.md)
+#
+# Install:
+#   pip install -r requirements-ocr.txt
+#   # or: pip install -e ".[ocr]"
+
+ocrmypdf>=15.0.0
