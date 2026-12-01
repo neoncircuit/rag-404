@@ -3,8 +3,8 @@ models/*.gguf
 models/embeddings/
 *.gguf
 
-# Vector store data
-data/embeddings/chroma/
+# Vector store data (all Chroma collections, including throwaway diagnose runs)
+data/embeddings/
 
 # Downloaded / regenerated data
 data/test_documents/
@@ -51,5 +51,9 @@ Thumbs.db
 *.swo
 *~
 
-# Claude session data (keep CLAUDE.md committed)
-.claude/
+# Local tooling state
+.codebase-memory/
+_to_delete/
+
+# Claude Code local settings (keep shared commands/agents/rules committed)
+.claude/settings.local.json

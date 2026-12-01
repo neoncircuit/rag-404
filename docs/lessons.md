@@ -1,7 +1,22 @@
 # Lessons Learned
 
 Patterns and rules captured from corrections during development.
-Updated after any user correction per CLAUDE.md self-improvement loop.
+Updated after any user correction per the self-improvement loop in `AGENTS.md`.
+
+The loop that turns a correction or a measurement into a permanent rule:
+
+```mermaid
+flowchart LR
+    A[Run an eval or hit a correction] --> B[Inspect scores, failure\nnotes, and logs]
+    B --> C[Distil one durable lesson\nin this file]
+    C --> D[Change a default:\nconfig, prompt, or code]
+    D --> E[Re-run the eval]
+    E --> A
+    C --> F[Update architecture /\nevaluation docs]
+    F --> D
+```
+
+A lesson only counts once it changes a default or a doc — otherwise it is a note, not a lesson.
 
 ---
 
@@ -10,6 +25,10 @@ Updated after any user correction per CLAUDE.md self-improvement loop.
 - **Type hints are mandatory on all function signatures** — parameters and return types. `__init__` always returns `-> None`. Properties return their value type. Do not skip this even for simple helpers.
 - **Docstrings are mandatory on all functions and classes** — including `__init__`, properties, and decorators. Format: description on new line after `"""`, then `Args:` / `Returns:` sections where applicable.
 - **Do not raise bare `Exception`** — always use a custom exception from `src/handlers/error_handler.py`.
+- **Use `raise ... from err` (or `from None`) inside `except` handlers** — `ruff` B904 requires explicit exception chaining so the original cause is preserved and not masked by the wrapper.
+- **Always pass an explicit `strict=` parameter to `zip()`** — `ruff` B905 requires it. Use `strict=True` when the iterables are expected to be the same length (e.g., paired ChromaDB result lists) and `strict=False` when lengths may differ intentionally.
+- **Avoid blind `pytest.raises(Exception)`** — assert the specific exception type the code is contractually expected to raise. This keeps tests precise and catches unintended regressions.
+- **Avoid single-letter/ambiguous loop variables (`l`, `m`)** — use descriptive names (`kw`, `keyword`) so the code is readable and `ruff` E741 stays clean.
 
 ## File Operations (Claude Code tooling)
 
@@ -217,6 +236,7 @@ An emerging pattern that adds a grading step after retrieval. The grader checks 
 - **Diagrams use Mermaid** — replace ASCII art with ```mermaid blocks. Supported natively on GitHub.
 - **Every doc gets a `## References` section** — link to the official source, tutorial, or paper for each technique used.
 - **Terminal commands need a purpose statement** — every shell/bash code block must be preceded by a plain-English sentence describing what it does. A heading alone (`###`, `##`) does not count.
+- **Do not name specific documents in docstrings** — the project is general-purpose and should work with any document fed to it. Keep file paths/constants where necessary, but keep module/class/function docstrings free of document-specific names so they stay accurate across different corpora.
 
 ## Pipeline Feature Pattern
 
@@ -266,6 +286,7 @@ Tested against a real Singapore court judgment (nervous shock / medical negligen
 
 - **Qwen 2.5 7B outperforms Mistral 7B** on this legal domain task. The main improvement is faithfulness (no hallucinated judge attributions) and completeness (extracting more from limited context).
 - **Mistral's 3/5 faithfulness on legal principles** was caused by attributing Lord Wilberforce's "three proximities" to the wrong case. Qwen did not make this error.
+- **Default Ollama model flipped to `qwen2.5:7b`** in `config/model_config.yaml` (and setup/run docs) based on this eval — do not silently revert to Mistral without re-running domain scores.
 
 ### Retrieval improvements (hybrid search + reranking + recursive chunking)
 
@@ -292,6 +313,38 @@ Tested against a real Singapore court judgment (nervous shock / medical negligen
 - **Recursive chunking produced fewer, better chunks** (77 vs 120) — larger chunks with overlap preserved more legal context at boundaries.
 - **Gemini 2.5 Flash is a reliable judge** — it correctly identified hallucinations, incomplete answers, and low-relevance responses. No obviously wrong scores observed.
 - **Vertex AI rate limits** — `gemini-2.5-flash` in `asia-southeast1` hit 429 after ~20 rapid-fire judge calls. Space out evaluation runs or add retry logic with backoff.
+
+---
+
+## RAG Evaluation Observations (Medical Domain)
+
+Tested against two CDC public domain documents: the 2016 opioid prescribing guideline (~269k chars) and the 2019 antibiotic resistance threats summary (~15k chars). The local Ollama judge (`qwen2.5:7b`) was used so the run stayed fully offline.
+
+### Model / feature comparison
+
+| Query | Category | Qwen Basic | Qwen Full |
+|-------|----------|:---:|:---:|
+| Key recommendations for prescribing opioids | treatment | 13/15 | 13/15 |
+| Recommended starting dosage for opioid-naive patients | treatment | 14/15 | 13/15 |
+| Risk assessment before starting opioid therapy | treatment | 14/15 | 13/15 |
+| Pathogens classified as urgent antibiotic resistance threats | findings | 13/15 | 8/15 |
+| Annual antibiotic-resistant infections in the US | findings | 13/15 | 14/15 |
+| Main mechanisms of antibiotic resistance | findings | 8/15 | 7/15 |
+| Summarize key opioid prescribing recommendations | summary | 14/15 | 13/15 |
+| CDC actions to combat antibiotic resistance | summary | 10/15 | 13/15 |
+| Relationship between opioid dosage and overdose risk | summary | 14/15 | 14/15 |
+| **Total** | | **115/135** | **110/135** |
+
+*Scores are the sum of faithfulness + relevance + completeness (each 1–5).*
+
+### Key takeaways
+
+- **Basic sentence chunking outperformed the full-feature stack** on this medical corpus. The full configuration (recursive chunking + hybrid search + reranking + HyDE) scored 110/135 vs 115/135 for basic.
+- **Full features reduced retrieval precision for factoid queries**. The pathogen-classification query dropped from 13/15 to 8/15, and the mechanisms query stayed low (7–8/15). Reranking and HyDE appear to move exact medical terms (pathogen names, mechanism keywords) out of the top-k context.
+- **Chunk count dropped with recursive chunking** — the opioid guideline produced 341 chunks with sentence splitting but only 237 with recursive splitting. Fewer chunks sped up ingestion but apparently discarded some passages the judge expected.
+- **The antibiotic resistance document is the limiting factor** for two queries (pathogens and mechanisms). The downloaded summary is only ~15k characters and does not contain a detailed mechanisms section, so even faithful answers receive low completeness.
+- **Ollama `qwen2.5:7b` is a usable offline judge** — it produced coherent 1–5 scores and reasoning. It is slower than Gemini (local GPU inference + 2s delay per query) but keeps the evaluation privacy-first.
+- **Ollama Python SDK returns `ListResponse` objects**, not plain dicts, from `client.list()`. `OllamaJudge.health_check()` must read `response.models` and the `model` attribute on each item. The original dict-only implementation silently returned `False` for tagged models.
 
 ---
 
