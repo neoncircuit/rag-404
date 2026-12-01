@@ -77,8 +77,8 @@ pipeline = get_pipeline()  # Creates on first call, reuses after
 - **Document Summarization**: Map-reduce full-document summary (covers all chunks, not just top-N)
 - **Model Selector**: Switch between any installed Ollama model without restarting
 - **Collection Management**: Organize documents into separate collections
-- **Generation Settings**: Adjust temperature, max tokens, retrieval count
-- **Domain Presets**: Legal, medical, and general-purpose system prompts
+- **Generation Settings**: Adjust temperature (default `0.2` for factual retrieval), max tokens, and retrieval count
+- **Domain Presets**: Legal, medical, and general-purpose system prompts loaded from `config/prompt_templates.yaml`
 - **Resource Monitor**: Live CPU%, RAM used/free, and VRAM usage
 
 ## Docker Deployment

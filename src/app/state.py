@@ -31,7 +31,7 @@ def initialize_session() -> None:
         "model_loaded": False,
         "evaluator": None,
         "settings": {
-            "temperature": 0.7,
+            "temperature": 0.2,
             "max_tokens": 512,
             "n_results": 5,
             "min_confidence": 0.3,
@@ -112,15 +112,32 @@ def get_pipeline() -> RAGPipeline | None:
         return None
 
 
-def add_message(role: str, content: str) -> None:
+def add_message(
+    role: str,
+    content: str,
+    *,
+    sources: list[dict] | None = None,
+    validation_warnings: list[str] | None = None,
+    validation_passed: bool | None = None,
+) -> None:
     """
     Add a message to the conversation history.
 
     Args:
         role: "user" or "assistant".
         content: Message text.
+        sources: Optional serializable citation dicts for assistant messages.
+        validation_warnings: Optional Layer 4 warnings to surface in the UI.
+        validation_passed: Optional Layer 4 pass/fail flag for assistant messages.
     """
-    st.session_state.messages.append({"role": role, "content": content})
+    message: dict = {"role": role, "content": content}
+    if sources is not None:
+        message["sources"] = sources
+    if validation_warnings:
+        message["validation_warnings"] = list(validation_warnings)
+    if validation_passed is not None:
+        message["validation_passed"] = validation_passed
+    st.session_state.messages.append(message)
 
 
 def get_messages() -> list[dict]:

@@ -4,21 +4,24 @@ RAG-404: Offline-First RAG Desktop Application.
 Launch with: streamlit run src/app/streamlit_app.py
 """
 
-import streamlit as st
-
-from src.app.state import (
-    initialize_session,
-    get_pipeline,
-    add_message,
-    get_messages,
-    get_settings,
-)
 from collections.abc import Generator
 
+import streamlit as st
+
 from src.app.components import (
-    render_sidebar,
-    render_document_upload,
     render_chat_message,
+    render_document_upload,
+    render_domain_disclaimer,
+    render_sidebar,
+    render_sources_panel,
+    serialize_stream_sources,
+)
+from src.app.state import (
+    add_message,
+    get_messages,
+    get_pipeline,
+    get_settings,
+    initialize_session,
 )
 
 
@@ -69,10 +72,10 @@ def main() -> None:
 
     # Main content
     st.title("RAG-404: Offline Document Q&A")
-    st.caption(
-        "Ask questions about your documents. Everything runs locally -- "
-        "no data leaves your machine."
-    )
+    st.caption("Ask questions about your documents. Everything runs locally -- no data leaves your machine.")
+
+    settings = get_settings()
+    render_domain_disclaimer(str(settings.get("system_prompt", "default")))
 
     if not pipeline:
         st.error(
@@ -100,7 +103,13 @@ def main() -> None:
 
     # Chat history
     for msg in get_messages():
-        render_chat_message(msg["role"], msg["content"])
+        render_chat_message(
+            msg["role"],
+            msg["content"],
+            sources=msg.get("sources"),
+            validation_warnings=msg.get("validation_warnings"),
+            validation_passed=msg.get("validation_passed"),
+        )
 
     # Chat input
     if user_input := st.chat_input("Ask a question about your documents..."):
@@ -108,16 +117,29 @@ def main() -> None:
         add_message("user", user_input)
         render_chat_message("user", user_input)
         with st.chat_message("assistant"):
-            result = stream_to_chat(pipeline.query_stream(
-                user_input,
-                history=st.session_state.messages,
-                n_results=settings["n_results"],
-                max_tokens=settings["max_tokens"],
-                temperature=settings["temperature"],
-                system_prompt=settings.get("system_prompt"),
-                min_confidence=settings["min_confidence"],
-            ))
-        add_message("assistant", result)
+            result = stream_to_chat(
+                pipeline.query_stream(
+                    user_input,
+                    history=st.session_state.messages,
+                    n_results=settings["n_results"],
+                    max_tokens=settings["max_tokens"],
+                    temperature=settings["temperature"],
+                    system_prompt=settings.get("system_prompt"),
+                    min_confidence=settings["min_confidence"],
+                )
+            )
+            sources = serialize_stream_sources(pipeline.get_last_stream_sources())
+            validation_passed, validation_warnings = pipeline.get_last_stream_validation()
+            if validation_passed is False and validation_warnings:
+                st.warning("Output validation flags: " + "; ".join(validation_warnings))
+            render_sources_panel(sources)
+        add_message(
+            "assistant",
+            result,
+            sources=sources,
+            validation_warnings=validation_warnings,
+            validation_passed=validation_passed,
+        )
 
 
 if __name__ == "__main__":

@@ -6,8 +6,67 @@ import psutil
 import streamlit as st
 
 from src.app.state import clear_conversation, get_settings, switch_model, update_settings
+from src.rag.ingestion import DocumentLoader
 from src.rag.pipeline import RAGPipeline
 from src.utils.resource_monitor import get_gpu_memory, get_system_memory
+
+
+def _extract_file_preview(uploaded_file) -> dict | None:
+    """
+    Extract a text preview for an uploaded file without indexing it.
+
+    Results are cached in Streamlit session state keyed by file name and size
+    to avoid re-extracting on every interaction.
+
+    Args:
+        uploaded_file: A Streamlit UploadedFile object.
+
+    Returns:
+        Dict with keys: text, chars, total_pages, file_type, quality (PDF only),
+        or None if extraction fails. On failure the dict contains an "error" key.
+    """
+    import os
+    import tempfile
+    from pathlib import Path
+
+    cache_namespace = st.session_state.setdefault("file_preview_cache", {})
+    cache_key = f"{uploaded_file.name}:{getattr(uploaded_file, 'size', 0)}"
+    if cache_key in cache_namespace:
+        return cache_namespace[cache_key]
+
+    suffix = Path(uploaded_file.name).suffix
+    tmp_path: str | None = None
+    try:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+            tmp.write(uploaded_file.getvalue())
+            tmp_path = tmp.name
+        docs = DocumentLoader().load(tmp_path)
+    except Exception as exc:  # noqa: BLE001 - preview is best-effort
+        result = {"error": str(exc)}
+        cache_namespace[cache_key] = result
+        return result
+    finally:
+        if tmp_path:
+            os.unlink(tmp_path)
+
+    text = "\n\n".join(doc.content for doc in docs)
+    total_pages = max(
+        (doc.metadata.get("total_pages", 0) for doc in docs),
+        default=0,
+    )
+    quality = None
+    if suffix.lower() == ".pdf":
+        quality = DocumentLoader.assess_pdf_quality(docs, total_pages)
+
+    result = {
+        "text": text,
+        "chars": len(text),
+        "total_pages": total_pages,
+        "file_type": suffix.lstrip(".").lower(),
+        "quality": quality,
+    }
+    cache_namespace[cache_key] = result
+    return result
 
 
 def render_sidebar() -> None:
@@ -203,18 +262,14 @@ def render_evaluation_panel() -> None:
         backend = st.selectbox(
             "Judge Backend",
             options=["ollama", "gemini", "anthropic"],
-            index=["ollama", "gemini", "anthropic"].index(
-                eval_settings.get("backend", "ollama")
-            ),
+            index=["ollama", "gemini", "anthropic"].index(eval_settings.get("backend", "ollama")),
             help="LLM backend used for scoring responses",
         )
 
         criteria = st.multiselect(
             "Scoring Criteria",
             options=["faithfulness", "relevance", "completeness"],
-            default=eval_settings.get(
-                "criteria", ["faithfulness", "relevance", "completeness"]
-            ),
+            default=eval_settings.get("criteria", ["faithfulness", "relevance", "completeness"]),
             help="Which quality dimensions to score",
         )
 
@@ -265,17 +320,12 @@ def render_document_upload(pipeline: RAGPipeline | None) -> None:
                 for uploaded_file in uploaded_files:
                     tmp_path = None
                     try:
-                        with tempfile.NamedTemporaryFile(
-                            delete=False, suffix=Path(uploaded_file.name).suffix
-                        ) as tmp:
+                        with tempfile.NamedTemporaryFile(delete=False, suffix=Path(uploaded_file.name).suffix) as tmp:
                             tmp.write(uploaded_file.getvalue())
                             tmp_path = tmp.name
                         result = pipeline.ingest(tmp_path, original_name=uploaded_file.name)
                         total_chunks += result.chunks_created
-                        st.write(
-                            f"  {uploaded_file.name}: "
-                            f"{result.chunks_created} chunks ({result.time_elapsed:.1f}s)"
-                        )
+                        st.write(f"  {uploaded_file.name}: {result.chunks_created} chunks ({result.time_elapsed:.1f}s)")
                     finally:
                         if tmp_path:
                             os.unlink(tmp_path)
@@ -299,17 +349,150 @@ def render_document_upload(pipeline: RAGPipeline | None) -> None:
         else:
             st.button("Summarize Document", use_container_width=True, disabled=True)
 
+    if uploaded_files:
+        with st.expander("Preview extraction", expanded=False):
+            for uploaded_file in uploaded_files:
+                st.caption(uploaded_file.name)
+                preview = _extract_file_preview(uploaded_file)
+                if preview is None or preview.get("error"):
+                    error_msg = (
+                        preview.get("error", "Could not extract text.") if preview else "Could not extract text."
+                    )
+                    st.error(error_msg)
+                    continue
 
-def render_chat_message(role: str, content: str) -> None:
+                metric_cols = st.columns([1, 1, 2])
+                with metric_cols[0]:
+                    st.metric("Characters", preview["chars"])
+                with metric_cols[1]:
+                    if preview.get("total_pages"):
+                        st.metric("Pages", preview["total_pages"])
+                with metric_cols[2]:
+                    quality = preview.get("quality")
+                    if quality:
+                        if quality["status"] == "critical":
+                            st.error(quality["message"])
+                            st.caption("Optional local OCR: see docs/setup_guide.md (Optional OCR for scanned PDFs).")
+                        elif quality["status"] == "warning":
+                            st.warning(quality["message"])
+                            st.caption(
+                                "If answers look empty, consider OCR: docs/setup_guide.md "
+                                "(Optional OCR for scanned PDFs)."
+                            )
+                        else:
+                            st.success(quality["message"])
+
+                st.text_area(
+                    "Extracted text preview",
+                    value=preview["text"][:2000],
+                    height=150,
+                    key=f"preview_text_{uploaded_file.name}_{preview['chars']}",
+                    disabled=True,
+                )
+
+
+def serialize_stream_sources(sources: list) -> list[dict]:
     """
-    Render a single chat message.
+    Convert retrieval results into JSON-serializable citation dicts for session state.
+
+    Args:
+        sources: List of ``RetrievalResult`` objects from the pipeline.
+
+    Returns:
+        List of dicts with source path, page, score, snippet, and optional OCR backend.
+    """
+    from pathlib import Path
+
+    serialized: list[dict] = []
+    for result in sources:
+        metadata = getattr(result.chunk, "metadata", None) or {}
+        raw_source = str(metadata.get("source", "Unknown"))
+        try:
+            display_source = Path(raw_source).name
+        except Exception:  # noqa: BLE001 - display fallback only
+            display_source = raw_source
+        content = getattr(result.chunk, "content", "") or ""
+        entry: dict = {
+            "source": display_source,
+            "source_path": raw_source,
+            "page": metadata.get("page"),
+            "score": float(getattr(result, "score", 0.0) or 0.0),
+            "snippet": content[:500],
+        }
+        if metadata.get("ocr_backend"):
+            entry["ocr_backend"] = metadata["ocr_backend"]
+        serialized.append(entry)
+    return serialized
+
+
+def render_sources_panel(sources: list[dict]) -> None:
+    """
+    Render expandable citation cards for retrieved chunks.
+
+    Args:
+        sources: Serializable citation dicts from ``serialize_stream_sources``.
+    """
+    if not sources:
+        return
+
+    with st.expander(f"Sources ({len(sources)})", expanded=False):
+        for index, source in enumerate(sources, start=1):
+            page = source.get("page")
+            page_label = f", p. {page}" if page is not None else ""
+            score = source.get("score", 0.0)
+            ocr = source.get("ocr_backend")
+            ocr_label = f" · OCR: {ocr}" if ocr else ""
+            st.markdown(f"**[{index}]** `{source.get('source', 'Unknown')}`{page_label} — score {score:.3f}{ocr_label}")
+            snippet = (source.get("snippet") or "").strip()
+            if snippet:
+                st.caption(snippet)
+
+
+def render_domain_disclaimer(domain: str) -> None:
+    """
+    Show a persistent informational banner for professional domains.
+
+    Args:
+        domain: Active domain key (``default``, ``legal``, or ``medical``).
+    """
+    if domain == "medical":
+        st.info(
+            "Medical domain: answers are for informational purposes only and are not "
+            "clinical or medical advice. Verify against primary sources and professional judgment."
+        )
+    elif domain == "legal":
+        st.info(
+            "Legal domain: answers are for research assistance only and are not legal advice. "
+            "Verify citations against the source documents and qualified counsel."
+        )
+
+
+def render_chat_message(
+    role: str,
+    content: str,
+    *,
+    sources: list[dict] | None = None,
+    validation_warnings: list[str] | None = None,
+    validation_passed: bool | None = None,
+) -> None:
+    """
+    Render a single chat message, optionally with citations and validation warnings.
 
     Args:
         role: "user" or "assistant".
         content: Message text.
+        sources: Optional citation dicts for assistant replies.
+        validation_warnings: Optional Layer 4 warnings.
+        validation_passed: Optional Layer 4 pass/fail flag.
     """
     with st.chat_message(role):
         st.markdown(content)
+        if role == "assistant":
+            if validation_passed is False and validation_warnings:
+                st.warning("Output validation flags: " + "; ".join(validation_warnings))
+            elif validation_warnings:
+                st.caption("Validation notes: " + "; ".join(validation_warnings))
+            render_sources_panel(sources or [])
 
 
 def render_collection_manager() -> None:
