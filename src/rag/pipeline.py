@@ -45,12 +45,22 @@ class IngestResult:
 class RAGResponse:
     """
     Result from a RAG query.
+
+    Attributes:
+        answer: Generated answer text.
+        sources: Retrieved chunks used as context.
+        tokens_used: Number of tokens in the generated answer.
+        latency_ms: End-to-end latency in milliseconds.
+        validation_passed: Whether the output passed security validation.
+        validation_warnings: Warnings from the output validator if any.
     """
 
     answer: str = ""
     sources: list[RetrievalResult] = field(default_factory=list)
     tokens_used: int = 0
     latency_ms: float = 0.0
+    validation_passed: bool = True
+    validation_warnings: list[str] = field(default_factory=list)
 
 
 class RAGPipeline:
@@ -119,6 +129,42 @@ class RAGPipeline:
         else:
             _mlflow_cfg = get_model_config().get("mlflow", {})
             self._mlflow = MLflowClient.from_config(_mlflow_cfg)
+
+        # Side-channel for query_stream callers (Streamlit) — sources and Layer 4 results.
+        self._last_stream_sources: list[RetrievalResult] = []
+        self._last_stream_validation_passed: bool = True
+        self._last_stream_validation_warnings: list[str] = []
+
+    def get_last_stream_sources(self) -> list[RetrievalResult]:
+        """
+        Return retrieval sources from the most recent ``query_stream`` call.
+
+        Returns:
+            List of ``RetrievalResult`` objects used as context, or empty if
+            the last stream abstained or has not run yet.
+        """
+        return list(self._last_stream_sources)
+
+    def get_last_stream_validation(self) -> tuple[bool, list[str]]:
+        """
+        Return Layer 4 output validation from the most recent ``query_stream``.
+
+        Returns:
+            Tuple of ``(passed, warnings)``. Defaults to ``(True, [])`` before
+            any stream has completed generation.
+        """
+        return (
+            self._last_stream_validation_passed,
+            list(self._last_stream_validation_warnings),
+        )
+
+    def _clear_stream_side_channel(self) -> None:
+        """
+        Reset stream sources and validation state before a new stream query.
+        """
+        self._last_stream_sources = []
+        self._last_stream_validation_passed = True
+        self._last_stream_validation_warnings = []
 
     def _chunk_by_strategy(
         self,
@@ -222,12 +268,14 @@ class RAGPipeline:
         overlap = chunk_overlap or self._chunk_overlap
 
         with self._mlflow.start_run("ingest"):
-            self._mlflow.log_params({
-                "chunk_size": size,
-                "chunk_overlap": overlap,
-                "chunk_strategy": self._chunk_strategy,
-                "file_path": file_path,
-            })
+            self._mlflow.log_params(
+                {
+                    "chunk_size": size,
+                    "chunk_overlap": overlap,
+                    "chunk_strategy": self._chunk_strategy,
+                    "file_path": file_path,
+                }
+            )
 
             # Load documents
             from pathlib import Path
@@ -266,10 +314,12 @@ class RAGPipeline:
                     documents_loaded=len(documents),
                     time_elapsed=time.perf_counter() - start,
                 )
-                self._mlflow.log_metrics({
-                    "documents_loaded": result.documents_loaded,
-                    "time_elapsed_s": result.time_elapsed,
-                })
+                self._mlflow.log_metrics(
+                    {
+                        "documents_loaded": result.documents_loaded,
+                        "time_elapsed_s": result.time_elapsed,
+                    }
+                )
                 return result
 
             # Generate embeddings
@@ -292,12 +342,14 @@ class RAGPipeline:
                 time_elapsed=elapsed,
             )
 
-            self._mlflow.log_metrics({
-                "documents_loaded": result.documents_loaded,
-                "chunks_created": result.chunks_created,
-                "embeddings_generated": result.embeddings_generated,
-                "time_elapsed_s": result.time_elapsed,
-            })
+            self._mlflow.log_metrics(
+                {
+                    "documents_loaded": result.documents_loaded,
+                    "chunks_created": result.chunks_created,
+                    "embeddings_generated": result.embeddings_generated,
+                    "time_elapsed_s": result.time_elapsed,
+                }
+            )
 
         return result
 
@@ -307,7 +359,7 @@ class RAGPipeline:
         n_results: int | None = None,
         use_citations: bool = True,
         max_tokens: int = 512,
-        temperature: float = 0.7,
+        temperature: float = 0.2,
         system_prompt: str | None = None,
         min_confidence: float = 0.3,
         history: list[dict] | None = None,
@@ -326,8 +378,9 @@ class RAGPipeline:
             n_results: Number of chunks to retrieve.
             use_citations: Whether to ask the LLM for source citations.
             max_tokens: Maximum generation tokens.
-            temperature: Generation temperature.
-            system_prompt: Optional system prompt override.
+            temperature: Generation temperature. Default 0.2 for factual retrieval.
+            system_prompt: Optional system prompt override. May be a domain key
+                ("default", "legal", "medical") or custom prompt text.
             min_confidence: Minimum retrieval score (0-1). Chunks below this are discarded.
             history: Conversation history for query rewriting. Each entry is
                 {"role": "user"|"assistant", "content": str}.
@@ -347,18 +400,20 @@ class RAGPipeline:
         should_rerank = use_reranking if use_reranking is not None else self._reranker.enabled
 
         with self._mlflow.start_run("query"):
-            self._mlflow.log_params({
-                "model": getattr(self._llm, "model_name", "unknown"),
-                "chunk_strategy": self._chunk_strategy,
-                "n_results": n,
-                "temperature": temperature,
-                "max_tokens": max_tokens,
-                "min_confidence": min_confidence,
-                "use_reranking": should_rerank,
-                "use_hybrid": should_hybrid,
-                "use_hyde": should_hyde,
-                "has_history": history is not None and len(history) > 0,
-            })
+            self._mlflow.log_params(
+                {
+                    "model": getattr(self._llm, "model_name", "unknown"),
+                    "chunk_strategy": self._chunk_strategy,
+                    "n_results": n,
+                    "temperature": temperature,
+                    "max_tokens": max_tokens,
+                    "min_confidence": min_confidence,
+                    "use_reranking": should_rerank,
+                    "use_hybrid": should_hybrid,
+                    "use_hyde": should_hyde,
+                    "has_history": history is not None and len(history) > 0,
+                }
+            )
 
             # Sanitize user input against prompt injection
             question = self._sanitizer.sanitize_query(question)
@@ -395,16 +450,21 @@ class RAGPipeline:
             if results:
                 scores = [r.score for r in results if hasattr(r, "score") and r.score is not None]
                 if scores:
-                    self._mlflow.log_metrics({
-                        "avg_retrieval_score": sum(scores) / len(scores),
-                        "min_retrieval_score": min(scores),
-                        "max_retrieval_score": max(scores),
-                    })
+                    self._mlflow.log_metrics(
+                        {
+                            "avg_retrieval_score": sum(scores) / len(scores),
+                            "min_retrieval_score": min(scores),
+                            "max_retrieval_score": max(scores),
+                        }
+                    )
 
             if not results:
                 return RAGResponse(
-                    answer="I don't have enough confidence in the retrieved context to answer this question. "
-                    "Try uploading more relevant documents or lowering the confidence threshold.",
+                    answer=(
+                        "I don't have enough confidence in the retrieved context to answer this question. "
+                        "Try lowering the confidence threshold, or check that the uploaded document's text "
+                        "was extracted correctly (look for the extraction preview in the upload panel)."
+                    ),
                     latency_ms=(time.perf_counter() - start) * 1000,
                 )
 
@@ -412,27 +472,28 @@ class RAGPipeline:
             context = self._retriever.format_context(results, numbered=use_citations)
 
             # Layer 3: Harden context assembly (before template formatting)
+            resolved_system_prompt = self._template.resolve_system_prompt(system_prompt)
             if self._context_assembler.enabled:
                 context = self._context_assembler.wrap_context(context)
-                system_prompt = self._context_assembler.harden_system_prompt(
-                    system_prompt or ""
-                )
+                resolved_system_prompt = self._context_assembler.harden_system_prompt(resolved_system_prompt)
 
             if history:
                 formatted_history = self._format_history(history)
                 prompt = self._template.format_conversational(
-                    question, context, formatted_history, system_prompt=system_prompt
+                    question, context, formatted_history, system_prompt=resolved_system_prompt
                 )
             elif use_citations:
-                prompt = self._template.format_with_citations(question, context, system_prompt=system_prompt)
+                prompt = self._template.format_with_citations(question, context, system_prompt=resolved_system_prompt)
             else:
-                prompt = self._template.format_rag_prompt(question, context, system_prompt=system_prompt)
+                prompt = self._template.format_rag_prompt(question, context, system_prompt=resolved_system_prompt)
 
             # Generate answer
             answer = self._llm.generate(prompt, max_tokens=max_tokens, temperature=temperature)
 
             # Layer 4: Validate output for injection influence
-            self._output_validator.validate_response(answer, question, context)
+            validation_result = self._output_validator.validate_response(answer, question, context)
+            if not validation_result.passed:
+                logger.warning("Output validation failed for query: %s", validation_result.warnings)
 
             tokens = self._llm.count_tokens(answer)
 
@@ -442,14 +503,20 @@ class RAGPipeline:
                 sources=results,
                 tokens_used=tokens,
                 latency_ms=elapsed * 1000,
+                validation_passed=validation_result.passed,
+                validation_warnings=list(validation_result.warnings),
             )
 
             # Log final metrics
-            self._mlflow.log_metrics({
-                "latency_ms": response.latency_ms,
-                "tokens_used": response.tokens_used,
-                "sources_count": len(response.sources),
-            })
+            self._mlflow.log_metrics(
+                {
+                    "latency_ms": response.latency_ms,
+                    "tokens_used": response.tokens_used,
+                    "sources_count": len(response.sources),
+                    "output_validation_passed": int(response.validation_passed),
+                    "output_validation_warnings_count": len(response.validation_warnings),
+                }
+            )
 
         return response
 
@@ -458,7 +525,7 @@ class RAGPipeline:
         question: str,
         n_results: int | None = None,
         max_tokens: int = 512,
-        temperature: float = 0.7,
+        temperature: float = 0.2,
         system_prompt: str | None = None,
         min_confidence: float = 0.3,
         history: list[dict] | None = None,
@@ -476,8 +543,9 @@ class RAGPipeline:
             question: User's question.
             n_results: Number of chunks to retrieve.
             max_tokens: Maximum generation tokens.
-            temperature: Generation temperature.
-            system_prompt: Optional system prompt override.
+            temperature: Generation temperature. Default 0.2 for factual retrieval.
+            system_prompt: Optional system prompt override. May be a domain key
+                ("default", "legal", "medical") or custom prompt text.
             min_confidence: Minimum retrieval score (0-1). Chunks below this are discarded.
             history: Conversation history for query rewriting. Each entry is
                 {"role": "user"|"assistant", "content": str}.
@@ -487,98 +555,136 @@ class RAGPipeline:
 
         Yields:
             Text chunks as they are generated.
+
+        Note:
+            After the generator is fully consumed, call ``get_last_stream_sources()``
+            and ``get_last_stream_validation()`` for citation UI and Layer 4 parity
+            with ``query()``.
         """
-        n = n_results or self._n_results
+        start = time.perf_counter()
+        self._clear_stream_side_channel()
 
-        # Determine feature flags early for logging
-        should_hyde = use_hyde if use_hyde is not None else self._hyde.enabled
-        should_hybrid = use_hybrid if use_hybrid is not None else self._hybrid_enabled
-        should_rerank = use_reranking if use_reranking is not None else self._reranker.enabled
+        with self._mlflow.start_run("query_stream"):
+            n = n_results or self._n_results
 
-        self._mlflow.log_params({
-            "model": getattr(self._llm, "model_name", "unknown"),
-            "chunk_strategy": self._chunk_strategy,
-            "n_results": n,
-            "temperature": temperature,
-            "max_tokens": max_tokens,
-            "min_confidence": min_confidence,
-            "use_reranking": should_rerank,
-            "use_hybrid": should_hybrid,
-            "use_hyde": should_hyde,
-            "has_history": history is not None and len(history) > 0,
-            "streaming": True,
-        })
+            # Determine feature flags early for logging
+            should_hyde = use_hyde if use_hyde is not None else self._hyde.enabled
+            should_hybrid = use_hybrid if use_hybrid is not None else self._hybrid_enabled
+            should_rerank = use_reranking if use_reranking is not None else self._reranker.enabled
 
-        # Sanitize user input against prompt injection
-        question = self._sanitizer.sanitize_query(question)
-
-        # Rewrite follow-up queries into standalone search queries
-        search_query = self._rewriter.rewrite(question, history or [])
-
-        # HyDE: transform query into hypothetical document for dense retrieval
-        dense_query = self._hyde.transform(search_query) if should_hyde else search_query
-
-        # Retrieve with confidence filtering
-        results = self._retriever.retrieve_with_threshold(dense_query, min_score=min_confidence, max_results=n)
-
-        # Hybrid search: fuse dense + BM25 via RRF
-        if should_hybrid:
-            bm25_results = self._bm25.retrieve(search_query, n_results=n)
-            results = fuse_rrf(
-                dense_results=results,
-                sparse_results=bm25_results,
-                k=self._hybrid_rrf_k,
-                dense_weight=self._hybrid_dense_weight,
-                sparse_weight=self._hybrid_sparse_weight,
-                top_n=n,
+            self._mlflow.log_params(
+                {
+                    "model": getattr(self._llm, "model_name", "unknown"),
+                    "chunk_strategy": self._chunk_strategy,
+                    "n_results": n,
+                    "temperature": temperature,
+                    "max_tokens": max_tokens,
+                    "min_confidence": min_confidence,
+                    "use_reranking": should_rerank,
+                    "use_hybrid": should_hybrid,
+                    "use_hyde": should_hyde,
+                    "has_history": history is not None and len(history) > 0,
+                    "streaming": True,
+                }
             )
 
-        # Re-rank with cross-encoder if enabled
-        if should_rerank and results:
-            results = self._reranker.rerank(search_query, results, top_n=n)
+            # Sanitize user input against prompt injection
+            question = self._sanitizer.sanitize_query(question)
 
-        # Layer 2: Sanitize and filter retrieved chunks
-        results = self._retrieval_filter.filter_results(results)
+            # Rewrite follow-up queries into standalone search queries
+            search_query = self._rewriter.rewrite(question, history or [])
 
-        # Log retrieval metrics
-        if results:
-            scores = [r.score for r in results if hasattr(r, "score") and r.score is not None]
-            if scores:
-                self._mlflow.log_metrics({
-                    "avg_retrieval_score": sum(scores) / len(scores),
-                    "min_retrieval_score": min(scores),
-                    "max_retrieval_score": max(scores),
-                })
+            # HyDE: transform query into hypothetical document for dense retrieval
+            dense_query = self._hyde.transform(search_query) if should_hyde else search_query
 
-        if not results:
-            yield "I don't have enough confidence in the retrieved context to answer this question. "
-            yield "Try uploading more relevant documents or lowering the confidence threshold."
-            return
+            # Retrieve with confidence filtering
+            results = self._retriever.retrieve_with_threshold(dense_query, min_score=min_confidence, max_results=n)
 
-        # Format prompt — use conversational template when history is present
-        context = self._retriever.format_context(results, numbered=True)
+            # Hybrid search: fuse dense + BM25 via RRF
+            if should_hybrid:
+                bm25_results = self._bm25.retrieve(search_query, n_results=n)
+                results = fuse_rrf(
+                    dense_results=results,
+                    sparse_results=bm25_results,
+                    k=self._hybrid_rrf_k,
+                    dense_weight=self._hybrid_dense_weight,
+                    sparse_weight=self._hybrid_sparse_weight,
+                    top_n=n,
+                )
 
-        # Layer 3: Harden context assembly (before template formatting)
-        if self._context_assembler.enabled:
-            context = self._context_assembler.wrap_context(context)
-            system_prompt = self._context_assembler.harden_system_prompt(
-                system_prompt or ""
+            # Re-rank with cross-encoder if enabled
+            if should_rerank and results:
+                results = self._reranker.rerank(search_query, results, top_n=n)
+
+            # Layer 2: Sanitize and filter retrieved chunks
+            results = self._retrieval_filter.filter_results(results)
+
+            # Log retrieval metrics
+            if results:
+                scores = [r.score for r in results if hasattr(r, "score") and r.score is not None]
+                if scores:
+                    self._mlflow.log_metrics(
+                        {
+                            "avg_retrieval_score": sum(scores) / len(scores),
+                            "min_retrieval_score": min(scores),
+                            "max_retrieval_score": max(scores),
+                        }
+                    )
+
+            if not results:
+                yield "I don't have enough confidence in the retrieved context to answer this question. "
+                yield (
+                    "Try lowering the confidence threshold, or check that the uploaded document's text "
+                    "was extracted correctly (look for the extraction preview in the upload panel)."
+                )
+                return
+
+            # Expose sources for UI before tokens start flowing
+            self._last_stream_sources = list(results)
+
+            # Format prompt — use conversational template when history is present
+            context = self._retriever.format_context(results, numbered=True)
+
+            # Layer 3: Harden context assembly (before template formatting)
+            resolved_system_prompt = self._template.resolve_system_prompt(system_prompt)
+            if self._context_assembler.enabled:
+                context = self._context_assembler.wrap_context(context)
+                resolved_system_prompt = self._context_assembler.harden_system_prompt(resolved_system_prompt)
+
+            if history:
+                formatted_history = self._format_history(history)
+                prompt = self._template.format_conversational(
+                    question, context, formatted_history, system_prompt=resolved_system_prompt
+                )
+            else:
+                prompt = self._template.format_with_citations(question, context, system_prompt=resolved_system_prompt)
+
+            # Stream generation while accumulating full answer for Layer 4
+            answer_parts: list[str] = []
+            for token in self._llm.generate_stream(prompt, max_tokens=max_tokens, temperature=temperature):
+                answer_parts.append(token)
+                yield token
+
+            answer = "".join(answer_parts)
+
+            # Layer 4: Validate output for injection influence (parity with query())
+            validation_result = self._output_validator.validate_response(answer, question, context)
+            self._last_stream_validation_passed = validation_result.passed
+            self._last_stream_validation_warnings = list(validation_result.warnings)
+            if not validation_result.passed:
+                logger.warning("Output validation failed for stream query: %s", validation_result.warnings)
+
+            tokens = self._llm.count_tokens(answer)
+            elapsed_ms = (time.perf_counter() - start) * 1000
+            self._mlflow.log_metrics(
+                {
+                    "latency_ms": elapsed_ms,
+                    "tokens_used": tokens,
+                    "sources_count": len(results),
+                    "output_validation_passed": int(validation_result.passed),
+                    "output_validation_warnings_count": len(validation_result.warnings),
+                }
             )
-
-        if history:
-            formatted_history = self._format_history(history)
-            prompt = self._template.format_conversational(
-                question, context, formatted_history, system_prompt=system_prompt
-            )
-        else:
-            prompt = self._template.format_with_citations(question, context, system_prompt=system_prompt)
-
-        self._mlflow.log_metrics({
-            "sources_count": len(results),
-        })
-
-        # Stream generation
-        yield from self._llm.generate_stream(prompt, max_tokens=max_tokens, temperature=temperature)
 
     @staticmethod
     def _format_history(history: list[dict]) -> str:
@@ -630,35 +736,40 @@ class RAGPipeline:
             yield "No documents indexed yet. Upload and ingest a document first."
             return
 
-        self._mlflow.log_params({
-            "batch_size": batch_size,
-            "max_tokens": max_tokens,
-            "temperature": temperature,
-            "max_batches": max_batches,
-            "total_chunks": len(chunks),
-            "document_id": document_id or "all",
-        })
+        with self._mlflow.start_run("summarize_document"):
+            self._mlflow.log_params(
+                {
+                    "batch_size": batch_size,
+                    "max_tokens": max_tokens,
+                    "temperature": temperature,
+                    "max_batches": max_batches,
+                    "total_chunks": len(chunks),
+                    "document_id": document_id or "all",
+                }
+            )
 
-        # Map phase: summarize each batch
-        batches = [chunks[i : i + batch_size] for i in range(0, len(chunks), batch_size)][:max_batches]
-        partial_summaries = []
+            # Map phase: summarize each batch
+            batches = [chunks[i : i + batch_size] for i in range(0, len(chunks), batch_size)][:max_batches]
+            partial_summaries = []
 
-        for idx, batch in enumerate(batches):
-            yield f"*Summarizing section {idx + 1}/{len(batches)}...*\n\n"
-            batch_text = "\n\n".join(batch)
-            prompt = self._template.format_summarize_chunk(batch_text)
-            summary = self._llm.generate(prompt, max_tokens=max_tokens, temperature=temperature)
-            partial_summaries.append(summary)
+            for idx, batch in enumerate(batches):
+                yield f"*Summarizing section {idx + 1}/{len(batches)}...*\n\n"
+                batch_text = "\n\n".join(batch)
+                prompt = self._template.format_summarize_chunk(batch_text)
+                summary = self._llm.generate(prompt, max_tokens=max_tokens, temperature=temperature)
+                partial_summaries.append(summary)
 
-        self._mlflow.log_metrics({
-            "total_chunks": len(chunks),
-            "num_batches": len(batches),
-        })
+            self._mlflow.log_metrics(
+                {
+                    "total_chunks": len(chunks),
+                    "num_batches": len(batches),
+                }
+            )
 
-        # Reduce phase: stream the final combined summary
-        yield "\n**Summary:**\n\n"
-        final_prompt = self._template.format_summarize_final(partial_summaries)
-        yield from self._llm.generate_stream(final_prompt, max_tokens=max_tokens * 2, temperature=temperature)
+            # Reduce phase: stream the final combined summary
+            yield "\n**Summary:**\n\n"
+            final_prompt = self._template.format_summarize_final(partial_summaries)
+            yield from self._llm.generate_stream(final_prompt, max_tokens=max_tokens * 2, temperature=temperature)
 
     def get_pipeline_stats(self) -> dict:
         """

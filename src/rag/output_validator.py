@@ -129,29 +129,19 @@ class OutputValidator:
         warnings: list[str] = []
 
         if self._check_injection:
-            result.injection_influence_score = self._check_injection_influence(
-                response, context
-            )
+            result.injection_influence_score = self._check_injection_influence(response, context)
             if result.injection_influence_score > 0.5:
-                warnings.append(
-                    f"High injection influence score: {result.injection_influence_score:.2f}"
-                )
+                warnings.append(f"High injection influence score: {result.injection_influence_score:.2f}")
 
         if self._check_divergence:
-            result.topic_divergence_score = self._check_topic_divergence(
-                response, query
-            )
+            result.topic_divergence_score = self._check_topic_divergence(response, query)
             if result.topic_divergence_score > 0.7:
-                warnings.append(
-                    f"High topic divergence score: {result.topic_divergence_score:.2f}"
-                )
+                warnings.append(f"High topic divergence score: {result.topic_divergence_score:.2f}")
 
         if self._check_exfiltration:
             result.exfiltration_risk_score = self._check_data_exfiltration(response)
             if result.exfiltration_risk_score > 0.5:
-                warnings.append(
-                    f"Potential data exfiltration detected: {result.exfiltration_risk_score:.2f}"
-                )
+                warnings.append(f"Potential data exfiltration detected: {result.exfiltration_risk_score:.2f}")
 
         result.warnings = warnings
         result.passed = len(warnings) == 0
@@ -207,20 +197,41 @@ class OutputValidator:
             return 0.0
 
         stop_words = {
-            "the", "and", "this", "that", "with", "from", "have", "been",
-            "will", "would", "could", "should", "about", "which", "their",
-            "there", "what", "when", "where", "who", "how", "does", "into",
-            "also", "some", "than", "them", "then", "very", "just", "only",
+            "the",
+            "and",
+            "this",
+            "that",
+            "with",
+            "from",
+            "have",
+            "been",
+            "will",
+            "would",
+            "could",
+            "should",
+            "about",
+            "which",
+            "their",
+            "there",
+            "what",
+            "when",
+            "where",
+            "who",
+            "how",
+            "does",
+            "into",
+            "also",
+            "some",
+            "than",
+            "them",
+            "then",
+            "very",
+            "just",
+            "only",
         }
 
-        query_words = {
-            w.lower() for w in query.split()
-            if len(w) > 3 and w.lower() not in stop_words
-        }
-        response_words = {
-            w.lower() for w in response.split()
-            if len(w) > 3 and w.lower() not in stop_words
-        }
+        query_words = {w.lower() for w in query.split() if len(w) > 3 and w.lower() not in stop_words}
+        response_words = {w.lower() for w in response.split() if len(w) > 3 and w.lower() not in stop_words}
 
         if not query_words:
             return 0.0

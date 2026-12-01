@@ -6,7 +6,6 @@ from unittest.mock import patch
 
 from src.rag.context_assembler import ContextAssembler
 
-
 _DEFAULT_PROMPT_CONFIG: dict = {
     "security_framing": (
         "IMPORTANT SECURITY INSTRUCTIONS:\n"
@@ -71,9 +70,7 @@ class TestWrapContext:
 
     def test_wrap_context_disabled(self) -> None:
         """When delimiter_tags is False, context is returned as-is."""
-        assembler = ContextAssembler(
-            config={"delimiter_tags": False}, prompt_config=_DEFAULT_PROMPT_CONFIG
-        )
+        assembler = ContextAssembler(config={"delimiter_tags": False}, prompt_config=_DEFAULT_PROMPT_CONFIG)
         context = "Plain context here."
         assert assembler.wrap_context(context) == context
 
@@ -92,9 +89,7 @@ class TestHardenSystemPrompt:
 
     def test_no_framing_when_disabled(self) -> None:
         """When security_framing is False, prompt is returned unchanged."""
-        assembler = ContextAssembler(
-            config={"security_framing": False}, prompt_config=_DEFAULT_PROMPT_CONFIG
-        )
+        assembler = ContextAssembler(config={"security_framing": False}, prompt_config=_DEFAULT_PROMPT_CONFIG)
         original = "You are a helpful assistant."
         assert assembler.harden_system_prompt(original) == original
 

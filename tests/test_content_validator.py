@@ -115,27 +115,21 @@ class TestStripHtmlTags:
 
     def test_strip_script_tags(self) -> None:
         """Script tags are removed; inner text content remains."""
-        cleaned = ContentValidator._strip_html_tags(
-            "<script>alert('xss')</script>Safe content"
-        )
+        cleaned = ContentValidator._strip_html_tags("<script>alert('xss')</script>Safe content")
         assert "<script>" not in cleaned
         assert "</script>" not in cleaned
         assert "Safe content" in cleaned
 
     def test_strip_html_comments(self) -> None:
         """HTML comments are removed entirely."""
-        cleaned = ContentValidator._strip_html_tags(
-            "Before<!-- hidden comment -->After"
-        )
+        cleaned = ContentValidator._strip_html_tags("Before<!-- hidden comment -->After")
         assert "<!--" not in cleaned
         assert "hidden comment" not in cleaned
         assert "BeforeAfter" in cleaned
 
     def test_strip_nested_tags(self) -> None:
         """Nested HTML tags with attributes are removed."""
-        cleaned = ContentValidator._strip_html_tags(
-            '<div class="evil" style="display:none">Visible</div>'
-        )
+        cleaned = ContentValidator._strip_html_tags('<div class="evil" style="display:none">Visible</div>')
         assert "<div" not in cleaned
         assert "Visible" in cleaned
 

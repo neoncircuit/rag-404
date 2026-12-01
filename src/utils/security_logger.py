@@ -76,13 +76,15 @@ class SecurityAuditLogger:
         if action == "accepted" and not self._log_clean:
             return
 
-        self._write_event({
-            "layer": "ingestion",
-            "source": source,
-            "action": action,
-            "details": details,
-            "injection_score": round(injection_score, 4),
-        })
+        self._write_event(
+            {
+                "layer": "ingestion",
+                "source": source,
+                "action": action,
+                "details": details,
+                "injection_score": round(injection_score, 4),
+            }
+        )
 
     def log_retrieval_event(
         self,
@@ -106,14 +108,16 @@ class SecurityAuditLogger:
         if not dropped_reasons and not self._log_clean:
             return
 
-        self._write_event({
-            "layer": "retrieval",
-            "query": query[:200],
-            "chunks_before": chunks_before,
-            "chunks_after": chunks_after,
-            "dropped_count": chunks_before - chunks_after,
-            "dropped_reasons": dropped_reasons,
-        })
+        self._write_event(
+            {
+                "layer": "retrieval",
+                "query": query[:200],
+                "chunks_before": chunks_before,
+                "chunks_after": chunks_after,
+                "dropped_count": chunks_before - chunks_after,
+                "dropped_reasons": dropped_reasons,
+            }
+        )
 
     def log_output_event(
         self,
@@ -133,15 +137,17 @@ class SecurityAuditLogger:
         if result.passed and not self._log_clean:
             return
 
-        self._write_event({
-            "layer": "output",
-            "query": query[:200],
-            "passed": result.passed,
-            "injection_influence_score": round(result.injection_influence_score, 4),
-            "topic_divergence_score": round(result.topic_divergence_score, 4),
-            "exfiltration_risk_score": round(result.exfiltration_risk_score, 4),
-            "warnings": result.warnings,
-        })
+        self._write_event(
+            {
+                "layer": "output",
+                "query": query[:200],
+                "passed": result.passed,
+                "injection_influence_score": round(result.injection_influence_score, 4),
+                "topic_divergence_score": round(result.topic_divergence_score, 4),
+                "exfiltration_risk_score": round(result.exfiltration_risk_score, 4),
+                "warnings": result.warnings,
+            }
+        )
 
     def _write_event(self, event: dict) -> None:
         """

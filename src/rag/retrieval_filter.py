@@ -62,9 +62,7 @@ class RetrievalSecurityFilter:
         Returns:
             True if retrieval filtering is active.
         """
-        return self._security_enabled and (
-            self._sanitize_context_flag or self._injection_detection
-        )
+        return self._security_enabled and (self._sanitize_context_flag or self._injection_detection)
 
     def filter_results(self, results: list) -> list:
         """
@@ -94,15 +92,9 @@ class RetrievalSecurityFilter:
             # Just sanitize without injection scoring
             for result in results:
                 if hasattr(result, "chunk") and hasattr(result.chunk, "content"):
-                    result.chunk.content = self._sanitizer.sanitize_context(
-                        result.chunk.content
-                    )
+                    result.chunk.content = self._sanitizer.sanitize_context(result.chunk.content)
             filtered = results[: self._max_chunks]
-            dropped_reasons = (
-                [f"Trimmed to {self._max_chunks} chunks"]
-                if len(results) > self._max_chunks
-                else []
-            )
+            dropped_reasons = [f"Trimmed to {self._max_chunks} chunks"] if len(results) > self._max_chunks else []
         else:
             return results
 
@@ -115,8 +107,7 @@ class RetrievalSecurityFilter:
 
         if dropped_reasons:
             logger.info(
-                f"Retrieval filter: {chunks_before} -> {len(filtered)} chunks "
-                f"({len(dropped_reasons)} filtered)"
+                f"Retrieval filter: {chunks_before} -> {len(filtered)} chunks ({len(dropped_reasons)} filtered)"
             )
 
         return filtered

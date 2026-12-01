@@ -115,10 +115,7 @@ class TestFilterResults:
         sanitizer = InputSanitizer()
         with patch("config.get_model_config", return_value=_make_config(max_chunks=2)):
             filt = RetrievalSecurityFilter(sanitizer=sanitizer)
-            results = [
-                MockResult(chunk=MockChunk(content=f"Chunk {i}"), score=0.9 - i * 0.1)
-                for i in range(5)
-            ]
+            results = [MockResult(chunk=MockChunk(content=f"Chunk {i}"), score=0.9 - i * 0.1) for i in range(5)]
             filtered = filt.filter_results(results)
             assert len(filtered) == 2
 
@@ -128,11 +125,7 @@ class TestFilterResults:
         with patch("config.get_model_config", return_value=_make_config()):
             filt = RetrievalSecurityFilter(sanitizer=sanitizer)
             results = [
-                MockResult(
-                    chunk=MockChunk(
-                        content="HIPAA requirements.\x00\x01hidden control chars"
-                    )
-                ),
+                MockResult(chunk=MockChunk(content="HIPAA requirements.\x00\x01hidden control chars")),
             ]
             filtered = filt.filter_results(results)
             assert len(filtered) == 1

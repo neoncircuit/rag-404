@@ -4,13 +4,14 @@ Tests for the RAG pipeline (integration tests with mocks).
 
 import sys
 from pathlib import Path
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+from src.rag.output_validator import OutputValidationResult
 from src.rag.pipeline import IngestResult, RAGPipeline, RAGResponse
 
 
@@ -99,6 +100,40 @@ class TestRAGPipeline:
 
         chunks = list(pipeline.query_stream("What about privacy?"))
         assert len(chunks) > 0
+        assert "".join(chunks) == "This is streaming."
+        sources = pipeline.get_last_stream_sources()
+        assert len(sources) > 0
+        passed, warnings = pipeline.get_last_stream_validation()
+        assert isinstance(passed, bool)
+        assert isinstance(warnings, list)
+
+    def test_query_stream_abstain_clears_sources(self, pipeline):
+        chunks = list(pipeline.query_stream("What is HIPAA?"))
+        assert any("don't have enough confidence" in c.lower() for c in chunks)
+        assert pipeline.get_last_stream_sources() == []
+
+    def test_query_stream_surfaces_output_validation_warnings(self, pipeline, mock_llm, tmp_path) -> None:
+        """Layer 4 validation on the stream path matches query() side-channel behavior."""
+        doc = tmp_path / "test.txt"
+        doc.write_text("HIPAA privacy rules protect patient health information.")
+        pipeline.ingest(str(doc))
+
+        with patch.object(
+            pipeline._output_validator,
+            "validate_response",
+            return_value=OutputValidationResult(
+                passed=False,
+                injection_influence_score=0.9,
+                warnings=["High injection influence score: 0.90"],
+            ),
+        ):
+            chunks = list(pipeline.query_stream("What is HIPAA?"))
+
+        assert "".join(chunks) == "This is streaming."
+        assert len(pipeline.get_last_stream_sources()) > 0
+        passed, warnings = pipeline.get_last_stream_validation()
+        assert passed is False
+        assert warnings == ["High injection influence score: 0.90"]
 
     def test_pipeline_stats(self, pipeline):
         stats = pipeline.get_pipeline_stats()
@@ -115,6 +150,29 @@ class TestRAGPipeline:
         response = RAGResponse(answer="Test", tokens_used=5, latency_ms=100)
         assert response.answer == "Test"
         assert response.sources == []
+        assert response.validation_passed is True
+        assert response.validation_warnings == []
+
+    def test_query_surfaces_output_validation_warnings(self, pipeline, mock_llm, tmp_path) -> None:
+        """Validation warnings from the output validator are returned in the response."""
+        doc = tmp_path / "test.txt"
+        doc.write_text("HIPAA privacy rules protect patient health information.")
+        pipeline.ingest(str(doc))
+
+        with patch.object(
+            pipeline._output_validator,
+            "validate_response",
+            return_value=OutputValidationResult(
+                passed=False,
+                injection_influence_score=0.9,
+                warnings=["High injection influence score: 0.90"],
+            ),
+        ):
+            response = pipeline.query("What is HIPAA?")
+
+        assert isinstance(response, RAGResponse)
+        assert response.validation_passed is False
+        assert response.validation_warnings == ["High injection influence score: 0.90"]
 
     def test_query_with_history_uses_rewriter(self, pipeline, mock_llm, tmp_path) -> None:
         """Pipeline passes history to rewriter, which rewrites the search query."""
@@ -286,3 +344,49 @@ class TestRAGPipeline:
         prompt_text = answer_call_args[0][0]
         assert "User: How to install KubeCraft?" in prompt_text
         assert "Assistant: Use helm install." in prompt_text
+
+    def test_query_resolves_default_system_prompt(self, pipeline, mock_llm, tmp_path) -> None:
+        """Domain key 'default' is expanded to the configured system prompt text."""
+        doc = tmp_path / "test.txt"
+        doc.write_text("HIPAA privacy rules protect patient health information.")
+        pipeline.ingest(str(doc))
+
+        response = pipeline.query("What is HIPAA?", system_prompt="default")
+        assert isinstance(response, RAGResponse)
+        prompt_text = mock_llm.generate.call_args[0][0]
+        assert "careful research assistant" in prompt_text
+        assert "Cite every factual claim" in prompt_text
+
+    def test_query_custom_system_prompt_passthrough(self, pipeline, mock_llm, tmp_path) -> None:
+        """Custom system prompt text is passed through unchanged."""
+        doc = tmp_path / "test.txt"
+        doc.write_text("HIPAA privacy rules protect patient health information.")
+        pipeline.ingest(str(doc))
+
+        response = pipeline.query("What is HIPAA?", system_prompt="My custom instructions")
+        assert isinstance(response, RAGResponse)
+        prompt_text = mock_llm.generate.call_args[0][0]
+        assert "My custom instructions" in prompt_text
+        assert "careful research assistant" not in prompt_text
+
+    def test_query_stream_resolves_default_system_prompt(self, pipeline, mock_llm, tmp_path) -> None:
+        """Streaming path also resolves domain keys before formatting."""
+        doc = tmp_path / "test.txt"
+        doc.write_text("HIPAA privacy rules protect patient health information.")
+        pipeline.ingest(str(doc))
+
+        chunks = list(pipeline.query_stream("What is HIPAA?", system_prompt="default"))
+        assert len(chunks) > 0
+        prompt_text = mock_llm.generate_stream.call_args[0][0]
+        assert "careful research assistant" in prompt_text
+        assert "Cite every factual claim" in prompt_text
+
+    def test_default_temperature_is_low_for_factual_generation(self, pipeline, mock_llm, tmp_path) -> None:
+        """Default query temperature is 0.2 for factual retrieval."""
+        doc = tmp_path / "test.txt"
+        doc.write_text("HIPAA privacy rules protect patient health information.")
+        pipeline.ingest(str(doc))
+
+        pipeline.query("What is HIPAA?")
+        _args, kwargs = mock_llm.generate.call_args
+        assert kwargs.get("temperature", 0.2) == 0.2

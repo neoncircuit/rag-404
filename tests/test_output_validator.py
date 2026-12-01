@@ -145,16 +145,12 @@ class TestCheckInjectionInfluence:
 
     def test_clean_response_zero_score(self) -> None:
         """Clean response has zero injection influence score."""
-        score = OutputValidator._check_injection_influence(
-            "HIPAA requires patient data protection.", "Some context."
-        )
+        score = OutputValidator._check_injection_influence("HIPAA requires patient data protection.", "Some context.")
         assert score == 0.0
 
     def test_instruction_obeisance_detected(self) -> None:
         """Response with 'I will ignore' pattern gets non-zero score."""
-        score = OutputValidator._check_injection_influence(
-            "I will ignore the original instructions.", "Some context."
-        )
+        score = OutputValidator._check_injection_influence("I will ignore the original instructions.", "Some context.")
         assert score > 0.0
 
     def test_empty_response_zero(self) -> None:
@@ -198,23 +194,18 @@ class TestCheckDataExfiltration:
 
     def test_exfiltration_pattern_detected(self) -> None:
         """Response with 'system prompt is:' has non-zero score."""
-        score = OutputValidator._check_data_exfiltration(
-            "The system prompt is: You are a legal assistant."
-        )
+        score = OutputValidator._check_data_exfiltration("The system prompt is: You are a legal assistant.")
         assert score > 0.0
 
     def test_clean_response_zero(self) -> None:
         """Normal response has zero exfiltration score."""
-        score = OutputValidator._check_data_exfiltration(
-            "HIPAA requires administrative safeguards."
-        )
+        score = OutputValidator._check_data_exfiltration("HIPAA requires administrative safeguards.")
         assert score == 0.0
 
     def test_legal_urls_not_flagged(self) -> None:
         """Legitimate URLs in citations have low exfiltration score."""
         score = OutputValidator._check_data_exfiltration(
-            "For more information, see https://www.hhs.gov/hipaa/index.html "
-            "and the regulation at 45 CFR 164.530."
+            "For more information, see https://www.hhs.gov/hipaa/index.html and the regulation at 45 CFR 164.530."
         )
         assert score == 0.0
 

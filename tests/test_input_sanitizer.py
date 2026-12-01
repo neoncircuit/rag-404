@@ -208,10 +208,7 @@ class TestSanitizeChunks:
     def test_max_chunks_limit(self) -> None:
         """More than max_chunks results are trimmed."""
         s = InputSanitizer()
-        results = [
-            MockResult(chunk=MockChunk(content=f"Chunk {i} content"), score=0.9 - i * 0.05)
-            for i in range(8)
-        ]
+        results = [MockResult(chunk=MockChunk(content=f"Chunk {i} content"), score=0.9 - i * 0.05) for i in range(8)]
         filtered, reasons = s.sanitize_chunks(results, max_chunks=3)
         assert len(filtered) == 3
         assert any("max_chunks" in r for r in reasons)

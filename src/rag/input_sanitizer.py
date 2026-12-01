@@ -291,9 +291,7 @@ class InputSanitizer:
             score = self.injection_score(content)
 
             if score >= injection_threshold:
-                dropped_reasons.append(
-                    f"Chunk dropped: injection score {score:.2f} >= {injection_threshold}"
-                )
+                dropped_reasons.append(f"Chunk dropped: injection score {score:.2f} >= {injection_threshold}")
                 continue
 
             # Sanitize the chunk content in-place
@@ -306,9 +304,7 @@ class InputSanitizer:
 
         # Enforce max chunks
         if len(filtered) > max_chunks:
-            dropped_reasons.append(
-                f"Trimmed from {len(filtered)} to {max_chunks} chunks (max_chunks limit)"
-            )
+            dropped_reasons.append(f"Trimmed from {len(filtered)} to {max_chunks} chunks (max_chunks limit)")
             filtered = filtered[:max_chunks]
 
         return filtered, dropped_reasons
