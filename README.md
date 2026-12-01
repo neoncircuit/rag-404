@@ -1,10 +1,12 @@
-# RAG-404: Offline-First RAG System
+# RAG-404: Offline-First RAG Learning Project
 
-A privacy-first, fully offline Retrieval-Augmented Generation system built for professionals who cannot send sensitive documents to cloud-based AI providers.
+A privacy-first, fully offline Retrieval-Augmented Generation system built as a **hands-on learning project** for professionals who cannot send confidential documents to cloud-based AI providers.
 
 ## The Problem
 
-Lawyers cannot upload case files to ChatGPT due to HIPAA violations. Doctors cannot use AI for patient records. Privacy regulations force anyone with sensitive documents to choose between **privacy and productivity**. RAG-404 eliminates that choice -- everything runs locally, nothing leaves your machine.
+Lawyers, doctors, and other professionals often cannot upload confidential case files or patient records to cloud chat tools. Privacy and privilege rules force a choice between **confidentiality and productivity**. RAG-404 explores eliminating that trade-off for learning and local prototyping — everything runs on your machine after models are downloaded.
+
+This project does **not** claim regulatory certification (HIPAA or otherwise). It demonstrates local RAG architecture; organizational policy and compliance remain your responsibility. See [docs/privacy.md](docs/privacy.md).
 
 ## How It Works
 
@@ -15,10 +17,17 @@ flowchart LR
     C --> D[(Vector Store\nChromaDB)]
     D --> E[Retrieval\nSimilarity search]
     E --> F[Local LLM\nOllama / llama.cpp]
-    F --> G[Answer\nWith source citations]
+    F --> G[Answer or summary\nWith source citations]
 ```
 
-All processing happens on your machine. After initial model download, the system operates with **zero network connectivity**.
+All processing happens on your machine. After initial model download, the system is designed to operate with **zero network connectivity** for core RAG (optional cloud evaluation judges stay off by default).
+
+## Capabilities
+
+- **Question answering** over uploaded documents with source citations in the UI
+- **Document summarization** (map-reduce over indexed chunks) from the Streamlit upload panel
+- Dual local LLM backends: **Ollama** and **llama.cpp**
+- Optional local OCR for scanned PDFs (Tesseract/`ocrmypdf`, off by default)
 
 ## Tech Stack
 
@@ -26,7 +35,7 @@ All processing happens on your machine. After initial model download, the system
 |-----------|-----------|---------|
 | LLM Inference | Ollama / llama.cpp | Run quantized language models locally |
 | Embeddings | Sentence Transformers | Convert text to vector representations |
-| Vector Store | ChromaDB | Store and search document embeddings |
+| Vector Store | ChromaDB | Store and search document embeddings (telemetry disabled) |
 | Sparse Retrieval | BM25 (rank-bm25) | Keyword matching for exact terms |
 | Re-ranking | Cross-Encoder (sentence-transformers) | Re-score candidates for precision |
 | UI | Streamlit | Desktop chat interface |
@@ -34,16 +43,18 @@ All processing happens on your machine. After initial model download, the system
 
 ## Advanced RAG Features
 
-All features are config-driven and disabled by default for backward compatibility.
+All features are config-driven and **disabled by default**. Domain evaluation showed that enabling hybrid search, HyDE, and re-ranking together can *hurt* faithfulness on some legal/medical queries — enable deliberately and measure. Details: [Module 4](docs/module4_retrieval_system.md) and [`docs/lessons.md`](docs/lessons.md).
 
 | Feature | Module | Description |
 |---------|--------|-------------|
-| Hybrid Search | `src/rag/bm25_retriever.py` | Fuse BM25 (keyword) + dense (semantic) retrieval via RRF |
+| Hybrid Search | `src/rag/bm25_retriever.py` | Fuse BM25 (keyword) + dense (semantic) retrieval via Reciprocal Rank Fusion (RRF) |
 | Cross-Encoder Re-ranking | `src/rag/reranker.py` | Re-score top-K candidates with joint query-doc encoding |
 | Query Rewriting | `src/rag/query_rewriter.py` | Rewrite follow-up questions into standalone search queries |
-| HyDE | `src/rag/hyde.py` | Embed hypothetical answers instead of raw queries for better recall |
+| HyDE | `src/rag/hyde.py` | Embed a hypothetical answer instead of the raw query for denser recall |
+| Document Summarization | `src/rag/pipeline.py` | Map-reduce summary over all chunks of a document |
 | Stateful RAG | `src/rag/pipeline.py` | Include conversation history in generation prompts |
 | Prompt Injection Defense | `src/rag/input_sanitizer.py` | Strip injection patterns from user queries and document content |
+| Faithful Generation Defaults | `config/prompt_templates.yaml`, `src/rag/pipeline.py` | Hardened system prompt with source citations; default temperature `0.2` |
 | Recursive Chunking | `src/rag/chunker.py` | Split by paragraph→sentence→word hierarchy |
 | Semantic Chunking | `src/rag/chunker.py` | Group sentences by embedding similarity at topic boundaries |
 
@@ -69,15 +80,15 @@ rag-404/
 └── scripts/              # Helper scripts (model download, setup)
 ```
 
-## Modules
+## Learning Modules
 
-This project is organized into 5 learning modules, each with code, documentation, notebooks, and examples:
+This repository is organized into **5 learning modules**, each with code, documentation, notebooks, and examples:
 
-1. **Quantization Fundamentals** - Understand how quantization enables running LLMs on consumer hardware
-2. **Running LLMs Locally** - Load and run quantized models with Ollama and llama.cpp
-3. **RAG Pipeline Basics** - Document ingestion, chunking, embedding, and retrieval
-4. **Building the Retrieval System** - Production ChromaDB integration and pipeline orchestration
-5. **Desktop App Deployment** - Streamlit UI with Docker deployment
+1. **Quantization Fundamentals** — Understand how quantization enables running LLMs on consumer hardware
+2. **Running LLMs Locally** — Load and run quantized models with Ollama and llama.cpp
+3. **RAG Pipeline Basics** — Document ingestion, chunking, embedding, and retrieval
+4. **Building the Retrieval System** — ChromaDB, pipeline orchestration, hybrid/HyDE/re-ranking
+5. **Desktop App Deployment** — Streamlit UI with Docker deployment
 
 ## Getting Started
 
@@ -90,28 +101,39 @@ This project is organized into 5 learning modules, each with code, documentation
 ### Quick Start
 
 Clone the repository:
+
 ```bash
-git clone https://github.com/your-org/rag-404.git
+git clone https://github.com/neoncircuit/rag-404.git
 ```
 
 Change into the project directory:
+
 ```bash
 cd rag-404
 ```
 
 Install project dependencies:
+
 ```bash
 pip install -r requirements.txt
 ```
 
 Pull a model with Ollama:
+
 ```bash
-ollama pull mistral
+ollama pull qwen2.5:7b
 ```
 
-Launch the app (auto-selects an available port):
+Launch the app (auto-repairs environment and auto-selects an available port):
+
 ```bash
-python examples/streamlit_launcher.py
+./run.sh
+```
+
+Validate/repair the environment without launching:
+
+```bash
+./run.sh --check
 ```
 
 ### Docker
@@ -131,10 +153,10 @@ python scripts/check.py           # run all checks
 python scripts/check.py --fix     # auto-fix issues first
 ```
 
-## Privacy Guarantee
+## Privacy Posture
 
-- All data stays on your machine
-- No API keys required
-- No telemetry or usage tracking
-- Optional Docker network isolation for full air-gap operation
-- See [docs/privacy_compliance.md](docs/privacy_compliance.md) for HIPAA considerations
+- Document Q&A and summarization are designed to stay on your machine when using local backends
+- No cloud API keys required for core RAG
+- ChromaDB anonymous telemetry is disabled in code (`anonymized_telemetry=False`)
+- Optional Docker network isolation for air-gap experiments
+- See [docs/privacy.md](docs/privacy.md) — no compliance certification claimed
