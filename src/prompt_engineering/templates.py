@@ -25,6 +25,30 @@ class RAGPromptTemplate:
         """
         self._config = config or get_prompt_config()
 
+    def resolve_system_prompt(self, system_prompt: str | None = None) -> str:
+        """
+        Resolve a system prompt value to its full text.
+
+        Accepts either a domain key ("default", "legal", "medical") or a
+        custom prompt string. Domain keys are expanded using the configured
+        ``system_prompts`` map; unknown strings are returned unchanged so
+        callers can still supply custom system prompts.
+
+        Args:
+            system_prompt: A domain key, custom prompt text, or None.
+
+        Returns:
+            The resolved system prompt text.
+        """
+        if not system_prompt:
+            return self.get_system_prompt("default")
+
+        prompts = self._config.get("system_prompts", {})
+        if system_prompt in prompts:
+            return prompts[system_prompt]
+
+        return system_prompt
+
     def get_system_prompt(self, domain: str = "default") -> str:
         """
         Get a system prompt for a specific domain.
@@ -50,12 +74,13 @@ class RAGPromptTemplate:
         Args:
             query: User's question.
             context: Retrieved context text.
-            system_prompt: Optional system prompt override.
+            system_prompt: Optional system prompt override. May be a domain
+                key ("default", "legal", "medical") or custom prompt text.
 
         Returns:
             Formatted prompt ready for the LLM.
         """
-        sys_prompt = system_prompt or self.get_system_prompt()
+        sys_prompt = self.resolve_system_prompt(system_prompt)
         template = self._config.get("rag_template", "Context:\n{context}\n\nQuestion: {query}\n\nAnswer:")
 
         body = template.format(context=context, query=query)
@@ -73,15 +98,16 @@ class RAGPromptTemplate:
         Args:
             query: User's question.
             numbered_context: Context with numbered sources.
-            system_prompt: Optional system prompt override.
+            system_prompt: Optional system prompt override. May be a domain
+                key ("default", "legal", "medical") or custom prompt text.
 
         Returns:
             Formatted prompt.
         """
-        sys_prompt = system_prompt or self.get_system_prompt()
+        sys_prompt = self.resolve_system_prompt(system_prompt)
         template = self._config.get(
             "rag_with_citations",
-            "Context documents:\n{numbered_context}\n\nQuestion: {query}\n\nAnswer with citations:"
+            "Context documents:\n{numbered_context}\n\nQuestion: {query}\n\nAnswer with citations:",
         )
 
         body = template.format(numbered_context=numbered_context, query=query)
@@ -97,10 +123,7 @@ class RAGPromptTemplate:
         Returns:
             Formatted summarization prompt.
         """
-        template = self._config.get(
-            "summarize_chunk",
-            "Summarize the following text concisely:\n\n{text}\n\nSummary:"
-        )
+        template = self._config.get("summarize_chunk", "Summarize the following text concisely:\n\n{text}\n\nSummary:")
         return template.format(text=text)
 
     def format_summarize_final(self, summaries: list[str]) -> str:
@@ -113,12 +136,9 @@ class RAGPromptTemplate:
         Returns:
             Formatted final summarization prompt.
         """
-        combined = "\n\n---\n\n".join(
-            f"Part {i + 1}:\n{s}" for i, s in enumerate(summaries)
-        )
+        combined = "\n\n---\n\n".join(f"Part {i + 1}:\n{s}" for i, s in enumerate(summaries))
         template = self._config.get(
-            "summarize_final",
-            "Combine these summaries into one coherent summary:\n\n{summaries}\n\nFinal summary:"
+            "summarize_final", "Combine these summaries into one coherent summary:\n\n{summaries}\n\nFinal summary:"
         )
         return template.format(summaries=combined)
 
@@ -136,15 +156,15 @@ class RAGPromptTemplate:
             query: Current question.
             context: Retrieved context for current question.
             history: Formatted conversation history.
-            system_prompt: Optional system prompt override.
+            system_prompt: Optional system prompt override. May be a domain
+                key ("default", "legal", "medical") or custom prompt text.
 
         Returns:
             Formatted prompt.
         """
-        sys_prompt = system_prompt or self.get_system_prompt()
+        sys_prompt = self.resolve_system_prompt(system_prompt)
         template = self._config.get(
-            "conversational",
-            "Previous conversation:\n{history}\n\nContext:\n{context}\n\nQuestion: {query}\n\nAnswer:"
+            "conversational", "Previous conversation:\n{history}\n\nContext:\n{context}\n\nQuestion: {query}\n\nAnswer:"
         )
 
         body = template.format(history=history, context=context, query=query)
