@@ -10,11 +10,16 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from src.rag.vectorstore import ChromaVectorStore
 from src.rag.chunker import Chunk
+from src.rag.vectorstore import ChromaVectorStore, _chroma_settings
 
 
 class TestChromaVectorStore:
+    def test_telemetry_disabled_in_settings(self):
+        """Chroma client settings must disable anonymous telemetry."""
+        settings = _chroma_settings()
+        assert settings.anonymized_telemetry is False
+
     @pytest.fixture
     def store(self, tmp_path):
         return ChromaVectorStore(
@@ -25,12 +30,24 @@ class TestChromaVectorStore:
     @pytest.fixture
     def sample_chunks(self):
         return [
-            Chunk(content="HIPAA protects patient data", document_id="d1", chunk_index=0,
-                  metadata={"source": "a.txt", "file_type": "txt"}),
-            Chunk(content="Encryption is required for ePHI", document_id="d1", chunk_index=1,
-                  metadata={"source": "a.txt", "file_type": "txt"}),
-            Chunk(content="Python is a programming language", document_id="d2", chunk_index=0,
-                  metadata={"source": "b.txt", "file_type": "txt"}),
+            Chunk(
+                content="HIPAA protects patient data",
+                document_id="d1",
+                chunk_index=0,
+                metadata={"source": "a.txt", "file_type": "txt"},
+            ),
+            Chunk(
+                content="Encryption is required for ePHI",
+                document_id="d1",
+                chunk_index=1,
+                metadata={"source": "a.txt", "file_type": "txt"},
+            ),
+            Chunk(
+                content="Python is a programming language",
+                document_id="d2",
+                chunk_index=0,
+                metadata={"source": "b.txt", "file_type": "txt"},
+            ),
         ]
 
     @pytest.fixture
@@ -90,6 +107,7 @@ class TestChromaVectorStore:
 
     def test_mismatch_raises(self, store, sample_chunks):
         from src.handlers.error_handler import VectorStoreError
+
         with pytest.raises(VectorStoreError):
             store.add_documents(sample_chunks, [[0.1, 0.2]])  # Wrong count
 

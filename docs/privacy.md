@@ -1,8 +1,8 @@
-# Privacy & Compliance
+# Privacy
 
 ## Data Locality Guarantee
 
-RAG-404 is designed so that **all data stays on your machine**:
+RAG-404 is designed so that **all application data stays on your machine**:
 
 ```mermaid
 flowchart LR
@@ -26,10 +26,12 @@ flowchart LR
 |-----------|-----------------|----------------|
 | LLM inference | Local (Ollama/llama.cpp) | None |
 | Embeddings | Local (Sentence Transformers) | None after download |
-| Vector store | Local (ChromaDB in data/embeddings/) | None |
+| Vector store | Local (ChromaDB in data/embeddings/) | None (anonymous telemetry disabled) |
 | Cache | Local (SQLite in data/cache/) | None |
 | Documents | Local (never copied to cloud) | None |
 | Logs | Local (data/outputs/) | None |
+
+This project does **not** claim regulatory certification (for example HIPAA, GDPR, or equivalent). Local processing reduces exposure versus cloud chat tools, but organizational policy, access control, and encryption remain your responsibility.
 
 ## Network Access Points
 
@@ -39,7 +41,9 @@ The system accesses the network only for initial setup:
 2. **Embedding model download** (one-time): Sentence Transformers from Hugging Face
 3. **pip install** (one-time): Python package installation
 
-After setup, the system operates with **zero network connectivity**.
+After setup, the RAG runtime is intended to operate with **zero network connectivity**.
+
+Optional evaluation judges (`gemini`, `anthropic`) are opt-in and cloud-backed. Keep the judge backend on `ollama` for fully local scoring.
 
 ## Air-Gap Deployment
 
@@ -48,6 +52,7 @@ For environments requiring complete network isolation:
 ### Option 1: Docker with network_mode: none
 
 Add the following to docker-compose.yaml to disable all network access after setup:
+
 ```yaml
 services:
   rag-404:
@@ -65,23 +70,18 @@ services:
 
 Block all outbound traffic for the application process.
 
-## HIPAA Considerations
+## Telemetry
 
-While RAG-404 keeps data local, HIPAA compliance involves additional requirements:
-
-- **Access controls**: The application does not implement user authentication. Deploy behind your organization's access controls.
-- **Audit logging**: The system logs queries and operations to `data/outputs/rag_system.log`. These logs should be retained per your organization's policy.
-- **Encryption at rest**: The local files (ChromaDB, cache) are not encrypted by default. Use full-disk encryption (BitLocker, FileVault, LUKS) for the machine running RAG-404.
-- **Data retention**: Manage document lifecycle according to your policies. Use collection management to organize and delete data as needed.
-- **BAA**: Since no third-party cloud service processes PHI, no Business Associate Agreement is needed for the RAG system itself.
+- ChromaDB anonymous telemetry is **disabled** in `ChromaVectorStore` via `Settings(anonymized_telemetry=False)`.
+- The application itself does not implement usage analytics or phone-home checks.
+- Third-party packages may still behave differently if you bypass the project wrappers; prefer the provided `ChromaVectorStore` and air-gap options above.
 
 ## What RAG-404 Does NOT Do
 
-- Does not send data to any external API
-- Does not include telemetry or analytics
-- Does not phone home or check for updates
-- Does not store data anywhere except the local `data/` directory
-- Does not require an internet connection after initial setup
+- Does not send documents or chat content to cloud LLM APIs during normal RAG use
+- Does not require an internet connection after initial model download (when using local backends)
+- Does not store data outside the local `data/` and `models/` directories
+- Does not certify compliance with any specific privacy regulation
 
 ## Security Best Practices
 
@@ -90,10 +90,9 @@ While RAG-404 keeps data local, HIPAA compliance involves additional requirement
 3. **Regular backups** of the `data/` directory
 4. **Log monitoring** of `data/outputs/rag_system.log`
 5. **Model provenance**: Only download models from trusted sources (Ollama official, Hugging Face)
+6. Keep optional cloud evaluation judges disabled for confidential corpora
 
 ## References
 
-- **HIPAA Security Rule** - [HHS.gov Overview](https://www.hhs.gov/hipaa/for-professionals/security/index.html) | [Summary](https://www.hhs.gov/hipaa/for-professionals/security/laws-regulations/index.html) | [Guidance](https://www.hhs.gov/hipaa/for-professionals/security/guidance/index.html)
-- **HIPAA Privacy Rule** - [HHS.gov Overview](https://www.hhs.gov/hipaa/for-professionals/privacy/index.html)
-- **HIPAA FAQ** - [Security Rule FAQ](https://www.hhs.gov/hipaa/for-professionals/faq/security-rule/index.html)
+- **ChromaDB telemetry settings** - [Configuration](https://docs.trychroma.com/docs/overview/telemetry)
 - **Docker network isolation** - [Compose Networking](https://docs.docker.com/compose/how-tos/networking/) | [network_mode reference](https://docs.docker.com/reference/compose-file/services/)

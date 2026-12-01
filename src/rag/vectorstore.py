@@ -2,15 +2,31 @@
 ChromaDB vector store wrapper for document embedding storage and retrieval.
 """
 
+import os
 from pathlib import Path
 
 import chromadb
+from chromadb.config import Settings
 
-from src.rag.chunker import Chunk
 from src.handlers.error_handler import VectorStoreError
+from src.rag.chunker import Chunk
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
+
+
+def _chroma_settings() -> Settings:
+    """
+    Build Chroma client settings with anonymous telemetry disabled.
+
+    Also sets ``ANONYMIZED_TELEMETRY=False`` in the process environment so
+    Chroma helpers that read the env var stay consistent with Settings.
+
+    Returns:
+        Chroma ``Settings`` with ``anonymized_telemetry=False``.
+    """
+    os.environ.setdefault("ANONYMIZED_TELEMETRY", "False")
+    return Settings(anonymized_telemetry=False)
 
 
 class ChromaVectorStore:
@@ -19,6 +35,7 @@ class ChromaVectorStore:
 
     Stores document chunk embeddings locally in data/embeddings/chroma/.
     All data stays on disk -- survives application restarts.
+    Anonymous telemetry is disabled for every client created by this wrapper.
     """
 
     def __init__(
@@ -36,16 +53,16 @@ class ChromaVectorStore:
         persist_path = Path(persist_directory)
         persist_path.mkdir(parents=True, exist_ok=True)
 
-        self._client = chromadb.PersistentClient(path=str(persist_path))
+        self._client = chromadb.PersistentClient(
+            path=str(persist_path),
+            settings=_chroma_settings(),
+        )
         self._collection_name = collection_name
         self._collection = self._client.get_or_create_collection(
             name=collection_name,
             metadata={"hnsw:space": "cosine"},
         )
-        logger.info(
-            f"ChromaDB initialized: {persist_directory} "
-            f"(collection: {collection_name})"
-        )
+        logger.info(f"ChromaDB initialized: {persist_directory} (collection: {collection_name})")
 
     def create_collection(self, name: str) -> None:
         """
@@ -61,7 +78,7 @@ class ChromaVectorStore:
             )
             logger.info(f"Collection created: {name}")
         except Exception as e:
-            raise VectorStoreError("create_collection", str(e))
+            raise VectorStoreError("create_collection", str(e)) from e
 
     def switch_collection(self, name: str) -> None:
         """
@@ -105,7 +122,7 @@ class ChromaVectorStore:
                 )
                 self._collection_name = "default"
         except Exception as e:
-            raise VectorStoreError("delete_collection", str(e))
+            raise VectorStoreError("delete_collection", str(e)) from e
 
     def add_documents(
         self,
@@ -137,10 +154,7 @@ class ChromaVectorStore:
             meta["chunk_id"] = chunk.chunk_id
             meta["chunk_index"] = chunk.chunk_index
             # ChromaDB requires string/int/float/bool values
-            metadatas.append({
-                k: v for k, v in meta.items()
-                if isinstance(v, (str, int, float, bool))
-            })
+            metadatas.append({k: v for k, v in meta.items() if isinstance(v, (str, int, float, bool))})
 
         try:
             self._collection.upsert(
@@ -151,7 +165,7 @@ class ChromaVectorStore:
             )
             logger.info(f"Added {len(chunks)} chunks to collection '{self._collection_name}'")
         except Exception as e:
-            raise VectorStoreError("add_documents", str(e))
+            raise VectorStoreError("add_documents", str(e)) from e
 
     def query(
         self,
@@ -188,7 +202,7 @@ class ChromaVectorStore:
                 "ids": results["ids"][0] if results["ids"] else [],
             }
         except Exception as e:
-            raise VectorStoreError("query", str(e))
+            raise VectorStoreError("query", str(e)) from e
 
     def get_collection_stats(self) -> dict:
         """
@@ -230,7 +244,7 @@ class ChromaVectorStore:
 
             return sorted(docs.values(), key=lambda d: d["filename"])
         except Exception as e:
-            raise VectorStoreError("list_documents", str(e))
+            raise VectorStoreError("list_documents", str(e)) from e
 
     def delete_by_document_id(self, document_id: str) -> int:
         """
@@ -253,7 +267,7 @@ class ChromaVectorStore:
                 logger.info(f"Deleted {len(ids)} chunks for document {document_id}")
             return len(ids)
         except Exception as e:
-            raise VectorStoreError("delete_by_document_id", str(e))
+            raise VectorStoreError("delete_by_document_id", str(e)) from e
 
     def get_all_chunks(self, limit: int = 1000, document_id: str | None = None) -> list[str]:
         """
@@ -278,11 +292,11 @@ class ChromaVectorStore:
             if not result["documents"]:
                 return []
 
-            paired = list(zip(result["documents"], result["metadatas"]))
+            paired = list(zip(result["documents"], result["metadatas"], strict=True))
             paired.sort(key=lambda x: x[1].get("chunk_index", 0))
             return [doc for doc, _ in paired]
         except Exception as e:
-            raise VectorStoreError("get_all_chunks", str(e))
+            raise VectorStoreError("get_all_chunks", str(e)) from e
 
     def delete_documents(self, doc_ids: list[str]) -> None:
         """
@@ -295,4 +309,4 @@ class ChromaVectorStore:
             self._collection.delete(ids=doc_ids)
             logger.info(f"Deleted {len(doc_ids)} documents")
         except Exception as e:
-            raise VectorStoreError("delete_documents", str(e))
+            raise VectorStoreError("delete_documents", str(e)) from e
