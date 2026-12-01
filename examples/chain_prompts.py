@@ -12,13 +12,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from config import get_model_config
-from src.llm.utils import create_client
 from src.llm.embedding_client import LocalEmbeddingClient
-from src.rag.ingestion import DocumentLoader
-from src.rag.chunker import TextChunker
-from src.prompt_engineering.templates import RAGPromptTemplate
+from src.llm.utils import create_client
 from src.prompt_engineering.few_shot import FewShotRAG
-
+from src.rag.chunker import TextChunker
+from src.rag.ingestion import DocumentLoader
 
 # Sample document text for demo (when no file is provided)
 SAMPLE_TEXT = """
@@ -83,18 +81,17 @@ def main():
 
     # Step 3: Query embedding
     query = "What are the key provisions of the HIPAA Privacy Rule?"
-    print(f"\n--- Step 3: Query ---")
+    print("\n--- Step 3: Query ---")
     print(f"Question: {query}")
 
     query_embedding = embedder.embed_query(query)
 
     # Step 4: Find most similar chunks (manual similarity for demo)
     import numpy as np
+
     similarities = []
     for i, emb in enumerate(embeddings):
-        sim = np.dot(query_embedding, emb) / (
-            np.linalg.norm(query_embedding) * np.linalg.norm(emb)
-        )
+        sim = np.dot(query_embedding, emb) / (np.linalg.norm(query_embedding) * np.linalg.norm(emb))
         similarities.append((i, float(sim)))
 
     similarities.sort(key=lambda x: x[1], reverse=True)
@@ -105,7 +102,7 @@ def main():
         print(f"  Score {score:.4f}: '{chunks[idx].content[:60]}...'")
 
     # Step 5: Generate answer
-    print(f"\n--- Step 4: Generate ---")
+    print("\n--- Step 4: Generate ---")
     context = "\n\n".join(chunks[idx].content for idx, _ in top_chunks)
 
     # Use few-shot template

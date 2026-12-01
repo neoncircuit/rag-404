@@ -60,8 +60,7 @@ def main():
 
     history: list[dict] = []
     system_prompt = (
-        "You are a helpful assistant. Answer questions clearly and concisely. "
-        "If you don't know something, say so."
+        "You are a helpful assistant. Answer questions clearly and concisely. If you don't know something, say so."
     )
 
     while True:

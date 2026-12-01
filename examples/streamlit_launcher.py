@@ -53,6 +53,7 @@ def main():
     # Check Streamlit
     try:
         import streamlit
+
         print(f"  Streamlit: {streamlit.__version__} [OK]")
     except ImportError:
         print("  Streamlit: not installed. Run: pip install streamlit")
@@ -60,6 +61,7 @@ def main():
 
     # Check Ollama — auto-start if not running, then list models
     import ollama
+
     client = ollama.Client()
     try:
         ollama_models = client.list().models or []
@@ -83,7 +85,7 @@ def main():
         print(f"  GGUF  [{f.name}]  ({f.stat().st_size / 1024**3:.1f} GB)")
 
     if not ollama_models and not gguf_files:
-        print("  No models found. Run: ollama pull mistral")
+        print("  No models found. Run: ollama pull qwen2.5:7b")
         sys.exit(1)
 
     print()
@@ -100,11 +102,17 @@ def main():
     print(f"\nLaunching: {app_path}")
     print(f"The app will open in your browser at http://localhost:{port}\n")
 
-    subprocess.run([
-        sys.executable, "-m", "streamlit", "run", str(app_path),
-        "--browser.gatherUsageStats=false",
-        f"--server.port={port}",
-    ])
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "streamlit",
+            "run",
+            str(app_path),
+            "--browser.gatherUsageStats=false",
+            f"--server.port={port}",
+        ]
+    )
 
 
 if __name__ == "__main__":

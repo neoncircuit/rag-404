@@ -13,16 +13,16 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 import numpy as np
 
-from src.quantization.fundamentals import (
-    demonstrate_precision_types,
-    quantize_tensor,
-    dequantize_tensor,
-    measure_quantization_error,
-    format_comparison_table,
-)
 from src.quantization.benchmark import (
     compare_quantization_quality,
     generate_benchmark_report,
+)
+from src.quantization.fundamentals import (
+    demonstrate_precision_types,
+    dequantize_tensor,
+    format_comparison_table,
+    measure_quantization_error,
+    quantize_tensor,
 )
 
 
@@ -35,10 +35,7 @@ def main():
     print("\n--- Precision Types ---")
     precisions = demonstrate_precision_types()
     for name, info in precisions.items():
-        print(
-            f"  {name:<20} {info['bytes_per_param']} bytes/param  "
-            f"| {info['description']}"
-        )
+        print(f"  {name:<20} {info['bytes_per_param']} bytes/param  | {info['description']}")
 
     # 2. Model size comparison for a 7B model
     print(format_comparison_table(7_000_000_000, "Llama-2/Mistral"))
@@ -73,11 +70,11 @@ def main():
     param_count = 7_000_000_000
     fp32_gb = param_count * 4 / (1024**3)
     q4_gb = param_count * 0.5 / (1024**3)
-    print(f"  A 7B parameter model:")
+    print("  A 7B parameter model:")
     print(f"    FP32: {fp32_gb:.1f} GB")
     print(f"    INT4: {q4_gb:.1f} GB")
     print(f"    Savings: {(1 - q4_gb / fp32_gb) * 100:.0f}% reduction")
-    print(f"\n  This is why quantization matters for offline AI!")
+    print("\n  This is why quantization matters for offline AI!")
 
 
 if __name__ == "__main__":

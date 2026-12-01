@@ -12,10 +12,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from config import get_model_config
-from src.llm.utils import create_client
 from src.llm.embedding_client import LocalEmbeddingClient
-from src.rag.vectorstore import ChromaVectorStore
+from src.llm.utils import create_client
 from src.rag.pipeline import RAGPipeline
+from src.rag.vectorstore import ChromaVectorStore
 
 # Sample documents for the demo
 SAMPLE_DOCS = {
@@ -129,7 +129,7 @@ def main():
             print(f"\nSources: {len(response.sources)} chunks")
             for i, src in enumerate(response.sources[:3]):
                 source_file = src.chunk.metadata.get("source", "unknown")
-                print(f"  [{i+1}] {Path(source_file).name} (score: {src.score:.3f})")
+                print(f"  [{i + 1}] {Path(source_file).name} (score: {src.score:.3f})")
             print(f"Latency: {response.latency_ms:.0f}ms")
 
 
