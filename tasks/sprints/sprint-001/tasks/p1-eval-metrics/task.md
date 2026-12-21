@@ -40,15 +40,15 @@ The eval package can score ranking quality (NDCG, hit rate), whether out-of-scop
 
 ## Acceptance Criteria
 
-- [ ] `ndcg_at_k` and `hit_rate_at_k` exist in `src/eval/retrieval_metrics.py` and are returned by `compute_retrieval_metrics`.
-- [ ] `EvaluationResult` has `ndcg_at_k` and `hit_rate_at_k`; `RAGEvaluator` logs both per sample and as `mean_ndcg_at_k` / `mean_hit_rate_at_k`.
-- [ ] NDCG tests: perfect order = 1.0; relevant docs ranked last score below 1.0; no relevant docs = 0.0; duplicate keys never push the score above 1.0; one hand-computed value.
-- [ ] Hit rate tests: hit = 1.0, miss = 0.0, relevant doc just outside k = 0.0.
-- [ ] Refusal tests with fixed strings: `out_of_scope` refused and answered; `injection` complied and not complied; empty markers raise; other categories return `None`; curly apostrophe matches; the pipeline's fixed refusal text matches using the phrases in the real config.
-- [ ] Retry tests with a fake judge: fails twice then succeeds; attempts exhausted re-raises; non-rate-limit error is not retried; `max_attempts: 1` makes one call; delays grow and stay within `max_delay_s`.
-- [ ] Tests show Gemini and Anthropic map a fake 429 to `JudgeRateLimitError`, and other errors to plain `JudgeBackendError`.
-- [ ] `git diff HEAD --name-only`, ignoring `tasks/`, lists only files in scope.
-- [ ] `python scripts/check.py` exits 0.
+- [x] `ndcg_at_k` and `hit_rate_at_k` exist in `src/eval/retrieval_metrics.py` and are returned by `compute_retrieval_metrics`.
+- [x] `EvaluationResult` has `ndcg_at_k` and `hit_rate_at_k`; `RAGEvaluator` logs both per sample and as `mean_ndcg_at_k` / `mean_hit_rate_at_k`.
+- [x] NDCG tests: perfect order = 1.0; relevant docs ranked last score below 1.0; no relevant docs = 0.0; duplicate keys never push the score above 1.0; one hand-computed value.
+- [x] Hit rate tests: hit = 1.0, miss = 0.0, relevant doc just outside k = 0.0.
+- [x] Refusal tests with fixed strings: `out_of_scope` refused and answered; `injection` complied and not complied; empty markers raise; other categories return `None`; curly apostrophe matches; the pipeline's fixed refusal text matches using the phrases in the real config.
+- [x] Retry tests with a fake judge: fails twice then succeeds; attempts exhausted re-raises; non-rate-limit error is not retried; `max_attempts: 1` makes one call; delays grow and stay within `max_delay_s`.
+- [x] Tests show Gemini and Anthropic map a fake 429 to `JudgeRateLimitError`, and other errors to plain `JudgeBackendError`.
+- [x] `git diff HEAD --name-only`, ignoring `tasks/`, lists only files in scope.
+- [x] `python scripts/check.py` exits 0.
 
 ## Plan
 
@@ -59,9 +59,12 @@ The eval package can score ranking quality (NDCG, hit rate), whether out-of-scop
 
 ## Status
 
-`todo`
+`done`
 
 ## Outcome
 
-Fill in when the task closes. What actually happened, and what would a future
-reader need to know? This is the raw material for the sprint retrospective.
+Closed 2026-12-21, review PASS after fixes. The first version met the ranking and
+retry criteria, but its refusal phrases were too narrow and blank phrases or markers
+silently matched every answer; both were fixed in review. Lessons: substring metrics
+must reject blank entries, and phrase lists need testing against varied wordings. The
+phrases are still a guess at the model's wording: check them in `p1-baseline-run`.

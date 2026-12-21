@@ -14,7 +14,7 @@ Each entry maps to a folder in `tasks/active/`.
 
 - [x] Repo hygiene before push (`sprints/sprint-001/tasks/p0-repo-hygiene/`)
 - [ ] Golden eval sets (legal + medical) (`active/p1-golden-sets/`)
-- [ ] NDCG, hit rate, refusal metric, judge retry (`active/p1-eval-metrics/`)
+- [x] NDCG, hit rate, refusal metric, judge retry (`sprints/sprint-001/tasks/p1-eval-metrics/`)
 - [ ] Unified eval runner with MLflow + JSON results (`active/p1-eval-runner/`)
 - [ ] Baseline eval run (basic vs full) (`active/p1-baseline-run/`)
 - [x] Make CI run on master and pass the format check (`sprints/sprint-001/tasks/p1-ci-repair/`)
