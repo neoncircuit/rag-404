@@ -18,7 +18,7 @@ No pipeline, retrieval or generation code changed.
 | --- | --- | --- | --- | --- |
 | `20261221-1640_legal.json` | `97837c3-dirty` | `0d77f3a77b5640e2a724c9f9cfe2317a` | `27f479b4d2694167974c8560a946c777` | 419 s |
 | `20261221-1647_legal.json` | `b1c733b` | `25a9bdae282b49e68e1d6af6518f21b1` | `5f32bf1d5c054a93a354f7d7562dcc9a` | 462 s |
-| `20261221-1655_legal.json` | `b1c733b` | `0b02a33c81274f759b1c5f16f8141308` | `a5d3a2b4326342d19a338baa94485296` | not recorded |
+| `20261221-1655_legal.json` | `b1c733b` | `0b02a33c81274f759b1c5f16f8141308` | `a5d3a2b4326342d19a338baa94485296` | 376 s |
 
 The first run is `-dirty` because the judge settings were not committed yet. They are the same settings as in `b1c733b`. File names use UTC.
 
@@ -36,7 +36,7 @@ Other `rag-404` runs are tests, not results: `15237d9e…` and `311c40c9…` (on
 python scripts/run_eval.py --domain legal --configs basic,full --judge-backend gemini
 ```
 
-Each run takes 7 to 8 minutes and needs Ollama, MLflow and `GOOGLE_API_KEY`. `data/embeddings/` was unchanged after the three runs.
+Each run takes 6 to 8 minutes and needs Ollama, MLflow and `GOOGLE_API_KEY`. `data/embeddings/` was unchanged after the three runs.
 
 ## Acceptance criteria
 

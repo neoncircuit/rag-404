@@ -35,9 +35,8 @@ Recorded baseline numbers for `basic` and `full` on the legal golden set (medica
 
 ## Status
 
-`review`
+`done`
 
 ## Outcome
 
-Fill in when the task closes. What actually happened, and what would a future
-reader need to know? This is the raw material for the sprint retrospective.
+Three legal runs recorded on 2026-12-22. `basic` scored higher than `full` in about half the time, and the old 5→1 footnote failure did not reproduce. The judge is too generous, so use its scores to compare setups, not as accuracy. Results: `docs/lessons.md`, "Legal Baseline (2026-12-22)".

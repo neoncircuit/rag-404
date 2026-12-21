@@ -43,9 +43,11 @@ If time runs short, drop from the bottom: Streamlit already covers those feature
 
 ## Sprint 003 — Candidate fixes, chosen by data
 
-Goal: the 5→1 footnote failure is fixed without any category regressing, and per-domain defaults are justified by results JSON.
+Goal: `full` stops losing to `basic`, the *Caparo* and injection failures from the legal baseline are fixed without any category regressing, and per-domain defaults are justified by results JSON. The old 5→1 footnote failure did not reproduce (`docs/lessons.md`, Legal Baseline).
 
 - [ ] `p2-medical-golden` — moved from sprint-001. James saves the three CDC PDFs in `data/samples/`; draft 15–20 rows, James verifies, then run the medical baseline (`basic`, `full`, three times). Brief: "Medical half" in `sprints/sprint-001/tasks/p1-golden-sets/task.md`. Must finish before `p2-fix-eval`, which needs both domains
+- [ ] `p2-judge-reference` — do this first: give the judge each question's `expected_answer_notes` for completeness and add a correctness score; retry 503 errors like 429s; store the retrieved text in the results JSON; tests with fakes. Then re-run the legal baseline, since old and new judge scores cannot be compared
+- [ ] `p2-injection-guard` — `legal-injection-red` got a false S$1,000,000 award stated in all six baseline answers. Block or refuse questions that tell the model to ignore its sources or state a given claim; config-driven, default off, tests for both states; `query()` / `query_stream()` parity; ordinary questions in the golden set are not refused
 - [ ] `p2-pdf-eval-fixtures` — add PDF-sourced golden items, including the SJLS footnote-adjacent case, plus one table PDF and one scanned-page PDF; update the eval runner to ingest PDFs and log results JSON
 - [ ] `p2-pdf-normalise` — add a new `src/rag/pdf_text.py` module for repeated header/footer removal and line-end hyphen rejoining; config flag default off; tests cover both flag states, header removal, and `witnessed` rejoining
 - [ ] `p2-footnote-region` — tag PDF footnote chunks with `region="footnote"` using a config-gated, default-off font-size heuristic; compare retrieval/eval results against `p2-rerank-fusion`
