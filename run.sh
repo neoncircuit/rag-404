@@ -108,8 +108,9 @@ ok "Project directories ready"
 # ── Source .env if present ──────────────────────────────────────────────────
 if [[ -f "$PROJECT_ROOT/.env" ]]; then
     set -a
+    # Strip carriage returns: a .env with Windows line endings would crash the script
     # shellcheck source=/dev/null
-    source "$PROJECT_ROOT/.env"
+    source /dev/stdin <<<"$(tr -d '\r' < "$PROJECT_ROOT/.env")"
     set +a
     ok "Loaded .env"
 fi
@@ -182,8 +183,9 @@ model_is_present() {
 import ollama, sys
 try:
     models = [m.model for m in ollama.Client(host="$OLLAMA_HOST").list().models]
-    names = {m.split(":", 1)[0] for m in models}
-    sys.exit(0 if "$model" in names else 1)
+    # Ollama lists untagged models as "<name>:latest"
+    wanted = "$model" if ":" in "$model" else "$model:latest"
+    sys.exit(0 if wanted in models else 1)
 except Exception:
     sys.exit(1)
 PY
@@ -235,4 +237,6 @@ fi
 info "Launching RAG-404 at http://localhost:$PORT"
 exec "$VENV_PYTHON" -m streamlit run "$PROJECT_ROOT/src/app/streamlit_app.py" \
     --browser.gatherUsageStats=false \
+    --server.showEmailPrompt=false \
+    --server.address=localhost \
     --server.port="$PORT"
