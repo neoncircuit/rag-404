@@ -34,6 +34,7 @@ build/
 
 # Virtual environment
 .venv/
+.venv.broken-*/
 venv/
 env/
 .direnv/

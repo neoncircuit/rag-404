@@ -59,41 +59,42 @@ ok "Using $PYTHON ($($PYTHON --version))"
 VENV_DIR="$PROJECT_ROOT/.venv"
 VENV_PYTHON="$VENV_DIR/bin/python"
 
-# ── Ensure virtual environment exists ───────────────────────────────────────
-if [[ ! -x "$VENV_PYTHON" ]]; then
-    info "Virtual environment not found at $VENV_DIR — creating..."
+# ── Ensure a working virtual environment exists ─────────────────────────────
+venv_works() {
+    "$VENV_PYTHON" -c 'import sys; sys.exit(sys.version_info < (3, 10))' &>/dev/null
+}
+
+if [[ -e "$VENV_DIR" ]] && ! venv_works; then
+    BROKEN_DIR="$VENV_DIR.broken-$(date +%Y%m%d-%H%M%S)"
+    warn "The virtual environment does not work. Moving it to $BROKEN_DIR (delete it once the app runs)"
+    mv "$VENV_DIR" "$BROKEN_DIR"
+fi
+
+if [[ ! -e "$VENV_DIR" ]]; then
+    info "Creating a virtual environment at $VENV_DIR..."
     "$PYTHON" -m venv "$VENV_DIR"
     ok "Virtual environment created"
 else
-    ok "Virtual environment found"
+    ok "Virtual environment works"
 fi
 
-# ── Ensure core dependencies are importable ─────────────────────────────────
-CORE_IMPORTS=(
-    streamlit
-    ollama
-    yaml
-    chromadb
-    sentence_transformers
-    psutil
-)
-
-needs_install=false
-for mod in "${CORE_IMPORTS[@]}"; do
-    if ! "$VENV_PYTHON" -c "import $mod" &>/dev/null; then
-        warn "Missing dependency: $mod"
-        needs_install=true
-    fi
-done
-
-if [[ "$needs_install" == true ]]; then
-    info "Installing/upgrading dependencies from requirements.txt..."
-    "$VENV_PYTHON" -m pip install --upgrade pip
-    "$VENV_PYTHON" -m pip install -r "$PROJECT_ROOT/requirements.txt"
-    ok "Dependencies installed"
-else
-    ok "Core dependencies are present"
+if ! "$VENV_PYTHON" -m pip --version &>/dev/null; then
+    warn "pip does not work. Restoring it..."
+    "$VENV_PYTHON" -m ensurepip --upgrade || warn "Could not restore pip, so nothing can be repaired"
 fi
+
+# ── Install everything into a new environment, repair a damaged one ─────────
+if ! "$VENV_PYTHON" -m pip show --quiet streamlit &>/dev/null; then
+    info "Installing dependencies from requirements.txt (this can take several minutes)..."
+    "$VENV_PYTHON" -m pip install -r "$PROJECT_ROOT/requirements.txt" \
+        || warn "Some packages did not install. Checking whether the app can run without them..."
+fi
+
+info "Checking dependencies..."
+if ! "$VENV_PYTHON" "$PROJECT_ROOT/scripts/repair_deps.py"; then
+    exit 1
+fi
+ok "Dependencies work"
 
 # ── Create required directories ─────────────────────────────────────────────
 mkdir -p \

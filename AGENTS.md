@@ -77,7 +77,7 @@ src/
   utils/          logger, SQLite cache, MLflow client (degrades gracefully), security audit logger, token counter
   handlers/       custom exceptions — the only exceptions code may raise
 config/           model_config.yaml (backends, features, security, MLflow) · prompt_templates.yaml · logging_config.yaml
-scripts/          setup, model/test-doc download, check.py (CI mirror), diagnose_rag, domain eval scripts
+scripts/          setup, repair_deps.py (dependency check + repair, used by run.sh), model/test-doc download, check.py (CI mirror), diagnose_rag, domain eval scripts
 docs/             learning modules 1–5, architecture, privacy, setup, lessons.md (permanent lessons)
 tests/            pytest, mirrors src/; @pytest.mark.integration = needs live Ollama (skipped in CI)
 data/             runtime data — gitignored except committed eval sets
@@ -90,7 +90,7 @@ Set up a fresh clone (creates `.venv`, installs deps, copies `.env`):
 ```bash
 python scripts/setup.py
 ```
-Launch the app (repairs env, starts Ollama, pulls default model, picks a free port):
+Launch the app (repairs missing, outdated or corrupted dependencies, starts Ollama, pulls default model, picks a free port):
 ```bash
 ./run.sh
 ```

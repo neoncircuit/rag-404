@@ -140,6 +140,24 @@ Validate/repair the environment without launching:
 ./run.sh --check
 ```
 
+Before every launch, `run.sh` imports each package the app needs and repairs what fails:
+
+```mermaid
+flowchart TD
+    A[run.sh] --> B{.venv runs?}
+    B -- no --> C[Move it to .venv.broken-date, build a new one]
+    B -- yes --> D{Every package imports and is new enough?}
+    C --> D
+    D -- yes --> E[Launch]
+    D -- missing or outdated --> F[Install it]
+    D -- corrupted --> G[Reinstall the same version]
+    F --> D
+    G --> D
+    D -- cannot be repaired --> H[Stop and list what is broken]
+```
+
+Repairs need the internet; a healthy environment starts offline. The optional `llama-cpp-python` backend is not checked.
+
 Or start it directly with Streamlit (requires manual venv activation and Ollama setup):
 ```bash
 streamlit run src/app/streamlit_app.py
