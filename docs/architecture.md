@@ -52,6 +52,8 @@ graph TB
     LLM --> LLMBackends
 ```
 
+A Next.js web app with a local FastAPI layer is being built to replace the Streamlit UI. Its design is in [Web app and API contract](web_api.md).
+
 ## Component Dependencies
 
 ```mermaid

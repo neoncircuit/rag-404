@@ -6,40 +6,9 @@ Showcase plan for AI engineering interviews: baseline → web app → measured f
 
 Slug prefixes name the phase, not the sprint: `p5-*` runs before `p2-*`.
 
-## Sprint 002 — Web app (Next.js frontend, local Python API)
+## Sprint 002 — Web app
 
-Goal: the project can be shown to an interviewer in a browser, still fully offline. Demo-ready after `p5-web-chat`; everything after that adds to a working demo.
-
-Start only when: sprint-001 is closed with at least the legal baseline recorded.
-
-Decisions (James, 2026-12-22: Next.js + TypeScript, `apps/` split):
-
-- `apps/frontend/` = Next.js, TypeScript strict, pnpm. Built with `output: "export"` to static files that the API serves: one process, one address, Node needed only to build.
-- `apps/backend/` = thin FastAPI layer (package `apps.backend`). It calls `RAGPipeline`; it holds no RAG logic. `src/` does not move this sprint.
-- API and page share one origin on `127.0.0.1`. Requests with a foreign `Host` or `Origin` are rejected; no CORS.
-- One generation at a time: the GPU fits one 7B model. A second request gets a clear "busy" reply.
-- Offline: Next.js telemetry off, fonts and icons bundled, no CDN.
-- Streamlit keeps working until `p5-retire-streamlit`.
-
-```mermaid
-flowchart LR
-    B[Browser] -->|same origin, 127.0.0.1| A[apps/backend FastAPI]
-    A -->|static files| F[apps/frontend build]
-    A --> P[src/rag RAGPipeline, 4 security layers]
-    P --> O[Ollama]
-    P --> C[(Chroma)]
-```
-
-- [ ] `p5-web-rules` — planner task, no code: AGENTS.md rule 18 allows this UI, Allowed dependencies gain `fastapi`, `uvicorn`, `python-multipart` and the frontend packages, Layout/Commands/Env updated; `docs/architecture.md` gets the API contract (endpoints, event types, errors)
-- [ ] `p5-stream-result` — sources and validation belong to each `query_stream()` call instead of shared pipeline attributes; a test runs two interleaved streams and each gets its own sources; `query()` parity test green; `pipeline.py` does not grow
-- [ ] `p5-api` — endpoints for chat (streamed tokens, then sources + validation), documents, collections, models, settings, status; tests with fakes for every endpoint, foreign `Host`/`Origin` rejected, upload size and type limits, busy reply, refusal and blocked-injection responses
-- [ ] `p5-web-chat` — chat page: streaming, sources with page and score, refusal and safety warnings, domain disclaimer; component tests; a browser check shows no request leaves `127.0.0.1`. **Demo checkpoint**
-- [ ] `p5-dev-commands` — `make dev` and `pnpm dev` start API + frontend with live reload; `run.sh` builds the frontend when needed and repairs `node_modules` from the lockfile; CI job for frontend lint, types, tests and build; Docker image builds both
-- [ ] `p5-web-results` — results page reading `data/outputs/eval/*.json`: basic vs full per category, sample counts, judge and commit shown; no typed-in numbers (rule 7)
-- [ ] `p5-web-documents` — upload, extraction preview, summarise, delete, collections, model and settings, matching the Streamlit app
-- [ ] `p5-retire-streamlit` — only after a feature checklist against Streamlit passes: remove `src/app/`, the dependency and its docs
-
-If time runs short, drop from the bottom: Streamlit already covers those features.
+Opened 2026-12-22. Its tasks are in `current_sprint.md` only.
 
 ## Sprint 003 — Candidate fixes, chosen by data
 

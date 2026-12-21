@@ -1,0 +1,141 @@
+# Web app and API contract
+
+What the Next.js page (`apps/frontend/`) and the local API (`apps/backend/`) promise each other. Both sides are built from this file. **Planned:** none of it exists until the `p5-*` tasks land; change this file first if the design changes.
+
+```mermaid
+sequenceDiagram
+    participant B as Browser page
+    participant A as API (127.0.0.1)
+    participant P as RAGPipeline
+    B->>A: POST /api/chat
+    A->>A: Check Host, Origin and body
+    A->>P: query_stream() in one worker thread
+    P-->>A: sources (layers 1-3 applied)
+    A-->>B: event: sources
+    loop each token
+        P-->>A: token
+        A-->>B: event: token
+    end
+    P-->>A: layer 4 result
+    A-->>B: event: done
+```
+
+## Ground rules
+
+1. **No RAG logic in the API.** It checks input, calls `src/` and turns results into JSON. The four security layers stay in the pipeline.
+2. **One origin.** In normal use the API serves the built page and `/api/*` on `http://127.0.0.1:8404`. No CORS headers.
+3. **No outside requests.** FastAPI's `/docs` and `/redoc` pages load scripts from a CDN, so they are switched off (`docs_url=None, redoc_url=None`). The page bundles its fonts and icons. Next.js telemetry is off.
+4. **Conversations stay in browser memory.** The page sends history with each question. The server never stores it, and the page does not use `localStorage` or cookies.
+5. **Cloud judges are not offered in the web app.** The Streamlit evaluation panel is deliberately not carried over; evaluation stays in `scripts/run_eval.py`.
+
+## Request checks
+
+| Check | Rule | Failure |
+|---|---|---|
+| `Host` | Must be in `web.allowed_hosts` (default `127.0.0.1` and `localhost` on the app's port). Stops DNS rebinding | 403 `forbidden_origin` |
+| `Origin` | If present, must be the app's own origin. If absent and `Sec-Fetch-Site` is `cross-site` or `same-site`, reject | 403 `forbidden_origin` |
+| JSON body | Unknown fields rejected; numbers outside the ranges below rejected | 422 `invalid_request` |
+| Upload | One file; `.pdf`, `.txt`, `.md` or `.docx`; at most `web.max_upload_mb` (50), counted while reading | 415 or 413 |
+
+Every response carries a Content-Security-Policy with `default-src 'self'` and `connect-src 'self'`. The Next.js export contains inline scripts: allow them by hash, not with `'unsafe-inline'`.
+
+## Answering a question
+
+`POST /api/chat`
+
+```json
+{
+  "question": "What did the court decide?",
+  "history": [{"role": "user", "content": "..."}, {"role": "assistant", "content": "..."}],
+  "settings": {
+    "domain": "legal", "temperature": 0.2, "max_tokens": 512,
+    "n_results": 5, "min_confidence": 0.3
+  }
+}
+```
+
+| Field | Allowed | Default |
+|---|---|---|
+| `question` | 1–1000 characters. The sanitizer silently cuts longer text, so the API rejects it instead | required |
+| `history` | At most 20 messages | `[]` |
+| `domain` | `default`, `legal`, `medical`. Never free prompt text | `default` |
+| `temperature` | 0–1.5 | 0.2 |
+| `max_tokens` | 64–2048 | 512 |
+| `n_results` | 1–20 | 5 |
+| `min_confidence` | 0–1 | 0.3 |
+
+The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page reads it with `fetch`. Events, in order:
+
+| Event | Data | Count |
+|---|---|---|
+| `sources` | `{"sources": [Source]}`; an empty list for a low-confidence refusal | exactly 1 |
+| `token` | `{"text": "..."}` | 0 or more |
+| `done` | `{"refusal": null \| "low_confidence", "validation": {"passed": true, "warnings": []}, "latency_ms": 3600}` | 1, unless `error` |
+| `error` | `{"code": "...", "message": "..."}`; ends the stream | 0 or 1 |
+
+- `Source` = `{"index": 1, "filename": "case.pdf", "page": 3, "score": 0.57, "snippet": "first 500 characters", "ocr_backend": null}`. `index` matches the `[1]` in the answer. File paths on disk are never sent.
+- `refusal` covers only the pipeline's own confidence check. When the model itself says the context has no answer, that is normal answer text.
+- **Layer 4 runs after the text has been shown**, as it does in Streamlit today. If `validation.passed` is false, the page must show the warning on that answer.
+- A stream that ends without `done` or `error` counts as failed.
+
+**The page shows answers as text with basic formatting only.** No images, raw HTML or clickable links from the model: an image address in an answer could send document text to an outside server.
+
+## Long-running work
+
+- **One job at a time**, because the GPU fits one 7B model. Chat, summary, upload, collection switch and model switch share one lock. A second request gets 409 `busy` straight away; it does not queue. Reads such as status and documents still work.
+- **Run each stream from start to finish in one worker thread** and pass events through a queue. Letting the web framework resume the generator on different threads loses the MLflow run, because MLflow tracks it per thread.
+- **If the browser disconnects**, stop generating, close the generator in its own thread, and release the lock.
+
+## Other endpoints
+
+| Method and path | Does | Returns |
+|---|---|---|
+| `GET /api/health` | Server is up; no model call | `{"status": "ok"}` |
+| `GET /api/status` | Memory, GPU, Ollama reachable, model, collection, chunk count, busy or not | status object |
+| `GET /api/settings` | Defaults and ranges, so the page does not repeat them | settings object |
+| `GET /api/models` | Installed models and the current one | `{"current": "...", "models": [{"name": "...", "size_gb": 4.7}]}` |
+| `PUT /api/models/current` | Load another installed model | the new current model |
+| `GET /api/documents` | Documents in the current collection | `[{"document_id", "filename", "file_type", "chunk_count"}]` |
+| `POST /api/documents/preview` | Extract text without storing it | first 2000 characters, page count, quality message |
+| `POST /api/documents` | Ingest one file | `{"filename", "chunks_created", "seconds"}` |
+| `DELETE /api/documents/{document_id}` | Delete it from the vector store **and the keyword index** | 204 |
+| `POST /api/documents/{document_id}/summary` | Summarise | same stream as chat: empty `sources`, then `token`, then `done` |
+| `GET /api/collections`, `POST /api/collections` | List; create | names and the current one |
+| `PUT /api/collections/current` | Switch | the new current collection |
+| `DELETE /api/collections/{name}` | Delete; the current one is refused with 409 `in_use` | 204 |
+| `GET /api/evals`, `GET /api/evals/{name}` | List and read `data/outputs/eval/*.json`; `name` must match a listed file | results JSON |
+
+Known bug to fix in `p5-web-documents`: `BM25Retriever` keeps deleted documents in memory, so hybrid search can still quote them until a restart. The same index is also empty after a restart and is not separated by collection.
+
+## Errors
+
+`{"error": {"code": "busy", "message": "Another answer is being generated."}}`
+
+| Status | Code | When |
+|---|---|---|
+| 403 | `forbidden_origin` | Host or Origin check failed |
+| 404 | `not_found` | Unknown document, collection, model or results file |
+| 409 | `busy`, `in_use` | Job running; deleting the current collection |
+| 413, 415 | `file_too_large`, `unsupported_file` | Upload checks |
+| 422 | `invalid_request` | Body failed validation |
+| 422 | `blocked_content` | `SecurityValidationError` or `ContentSanitizationError` from a security layer |
+| 422 | `extraction_failed` | `DocumentIngestionError`, or no text found |
+| 503 | `llm_unavailable` | `OllamaConnectionError`, `ModelLoadError`, `InsufficientMemoryError` |
+| 500 | `internal` | Anything else. Details go to the log, never to the page |
+
+Messages never include file paths, prompts or document text. After a stream has started, the status is already 200, so the same codes arrive as an `error` event.
+
+## Settings and commands to add
+
+The task that builds each part adds it to `AGENTS.md`, `.env.example` and `config/` in the same change (rule 16).
+
+- `config/model_config.yaml` → `web:` with `host: 127.0.0.1`, `port: 8404`, `allowed_hosts`, `max_upload_mb: 50`, `dev_origin: null` (`p5-api`).
+- `.env` → `WEB_PORT=8404` (`p5-api`).
+- `make dev` and `pnpm dev` → API plus the Next.js dev server, which forwards `/api` to the API. Forwarding applies in development only, because a static export does not support it. Check that tokens arrive one by one through it (`p5-dev-commands`).
+- Docker must listen on `0.0.0.0` inside the container, so publish the port as `127.0.0.1:8404:8404`. Today's `docker-compose.yaml` publishes Streamlit on every network interface (`p5-dev-commands`).
+
+## Test rules
+
+- API tests use fakes for the pipeline, models and vector store: no network, no Ollama.
+- Frontend unit tests use a fake `fetch`.
+- One browser test starts the real page and API with a fake pipeline, asks a question, and fails on any request that leaves `127.0.0.1`.

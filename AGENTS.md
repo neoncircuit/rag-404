@@ -26,14 +26,15 @@ Read `README.md` (scope) and `docs/architecture.md` (technical) before any task.
 15. Never read, print, or commit `.env` or real secrets. `.env.example` only.
 16. Layout, Commands and Env are updated in the same diff that changes them.
 17. Permanent lessons go to `docs/` (`docs/lessons.md`), never left in task notes.
-18. Out of scope: Unlimited-OCR / any GPU OCR backend, vLLM/SGLang in the stack, hosted vector DBs, Flask or other UI rewrite, cloud deploy as the default story.
+18. Out of scope: Unlimited-OCR / any GPU OCR backend, vLLM/SGLang in the stack, hosted vector DBs, any UI other than the Next.js app in `apps/` (Streamlit stays until `p5-retire-streamlit`), cloud deploy as the default story.
 
 ### Project conventions
 - **Code**: docstring description on a new line after `"""`, then `Args:` / `Returns:`. Absolute imports from root (`from src.rag.chunker import TextChunker`), no relative imports. stdlib → third-party → local. Raise custom exceptions from `src/handlers/error_handler.py`, never bare `Exception`; chain with `raise ... from err`.
+- **Web app**: TypeScript strict, pnpm only, `apps/` imports from `src/` and never the other way round. The API listens on `127.0.0.1` only (inside Docker the published port is limited to it instead). No request from the page or its build may load fonts, scripts or images from another host.
 - **Docs**: every terminal command in its own fenced block with a label line before it (copy-pastable). Every doc has at least one flow diagram (mermaid preferred).
 - **Environment**: the virtualenv is `.venv`, auto-activated on entering the repo in WSL (direnv `.envrc`). `scripts/setup.py` must take a fresh clone to runnable.
 - **CI**: run `python scripts/check.py` until clean before any push; it mirrors GitHub Actions.
-- **Structure**: the repo root is the boundary — never reference or navigate above it. New code goes in an existing `src/` module; no new top-level directories without asking.
+- **Structure**: the repo root is the boundary — never reference or navigate above it. New code goes in an existing `src/` module, or in `apps/` for the web app; no new top-level directories without asking.
 - **Principles**: simplest change that works; find root causes, no temporary fixes; touch only what the task needs. For non-trivial changes, ask whether there is a more elegant way before handing off — but don't over-engineer obvious fixes. Failing tests or CI inside your task's scope: fix them without asking; outside scope: note in handoff.md.
 
 ## Roles (tool-agnostic)
@@ -60,11 +61,16 @@ Pipeline: **planner → coder → reviewer → human commits**. Any tool may fil
 - **Runtime** (`requirements.txt`): `ollama`, `llama-cpp-python`, `sentence-transformers`, `chromadb`, `rank-bm25`, `streamlit`, `pypdf`, `python-docx`, `pyyaml`, `psutil`, `numpy`, `mlflow`.
 - **Eval-only, optional**: `google-genai`, `anthropic` (judge backends; lazy-imported).
 - **Optional extras**: `ocrmypdf` (`requirements-ocr.txt`, + Tesseract binary).
+- **Web API runtime** (added to `requirements.txt` by `p5-api`; already installed through other packages): `fastapi`, `uvicorn`, `python-multipart`.
+- **Frontend** (`apps/frontend/package.json` with a committed `pnpm-lock.yaml`): `next`, `react`, `react-dom`. Dev only: `typescript`, `@types/*`, `tailwindcss`, `@tailwindcss/postcss`, `eslint`, `eslint-config-next`, `vitest`, `jsdom`, `@testing-library/react`, `@playwright/test`. No component library, state library or HTTP client.
 - **Dev/test**: `pytest`, `pytest-cov`, `ruff`; notebooks: `jupyter`, `ipywidgets`, `matplotlib`, `seaborn`.
 - **Forbidden**: LangChain, LlamaIndex, OpenAI SDK, Pinecone/Weaviate/any hosted vector DB, any runtime cloud inference client.
 
 ## Layout
 ```
+apps/             web app, built during sprint-002 (contract: docs/web_api.md)
+  backend/        FastAPI layer over RAGPipeline; no RAG logic
+  frontend/       Next.js + TypeScript page, built to static files the API serves
 src/
   llm/            LLM backends behind LocalLLMBase (Ollama, llama.cpp) + embedding client; create_client() factory
   rag/            pipeline.py orchestrates ingest/query/summarize; chunker, retriever, vectorstore (Chroma),
