@@ -24,7 +24,7 @@ Goal: the 5→1 footnote failure is fixed without any category regressing, and p
 
 Goal: cold boot → demo-ready in one command; a ~5-minute run of show that never depends on luck.
 
-- [ ] `p3-prepare-demo` — `scripts/prepare_demo.py`: ingest the court judgment into a `demo` collection, warm Ollama + embedding + reranker models
+- [ ] `p3-prepare-demo` — `scripts/prepare_demo.py`: ingest the legal sample article into a `demo` collection, warm Ollama + embedding + reranker models
 - [ ] `p3-compare-mode` — Streamlit Compare mode: one question, two configs side by side (answer, sources with page + score, route reason, latency); new module, don't grow `components.py`
 - [ ] `p3-demo-script` — `docs/demo_script.md` (mermaid): factual + citations → out-of-scope refusal → injection blocked (audit log) → Compare mode on the footnote query → Wi-Fi off, still answers
 - [ ] `p3-backup-recording` — James records a full run as fallback

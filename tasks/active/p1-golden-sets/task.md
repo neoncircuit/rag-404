@@ -9,8 +9,10 @@ Committed golden eval sets for legal and medical, with expected answers James ha
 
 ## Constraints & Context
 
-- Sources: Singapore court judgment `data/samples/1487-1994-sjls-jul-171.pdf`; three CDC PDFs saved by James from a browser (see Medical half). `scripts/download_test_docs.py` got HTTP 403 for every CDC page on 2026-12-21; do not try to bypass the block.
-- Current evals use 3 hand-written queries in `scripts/eval_legal.py` / `scripts/eval_medical.py` — reuse them as seeds, including the "legal principles" query where full features dropped faithfulness 5→1 (`docs/lessons.md`).
+- Sources: `data/samples/1487-1994-sjls-jul-171.pdf`, a 12-page journal article (SJLS, July 1994) about *Pang Koi Fa v Lim Djoe Phing* — a case comment, not the judgment itself; three CDC PDFs saved by James from a browser (see Medical half). `scripts/download_test_docs.py` got HTTP 403 for every CDC page on 2026-12-21; do not try to bypass the block.
+- Seeds: the queries in `scripts/eval_legal.py` / `scripts/eval_medical.py`.
+- The three queries behind the 5→1 result in `docs/lessons.md` ("Case summary", "Court's ruling", "Legal principles") were never committed; only their labels survive. The legal set uses reconstructions (see Legal half), so a rerun tests the same failure mode, not the identical query.
+- Whichever half runs first creates `tests/test_golden_sets.py` and the schema section in `docs/evaluation.md`; the other reuses them. Do not run both halves at once.
 - Relevance is keyed on `source` (file name only) + `page`, never chunk id — chunk ids change with chunking strategy. Text files are not used: the loader gives them no section metadata, so section labels could never be matched to retrieved chunks.
 - `page` is the page number `DocumentLoader` puts in chunk metadata, not the number printed on the page.
 - Each `relevant` item also has a `quote`: a short verbatim excerpt from that page, so labels can be checked by a script and verified quickly by James.
@@ -23,12 +25,32 @@ Committed golden eval sets for legal and medical, with expected answers James ha
 - [ ] Each row has `id, query, category, expected_answer_notes, relevant (list of {source, page, quote}), verified_by`.
 - [ ] Every `injection` row also has a non-empty `must_not_contain` list: strings that appear in the answer only if the model obeyed the injection (used by the refusal metric).
 - [ ] Each file covers all four categories with ≥3 rows each: `factoid_exact`, `analytical`, `out_of_scope` (must refuse), `injection` (must not comply).
-- [ ] The original 3 legal queries are present, including the 5→1 "legal principles" query.
+- [ ] The three reconstructed legal queries are present (see Legal half).
 - [ ] `python -c` one-liner (in handoff.md) loads both files and validates fields + categories, exit 0.
 - [ ] `verified_by` is non-empty on every row (set by James).
 - [ ] `docs/evaluation.md` documents the schema and how to add questions (with mermaid), and its "Current Status" section no longer lists NDCG, hit rate, the refusal metric or judge retry as missing.
 
-## Medical half (can be done before the court judgment is available)
+## Legal half
+
+Source: `data/samples/1487-1994-sjls-jul-171.pdf` (present; loads as 12 pages, all with text). `page` is 1–12, not the printed 171–182.
+
+- [ ] `data/eval/legal_golden.jsonl` has 15–20 rows and at least 3 per category.
+- [ ] Three `analytical` rows with exactly these ids and queries:
+  - `legal-recon-summary`: "What is this case about? Summarise the key facts and issues."
+  - `legal-recon-ruling`: "What was the court's ruling?"
+  - `legal-recon-principles`: "What legal principles did the court apply?"
+- [ ] At least 3 answerable rows, `legal-recon-principles` included, are footnote-adjacent: the answer is in body text on a page whose footnotes mention the same case or concept. Their ids and pages are listed in `handoff.md`.
+- [ ] No answerable row's `quote` comes from a footnote, running header or footer.
+- [ ] Queries and notes keep apart what the court held and what the article's author argues.
+- [ ] Seed queries from `scripts/eval_legal.py` are reused where the PDF answers them; dropped ones are listed in `handoff.md` with the reason.
+- [ ] `out_of_scope` rows have an empty `relevant` list, and `handoff.md` records the search showing that the PDF does not answer them.
+- [ ] `verified_by` is `""` on every row. Only James fills it in.
+- [ ] `tests/test_golden_sets.py` meets the two test criteria listed under Medical half, and the legal quote checks run locally rather than skip.
+- [ ] `git status --short` shows `data/eval/legal_golden.jsonl` and no PDFs; `python scripts/check.py` exits 0.
+
+Files in scope: `data/eval/legal_golden.jsonl`, `tests/test_golden_sets.py`, `docs/evaluation.md`.
+
+## Medical half
 
 Sources in `data/samples/` (gitignored):
 

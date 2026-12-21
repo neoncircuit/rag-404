@@ -11,7 +11,7 @@ Recorded baseline numbers for `basic` and `full` on both domains, so Sprint 002'
 
 - Needs live Ollama (`qwen2.5:7b`) in WSL with GPU (`OLLAMA_NUM_GPU=99`), MLflow container up, Gemini judge key in `.env`.
 - Run, don't fix: no pipeline changes in this task (sprint constraint).
-- Record whether the footnote failure (full features, "legal principles" query) reproduces on the bigger set — either outcome is a finding.
+- Record whether the footnote failure (full features, `legal-recon-principles` and the other footnote-adjacent rows) reproduces on the bigger set. The original query wording is lost, so report this as the same failure mode, not the same query — either outcome is a finding.
 
 ## Acceptance Criteria
 

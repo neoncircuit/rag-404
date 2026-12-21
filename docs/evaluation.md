@@ -169,7 +169,7 @@ MLflow tracking is also disabled by default (`mlflow.enabled: false`); when disa
 
 ## Running an Evaluation
 
-The legal runner ingests the sample court document and compares feature configurations with the local Ollama judge:
+The legal runner ingests the sample legal article (a case comment) and compares feature configurations with the local Ollama judge:
 
 ```bash
 python scripts/eval_legal.py

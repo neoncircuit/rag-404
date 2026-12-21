@@ -62,7 +62,7 @@ pytest tests/ -v -k "not integration"
 
 ### Legal evaluation
 
-The legal-domain evaluation script ingests the sample court document in `data/samples/1487-1994-sjls-jul-171.pdf` and scores the pipeline on a set of legal queries.
+The legal-domain evaluation script ingests the sample legal article (a case comment) in `data/samples/1487-1994-sjls-jul-171.pdf` and scores the pipeline on a set of legal queries.
 
 ```bash
 python scripts/eval_legal.py

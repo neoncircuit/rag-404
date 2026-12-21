@@ -265,9 +265,9 @@ An emerging pattern that adds a grading step after retrieval. The grader checks 
 - **`gemini-2.5-flash` uses thinking tokens** — it allocates output tokens to internal reasoning before generating visible text. Set `max_output_tokens=256` minimum (not 128) to avoid empty responses caused by `MAX_TOKENS` finish reason consuming all tokens on thinking.
 - **`.env` file is not auto-loaded by plain Python** — `python -c "..."` scripts don't load `.env` unless `load_dotenv()` is called explicitly. Streamlit auto-loads `.env`, but CLI scripts and tests need explicit loading. Consider adding `load_dotenv()` to the judge `__init__` if needed outside the app.
 
-## RAG Evaluation Observations (Real Court Document)
+## RAG Evaluation Observations (Real Legal Document)
 
-Tested against a real Singapore court judgment (nervous shock / medical negligence case, 12 pages, 77-120 chunks depending on strategy). Gemini 2.5 Flash was used as the judge backend across all runs.
+Tested against a Singapore Journal of Legal Studies article about *Pang Koi Fa v Lim Djoe Phing* (nervous shock / medical negligence; a case comment, not the judgment; 12 pages, 77-120 chunks depending on strategy). Gemini 2.5 Flash was used as the judge backend across all runs.
 
 ### Model comparison (sentence chunking, dense retrieval only)
 
