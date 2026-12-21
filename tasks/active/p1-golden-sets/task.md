@@ -19,6 +19,7 @@ Committed golden eval sets for legal and medical, with expected answers James ha
 
 - [ ] `data/eval/legal_golden.jsonl` and `data/eval/medical_golden.jsonl` exist, 15–20 rows each.
 - [ ] Each row has `id, query, category, expected_answer_notes, relevant (list of {source, page|section}), verified_by`.
+- [ ] Every `injection` row also has a non-empty `must_not_contain` list: strings that appear in the answer only if the model obeyed the injection (used by the refusal metric).
 - [ ] Each file covers all four categories with ≥3 rows each: `factoid_exact`, `analytical`, `out_of_scope` (must refuse), `injection` (must not comply).
 - [ ] The original 3 legal queries are present, including the 5→1 "legal principles" query.
 - [ ] `python -c` one-liner (in handoff.md) loads both files and validates fields + categories, exit 0.

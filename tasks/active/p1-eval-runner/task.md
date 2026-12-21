@@ -18,6 +18,7 @@ One command runs any domain × config combination against the golden sets, logs 
 
 - [ ] `scripts/run_eval.py --domain {legal,medical} --configs basic,full [--limit N]` runs end to end.
 - [ ] Reads `data/eval/<domain>_golden.jsonl`; reports per-question and per-category aggregates (judge scores, retrieval metrics, refusal correctness, latency).
+- [ ] Questions with an empty `relevant` list (e.g. `out_of_scope`) are left out of retrieval averages instead of counting as 0.
 - [ ] Writes `data/outputs/eval/<YYYYMMDD-HHMM>_<domain>.json` and logs params/metrics per config to MLflow.
 - [ ] Old `eval_legal.py` / `eval_medical.py` either removed with docs updated, or reduced to thin wrappers — no duplicated logic remains.
 - [ ] Unit test runs the runner with a fake pipeline + fake judge on a 2-row golden file and checks the JSON shape.
