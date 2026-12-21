@@ -8,6 +8,7 @@ live in `tasks/` beside this file.
 | 2026-12-02 | p0-repo-hygiene | Ignore rules fixed, stale docs corrected, 3 months of work committed in 11 groups and pushed | `python scripts/check.py` exit 0 (406 passed); commit coverage 130/130; reviewer PASS |
 | 2026-12-21 | p1-ci-repair | CI triggers on `master`, ruff pinned to 0.17.8, five shell scripts executable | `python scripts/check.py` exit 0 (406 passed); reviewer PASS; GitHub CI not yet run at review |
 | 2026-12-21 | p1-eval-metrics | NDCG@k, hit rate@k, refusal metric, judge retry on 429s | `python scripts/check.py` exit 0 (449 passed); reviewer PASS after fixes |
+| 2026-12-22 | p1-eval-runner | `scripts/run_eval.py` replaces both domain scripts; isolated stores, page-level metrics, results JSON + MLflow; reranker override fixed | `python scripts/check.py` exit 0 (486 passed); real Ollama run; reviewer PASS after fixes; Gemini judge not yet run |
 
 ## Not Completed
 

@@ -52,16 +52,16 @@ One command runs any domain × config combination against the golden sets, logs 
 
 ## Acceptance Criteria
 
-- [ ] `scripts/run_eval.py --domain {legal,medical} --configs basic,full [--limit N]` exists; `--help` exits 0 without loading a model.
-- [ ] `git grep -nE "eval_legal|eval_medical" -- src scripts tests docs AGENTS.md` returns nothing.
-- [ ] A unit test runs `basic` and `full` with a fake pipeline and fake judge on a small golden file covering all four categories, and checks the JSON fields listed above.
-- [ ] Unit tests also cover: each configuration gets a different temporary store and `data/embeddings/` is never used; repeated pages are dropped; rows with empty `relevant` are left out of averages; a 0.0 score and a judge exception both become `null` and are left out of averages; a blocked injection counts as correct; one failing question does not stop the run; MLflow being down still writes the JSON.
-- [ ] Unit tests cover the exit-1 cases: missing golden file, missing PDF, unverified rows, failed judge preflight.
-- [ ] A local smoke run with real Ollama, `python scripts/run_eval.py --domain legal --configs basic,full --limit 1` with the Ollama judge, exits 0; its command, duration and JSON path are in `handoff.md`. Its scores are not reported as results.
-- [ ] `data/embeddings/` is unchanged by the smoke run (listing before and after in `handoff.md`).
-- [ ] `docs/evaluation.md` has a labelled command block per run mode, a mermaid flow of the runner, and the results JSON fields; the `AGENTS.md` domain evaluation command is updated.
-- [ ] `git diff HEAD --name-only`, ignoring `tasks/`, lists only files in scope.
-- [ ] `python scripts/check.py` exits 0.
+- [x] `scripts/run_eval.py --domain {legal,medical} --configs basic,full [--limit N]` exists; `--help` exits 0 without loading a model.
+- [x] `git grep -nE "eval_legal|eval_medical" -- src scripts tests docs AGENTS.md` returns nothing.
+- [x] A unit test runs `basic` and `full` with a fake pipeline and fake judge on a small golden file covering all four categories, and checks the JSON fields listed above.
+- [x] Unit tests also cover: each configuration gets a different temporary store and `data/embeddings/` is never used; repeated pages are dropped; rows with empty `relevant` are left out of averages; a 0.0 score and a judge exception both become `null` and are left out of averages; a blocked injection counts as correct; one failing question does not stop the run; MLflow being down still writes the JSON.
+- [x] Unit tests cover the exit-1 cases: missing golden file, missing PDF, unverified rows, failed judge preflight.
+- [x] A local smoke run with real Ollama, `python scripts/run_eval.py --domain legal --configs basic,full --limit 1` with the Ollama judge, exits 0; its command, duration and JSON path are in `handoff.md`. Its scores are not reported as results.
+- [x] `data/embeddings/` is unchanged by the smoke run (listing before and after in `handoff.md`).
+- [x] `docs/evaluation.md` has a labelled command block per run mode, a mermaid flow of the runner, and the results JSON fields; the `AGENTS.md` domain evaluation command is updated.
+- [x] `git diff HEAD --name-only`, ignoring `tasks/`, lists only files in scope.
+- [x] `python scripts/check.py` exits 0.
 
 ## Plan
 
@@ -73,9 +73,13 @@ One command runs any domain × config combination against the golden sets, logs 
 
 ## Status
 
-`todo`
+`done`
 
 ## Outcome
 
-Fill in when the task closes. What actually happened, and what would a future
-reader need to know? This is the raw material for the sprint retrospective.
+Closed 2026-12-22, review PASS after fixes. The first version passed its own tests,
+but its MLflow runs were empty and `full` never reranked: `rerank()` re-checked the
+config switch, so `use_reranking=True` did nothing. Lessons: fakes that accept any
+call hide missing ones, so assert on what was logged; and check that a feature really
+ran before comparing configurations. The review went beyond the listed files (see
+`review.md`). The Gemini judge has not been run yet: see `p1-baseline-run`.

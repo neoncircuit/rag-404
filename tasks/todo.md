@@ -43,3 +43,4 @@ Carried from `done/legacy-todo/todo.md`.
 - Parent–child chunking for long guidelines
 - Unlimited-OCR spike (GPU, optional) — out of scope per AGENTS.md rule 18 until proven
 - Docker air-gap redesign; live eval sidebar wiring
+- Split into `apps/frontend/` and `apps/backend/` (James's proposal, 2026-12-22) — only if a second frontend (e.g. React) or a separately run backend is wanted; revisit after the baseline. Give it its own sprint: a localhost-only API that keeps all four security layers first, then the folder move (~90 Python files plus Docker, `run.sh`, docs). Python package folders cannot contain hyphens. Needs AGENTS.md rule 18 (no UI rewrite) and Layout changed first
