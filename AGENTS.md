@@ -120,6 +120,10 @@ Domain evaluation (needs Ollama; judge config in `config/model_config.yaml`):
 ```bash
 python scripts/run_eval.py --domain legal --configs basic,full
 ```
+Start the local web API:
+```bash
+python -m apps.backend
+```
 
 ## Gitignored assets (rebuilt, not in git)
 - `models/*.gguf`, `models/embeddings/`, `models/reranker/` — `ollama pull <model>` or `scripts/download_models.py`; embeddings and reranker download on first use
@@ -128,7 +132,7 @@ python scripts/run_eval.py --domain legal --configs basic,full
 - `.env` — copied from `.env.example` by `scripts/setup.py`
 
 ## Env (`.env.example`)
-- `MODELS_DIR=models/`, `DATA_DIR=data/`, `LOG_LEVEL=INFO`, `STREAMLIT_PORT=8501`
+- `MODELS_DIR=models/`, `DATA_DIR=data/`, `LOG_LEVEL=INFO`, `STREAMLIT_PORT=8501`, `WEB_PORT=8404`
 - `ANONYMIZED_TELEMETRY=False` — Chroma telemetry off (also enforced in code)
 - `OLLAMA_HOST=http://localhost:11434`, `OLLAMA_NUM_GPU=99` (force GPU layers in WSL2)
 - `MLFLOW_TRACKING_URI=http://localhost:5000` — shared MLflow container; overrides config

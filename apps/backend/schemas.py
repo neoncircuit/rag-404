@@ -1,0 +1,93 @@
+"""
+Request models and limits for the chat endpoint.
+"""
+
+from typing import Any, Literal, get_args
+
+from pydantic import BaseModel, ConfigDict, Field
+
+Domain = Literal["default", "legal", "medical"]
+
+MAX_QUESTION_CHARS = 1000
+MAX_HISTORY_ITEMS = 20
+MAX_HISTORY_ITEM_CHARS = 20_000
+
+# Default, lowest and highest value of each number setting
+RANGES: dict[str, dict[str, float]] = {
+    "temperature": {"default": 0.2, "min": 0, "max": 1.5},
+    "max_tokens": {"default": 512, "min": 64, "max": 2048},
+    "n_results": {"default": 5, "min": 1, "max": 20},
+    "min_confidence": {"default": 0.3, "min": 0, "max": 1},
+}
+
+
+def _ranged(name: str) -> Any:  # Any: the result is assigned to float and int fields, as with Field()
+    """
+    Build a field from ``RANGES``.
+
+    Args:
+        name: Setting name.
+
+    Returns:
+        Pydantic field with its default and limits.
+    """
+    limits = RANGES[name]
+    return Field(default=limits["default"], ge=limits["min"], le=limits["max"])
+
+
+class StrictModel(BaseModel):
+    """
+    Base model that rejects unknown fields.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class HistoryItem(StrictModel):
+    """
+    One earlier message. An answer may be empty if the model returned no text.
+    """
+
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=MAX_HISTORY_ITEM_CHARS)
+
+
+class ChatSettings(StrictModel):
+    """
+    Options for one question.
+    """
+
+    domain: Domain = "default"
+    temperature: float = _ranged("temperature")
+    max_tokens: int = _ranged("max_tokens")
+    n_results: int = _ranged("n_results")
+    min_confidence: float = _ranged("min_confidence")
+
+
+class ChatRequest(StrictModel):
+    """
+    One question with the conversation before it.
+    """
+
+    # The pattern rejects a question made only of spaces
+    question: str = Field(min_length=1, max_length=MAX_QUESTION_CHARS, pattern=r"\S")
+    history: list[HistoryItem] = Field(default_factory=list, max_length=MAX_HISTORY_ITEMS)
+    settings: ChatSettings = Field(default_factory=ChatSettings)
+
+
+def describe_settings() -> dict:
+    """
+    List defaults and limits, so the page does not repeat them.
+
+    Returns:
+        Body of ``GET /api/settings``.
+    """
+    return {
+        "domain": {"default": "default", "options": list(get_args(Domain))},
+        **RANGES,
+        "limits": {
+            "question_chars": MAX_QUESTION_CHARS,
+            "history_items": MAX_HISTORY_ITEMS,
+            "history_item_chars": MAX_HISTORY_ITEM_CHARS,
+        },
+    }

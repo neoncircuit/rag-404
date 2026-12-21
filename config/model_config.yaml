@@ -33,6 +33,16 @@ embedding:
 models_directory: "models/"
 data_directory: "data/"
 
+# Local web API
+web:
+  host: "127.0.0.1"
+  port: 8404
+  allowed_hosts:
+    - "127.0.0.1"
+    - "localhost"
+  dev_origin: null
+  max_upload_mb: 50
+
 # PDF ingestion — default stays pypdf-only. OCR is optional and off by default.
 # Do not add ocrmypdf/Tesseract to main requirements.txt or the base Docker image.
 ingestion:

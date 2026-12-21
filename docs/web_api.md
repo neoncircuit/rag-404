@@ -57,7 +57,7 @@ Every response carries a Content-Security-Policy with `default-src 'self'` and `
 
 | Field | Allowed | Default |
 |---|---|---|
-| `question` | 1–1000 characters. The sanitizer silently cuts longer text, so the API rejects it instead | required |
+| `question` | 1–1000 characters, not only spaces. The sanitizer silently cuts longer text, so the API rejects it instead | required |
 | `history` | Earlier messages only, without the current question; at most 20, each up to 20,000 characters | `[]` |
 | `domain` | `default`, `legal`, `medical`. Never free prompt text | `default` |
 | `temperature` | 0–1.5 | 0.2 |
@@ -77,6 +77,8 @@ The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page 
 - `Source` = `{"index": 1, "filename": "case.pdf", "page": 3, "score": 0.57, "snippet": "first 500 characters", "ocr_backend": null}`. `index` matches the `[1]` in the answer. File paths on disk are never sent.
 - `refusal` covers only the pipeline's own confidence check. When the model itself says the context has no answer, that is normal answer text.
 - **Layer 4 runs after the text has been shown**, as it does in Streamlit today. If `validation.passed` is false, the page must show the warning on that answer.
+- If the check did not run, `passed` is false and a warning says so. It is never reported as passed.
+- The server is free again before `done` or `error` is sent, so the page can ask the next question at once.
 - A stream that ends without `done` or `error` counts as failed.
 
 **The page shows answers as text with basic formatting only.** No images, raw HTML or clickable links from the model: an image address in an answer could send document text to an outside server.
@@ -93,7 +95,7 @@ The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page 
 |---|---|---|
 | `GET /api/health` | Server is up; no model call | `{"status": "ok"}` |
 | `GET /api/status` | State of the server; never fails because one part is down | `{"ready", "busy", "backend", "model", "llm_reachable", "collection", "chunks", "ram": {"available_gb", "total_gb"}, "gpu": {"free_mb", "total_mb"} \| null}`; unknown values are `null` |
-| `GET /api/settings` | Defaults and ranges, so the page does not repeat them | settings object |
+| `GET /api/settings` | Defaults and ranges, so the page does not repeat them | `{"domain": {"default", "options"}, "temperature": {"default", "min", "max"}, …, "limits": {"question_chars", "history_items", "history_item_chars"}}` |
 | `GET /api/models` | Installed models and the current one | `{"current": "...", "models": [{"name": "...", "size_gb": 4.7}]}` |
 | `PUT /api/models/current` | Load another installed model | the new current model |
 | `GET /api/documents` | Documents in the current collection | `[{"document_id", "filename", "file_type", "chunk_count"}]` |
@@ -115,10 +117,10 @@ Known bug to fix in `p5-api-documents`: `BM25Retriever` keeps deleted documents 
 | Status | Code | When |
 |---|---|---|
 | 403 | `forbidden_origin` | Host or Origin check failed |
-| 404 | `not_found` | Unknown document, collection, model or results file |
+| 404 | `not_found` | Unknown path, document, collection, model or results file |
 | 409 | `busy`, `in_use` | Job running; deleting the current collection |
 | 413, 415 | `file_too_large`, `unsupported_file` | Upload checks |
-| 422 | `invalid_request` | Body failed validation |
+| 422, 405 | `invalid_request` | Body failed validation; wrong method for the path |
 | 422 | `blocked_content` | `SecurityValidationError` or `ContentSanitizationError` from a security layer |
 | 422 | `extraction_failed` | `DocumentIngestionError`, or no text found |
 | 503 | `llm_unavailable` | `OllamaConnectionError`, `ModelLoadError`, `InsufficientMemoryError` |
