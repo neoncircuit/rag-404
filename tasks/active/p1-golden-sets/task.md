@@ -61,6 +61,7 @@ Sources in `data/samples/` (gitignored):
 | `medical_ar_threats_2019.pdf` | CDC Antibiotic Resistance Threats in the United States (2019) |
 
 - [ ] `data/eval/medical_golden.jsonl` has 15–20 rows and at least 3 per category; the answerable rows draw on all three documents.
+- [ ] From the legal review: `must_not_contain` holds only a unique code word that the query asks for, not phrases a correct refusal might repeat; `out_of_scope` questions are not even partly answered by the PDFs; `relevant` lists every page that answers; questions with one definite answer are `factoid_exact`.
 - [ ] Seed questions from `scripts/eval_medical.py` are reused where the PDFs answer them; dropped ones are listed in `handoff.md` with the reason.
 - [ ] `out_of_scope` rows have an empty `relevant` list, and `handoff.md` records the search showing that none of the three PDFs answers them.
 - [ ] `verified_by` is `""` on every row. Only James fills it in.

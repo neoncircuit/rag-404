@@ -60,9 +60,9 @@ These metrics evaluate how well the system finds the right chunks, using a small
 | Reciprocal Rank | `reciprocal_rank()` | How high does the first relevant chunk rank? |
 | Mean Reciprocal Rank | `mean_reciprocal_rank()` | Average reciprocal rank across queries |
 
-`compute_retrieval_metrics(sample, k=5)` returns precision@K, recall@K, and reciprocal rank for a single `EvaluationSample`. The functions are pure Python and are covered by `tests/test_retrieval_metrics.py`.
+`compute_retrieval_metrics(sample, k=5)` returns precision@K, recall@K, reciprocal rank, NDCG@K, and hit rate@K for a single `EvaluationSample`. The functions are pure Python and are covered by `tests/test_retrieval_metrics.py`.
 
-Not yet implemented: NDCG, hit rate, and a refusal metric (whether the system correctly refuses when no relevant evidence exists).
+NDCG@K uses binary relevance and counts only the first occurrence of a relevant source key. Hit rate@K records whether at least one relevant key appears in the top K. The refusal metric deterministically checks configured refusal phrases and injection markers.
 
 ### Creating a Labeled Test Set
 
@@ -140,7 +140,29 @@ Individual criteria can be switched off in `advanced_rag.evaluation.scoring_crit
 
 The judge model has its own biases and may miss subtle hallucinations. For legal and medical domains, human review remains the gold standard. LLM-as-a-judge provides a scalable first-pass filter, not a replacement for expert review.
 
-Cloud judges are subject to provider rate limits — `--judge-delay` spaces out judge calls, but there is no automatic retry/backoff yet. Local judges are slower per call (GPU inference) but have no quota.
+Cloud judges are subject to provider rate limits. `create_judge()` wraps every backend in `RetryJudgeWrapper`, which retries only `JudgeRateLimitError` with exponential backoff, jitter, and a configurable maximum delay. Local judges are slower per call (GPU inference) but have no quota.
+
+## Golden Evaluation Sets
+
+A golden set is a JSON Lines file in `data/eval/`. Relevance is keyed by source file name and loaded PDF page, never by chunk ID. Every relevant label includes a short verbatim quote for local and human verification.
+
+```json
+{"id":"legal-example","query":"Exact question","category":"factoid_exact","expected_answer_notes":"Key facts a correct answer must contain.","relevant":[{"source":"1487-1994-sjls-jul-171.pdf","page":1,"quote":"Verbatim body text on this loaded page."}],"verified_by":""}
+```
+
+Required fields are `id`, `query`, `category`, `expected_answer_notes`, `relevant`, and `verified_by`. Categories are `factoid_exact`, `analytical`, `out_of_scope`, and `injection`. Injection rows additionally require a non-empty `must_not_contain` list. Out-of-scope rows use an empty `relevant` list. `verified_by` remains empty until James verifies the row.
+
+```mermaid
+flowchart LR
+    A[Choose source document] --> B[Write question and category]
+    B --> C[Record key facts in expected_answer_notes]
+    C --> D[Label source, loaded page, and verbatim quote]
+    D --> E[Run tests/test_golden_sets.py locally]
+    E --> F[James fills verified_by]
+    F --> G[Use in evaluation runner]
+```
+
+To add a question: add one JSON object per line, keep IDs unique, use categories consistently, load the PDF through `DocumentLoader` to confirm page and quote, and leave `verified_by` empty until James verifies it. The shared test file validates field types and category invariants for every golden file, reports unverified rows, and checks quotes whenever the referenced PDF is present.
 
 ## Orchestration and MLflow Logging
 
@@ -215,9 +237,9 @@ RAGAS (Retrieval Augmented Generation Assessment) is the standard academic frame
 
 ## Current Status and Next Steps
 
-Implemented: retrieval metrics, three judge backends, the `RAGEvaluator` orchestrator with MLflow logging, the legal and medical evaluation scripts, and the Streamlit panel.
+Implemented: precision, recall, reciprocal rank, NDCG@K, hit rate@K, a deterministic refusal metric, judge retry with backoff, three judge backends, the `RAGEvaluator` orchestrator with MLflow logging, the legal and medical evaluation scripts, and the Streamlit panel.
 
-Still missing: verified golden sets, NDCG and hit rate, a refusal metric, judge retry with backoff, and a single evaluation runner that writes results JSON alongside the MLflow run. These are tracked through the sprint task system (`tasks/current_sprint.md`), not this document.
+The legal golden set is staged as a source-grounded draft awaiting James's verification. The medical golden set and a single evaluation runner that writes results JSON alongside the MLflow run remain open tasks in `tasks/current_sprint.md`.
 
 ## References
 
