@@ -12,12 +12,12 @@
 
 Each entry maps to a folder in `tasks/active/`.
 
-- [ ] Web app rules and API contract (`active/p5-web-rules/`)
-- [ ] Per-call stream results (`active/p5-stream-result/`)
+- [x] Web app rules and API contract (`sprints/sprint-002/tasks/p5-web-rules/`)
+- [x] Per-call stream results (`sprints/sprint-002/tasks/p5-stream-result/`)
+- [ ] Stop false safety warnings on short questions (`active/p5-output-check/`)
 
 Next, in this order. A task has no folder until the planner creates it with `new-task.sh`; the planner then replaces its line here.
 
-- [ ] `p5-output-check` — the layer 4 topic check strips punctuation before comparing words, so short questions such as "Who was the plaintiff?" no longer get a false safety warning; tests for those and for a truly off-topic answer; `query()` / `query_stream()` parity
 - [ ] `p5-api` — endpoints for chat (sources, streamed tokens, then validation), documents, collections, models, settings, status; tests with fakes for every endpoint, foreign `Host`/`Origin` rejected, upload size and type limits, busy reply, refusal and blocked-injection responses
 - [ ] `p5-web-chat` — chat page: streaming, sources with page and score, refusal and safety warnings, domain disclaimer; component tests; a browser check shows no request leaves `127.0.0.1`. **Demo checkpoint**
 - [ ] `p5-dev-commands` — `make dev` and `pnpm dev` start API + frontend with live reload; `run.sh` builds the frontend when needed and repairs `node_modules` from the lockfile; CI job for frontend lint, types, tests and build; Docker image builds both

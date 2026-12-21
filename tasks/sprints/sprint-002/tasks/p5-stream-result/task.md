@@ -38,21 +38,20 @@ New `src/rag/answer_stream.py` with `AnswerStream`, an iterator of `str`:
 
 ## Acceptance Criteria
 
-- [ ] `git grep -n "last_stream\|_clear_stream_side_channel" -- src tests` finds nothing.
-- [ ] A test interleaves two streams on one pipeline, with different documents or fake results, and each stream keeps its own sources and validation result.
-- [ ] A test closes a stream after one token: `validation_passed` is `None`, the LLM fake's generator was closed, and the MLflow run ended.
-- [ ] A test covers the low-confidence refusal: `refusal == "low_confidence"`, `sources == []`, `validation_passed is True`, and the same text as `query()`.
-- [ ] A parity test: with the same fakes, `query()` and a fully read `query_stream()` give the same answer, sources, validation result and warnings, including a failing layer 4 check.
-- [ ] A test shows sources are set by the time the first token arrives, and that calling `query_stream()` without iterating does no work.
-- [ ] Streamlit uses the returned object and shows a warning when `validation_passed` is not `True`.
-- [ ] `wc -l src/rag/pipeline.py` is 788 or less.
-- [ ] `python scripts/check.py` exits 0.
+- [x] `git grep -n "last_stream\|_clear_stream_side_channel" -- src tests` finds nothing.
+- [x] A test interleaves two streams on one pipeline, with different documents or fake results, and each stream keeps its own sources and validation result.
+- [x] A test closes a stream after one token: `validation_passed` is `None`, the LLM fake's generator was closed, and the MLflow run ended.
+- [x] A test covers the low-confidence refusal: `refusal == "low_confidence"`, `sources == []`, `validation_passed is True`, and the same text as `query()`.
+- [x] A parity test: with the same fakes, `query()` and a fully read `query_stream()` give the same answer, sources, validation result and warnings, including a failing layer 4 check.
+- [x] A test shows sources are set by the time the first token arrives, and that calling `query_stream()` without iterating does no work.
+- [x] Streamlit uses the returned object and shows a warning when `validation_passed` is not `True`.
+- [x] `wc -l src/rag/pipeline.py` is 788 or less.
+- [x] `python scripts/check.py` exits 0.
 
 ## Status
 
-`todo`
+`done`
 
 ## Outcome
 
-Fill in when the task closes. What actually happened, and what would a future
-reader need to know? This is the raw material for the sprint retrospective.
+`query_stream()` returns an `AnswerStream` that holds its own sources, refusal and layer 4 result. An unfinished stream now reports its check as not run. The review found that layer 4 wrongly flags short questions, which became `p5-output-check`.

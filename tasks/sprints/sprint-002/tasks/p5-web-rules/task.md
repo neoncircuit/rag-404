@@ -22,9 +22,8 @@ The project rules allow the web app, and the page and API have one written contr
 
 ## Status
 
-`review`
+`done`
 
 ## Outcome
 
-Fill in when the task closes. What actually happened, and what would a future
-reader need to know? This is the raw material for the sprint retrospective.
+Rules and contract approved by James on 2026-12-22. Reading the code for it turned up two existing bugs, both assigned to later tasks: the keyword index keeps deleted documents (`p5-web-documents`), and Docker publishes the app on every network interface (`p5-dev-commands`).
