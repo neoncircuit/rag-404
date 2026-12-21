@@ -183,7 +183,7 @@ class RAGEvaluator:
         Returns:
             Complete EvaluationResult.
         """
-        start = time.monotonic()
+        start = time.perf_counter()
 
         if k <= 0:
             k = self._k
@@ -196,7 +196,7 @@ class RAGEvaluator:
             answer=sample.generated_answer,
         )
 
-        elapsed_ms = (time.monotonic() - start) * 1000
+        elapsed_ms = (time.perf_counter() - start) * 1000
 
         return EvaluationResult(
             sample=sample,
