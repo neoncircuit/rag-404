@@ -3,7 +3,7 @@
 **Sprint:** `sprint-001`
 **Status:** `ACTIVE`
 **Dates:** 2026-11-29 → 2026-12-06
-**Goal:** GitHub shows the real project, and we have a measured baseline (basic vs full features, legal + medical) on a verified golden set.
+**Goal:** GitHub shows the real project, and we have a measured baseline (basic vs full features, legal) on a verified golden set.
 
 > `Status: IDLE` means no sprint is running — do not invent scope.
 > `Status: ACTIVE` means work the tasks listed below.
@@ -13,7 +13,7 @@
 Each entry maps to a folder in `tasks/active/`.
 
 - [x] Repo hygiene before push (`sprints/sprint-001/tasks/p0-repo-hygiene/`)
-- [ ] Golden eval sets (legal + medical) (`active/p1-golden-sets/`)
+- [x] Golden eval set (legal) (`sprints/sprint-001/tasks/p1-golden-sets/`)
 - [x] NDCG, hit rate, refusal metric, judge retry (`sprints/sprint-001/tasks/p1-eval-metrics/`)
 - [x] Unified eval runner with MLflow + JSON results (`sprints/sprint-001/tasks/p1-eval-runner/`)
 - [ ] Baseline eval run (basic vs full) (`active/p1-baseline-run/`)
@@ -42,6 +42,7 @@ Mid-sprint calls worth remembering. One line each.
 
 - 2026-11-29: Adopted the sprint/task system; old flat `todo.md` archived to `done/legacy-todo/`, lessons moved to `docs/lessons.md`, old CLAUDE.md content ported into `AGENTS.md`.
 - 2026-11-29: Workflow — this Claude session plans and reviews; Cursor/OpenCode code, one task at a time.
+- 2026-12-22: Medical golden set and baseline moved to Sprint 003 (James); the CDC PDFs could not be downloaded. This sprint closes on the legal baseline.
 
 ## Agent Instructions
 

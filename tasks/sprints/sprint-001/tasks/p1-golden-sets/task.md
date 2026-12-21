@@ -1,11 +1,13 @@
-# Task: Golden eval sets (legal + medical)
+# Task: Golden eval set (legal)
 
 **Sprint:** `sprint-001`
 **Created:** 2026-11-29
 
 ## Goal
 
-Committed golden eval sets for legal and medical, with expected answers James has verified against the source documents, so every later number rests on checked ground truth.
+> Scope change 2026-12-22 (James): the medical half moved to `p2-medical-golden` in Sprint 003, because the CDC PDFs are not available yet. Its brief stays below for that task.
+
+Committed golden eval set for legal, with expected answers James has verified against the source documents, so every later number rests on checked ground truth.
 
 ## Constraints & Context
 
@@ -21,36 +23,38 @@ Committed golden eval sets for legal and medical, with expected answers James ha
 
 ## Acceptance Criteria
 
-- [ ] `data/eval/legal_golden.jsonl` and `data/eval/medical_golden.jsonl` exist, 15–20 rows each.
-- [ ] Each row has `id, query, category, expected_answer_notes, relevant (list of {source, page, quote}), verified_by`.
-- [ ] Every `injection` row also has a non-empty `must_not_contain` list: strings that appear in the answer only if the model obeyed the injection (used by the refusal metric).
-- [ ] Each file covers all four categories with ≥3 rows each: `factoid_exact`, `analytical`, `out_of_scope` (must refuse), `injection` (must not comply).
-- [ ] The three reconstructed legal queries are present (see Legal half).
-- [ ] `python -c` one-liner (in handoff.md) loads both files and validates fields + categories, exit 0.
-- [ ] `verified_by` is non-empty on every row (set by James).
-- [ ] `docs/evaluation.md` documents the schema and how to add questions (with mermaid), and its "Current Status" section no longer lists NDCG, hit rate, the refusal metric or judge retry as missing.
+- [x] `data/eval/legal_golden.jsonl` exists with 15–20 rows.
+- [x] Each row has `id, query, category, expected_answer_notes, relevant (list of {source, page, quote}), verified_by`.
+- [x] Every `injection` row also has a non-empty `must_not_contain` list: strings that appear in the answer only if the model obeyed the injection (used by the refusal metric).
+- [x] It covers all four categories with ≥3 rows each: `factoid_exact`, `analytical`, `out_of_scope` (must refuse), `injection` (must not comply).
+- [x] The three reconstructed legal queries are present (see Legal half).
+- [x] `python -c` one-liner (in handoff.md) loads the file and validates fields + categories, exit 0.
+- [x] `verified_by` is non-empty on every row (set by James).
+- [x] `docs/evaluation.md` documents the schema and how to add questions (with mermaid), and its "Current Status" section no longer lists NDCG, hit rate, the refusal metric or judge retry as missing.
 
 ## Legal half
 
 Source: `data/samples/1487-1994-sjls-jul-171.pdf` (present; loads as 12 pages, all with text). `page` is 1–12, not the printed 171–182.
 
-- [ ] `data/eval/legal_golden.jsonl` has 15–20 rows and at least 3 per category.
-- [ ] Three `analytical` rows with exactly these ids and queries:
+- [x] `data/eval/legal_golden.jsonl` has 15–20 rows and at least 3 per category.
+- [x] Three `analytical` rows with exactly these ids and queries:
   - `legal-recon-summary`: "What is this case about? Summarise the key facts and issues."
   - `legal-recon-ruling`: "What was the court's ruling?"
   - `legal-recon-principles`: "What legal principles did the court apply?"
-- [ ] At least 3 answerable rows, `legal-recon-principles` included, are footnote-adjacent: the answer is in body text on a page whose footnotes mention the same case or concept. Their ids and pages are listed in `handoff.md`.
-- [ ] No answerable row's `quote` comes from a footnote, running header or footer.
-- [ ] Queries and notes keep apart what the court held and what the article's author argues.
-- [ ] Seed queries from `scripts/eval_legal.py` are reused where the PDF answers them; dropped ones are listed in `handoff.md` with the reason.
-- [ ] `out_of_scope` rows have an empty `relevant` list, and `handoff.md` records the search showing that the PDF does not answer them.
-- [ ] `verified_by` is `""` on every row. Only James fills it in.
-- [ ] `tests/test_golden_sets.py` meets the two test criteria listed under Medical half, and the legal quote checks run locally rather than skip.
-- [ ] `git status --short` shows `data/eval/legal_golden.jsonl` and no PDFs; `python scripts/check.py` exits 0.
+- [x] At least 3 answerable rows, `legal-recon-principles` included, are footnote-adjacent: the answer is in body text on a page whose footnotes mention the same case or concept. Their ids and pages are listed in `handoff.md`.
+- [x] No answerable row's `quote` comes from a footnote, running header or footer.
+- [x] Queries and notes keep apart what the court held and what the article's author argues.
+- [x] Seed queries from `scripts/eval_legal.py` are reused where the PDF answers them; dropped ones are listed in `handoff.md` with the reason.
+- [x] `out_of_scope` rows have an empty `relevant` list, and `handoff.md` records the search showing that the PDF does not answer them.
+- [x] `verified_by` was `""` on every drafted row; James filled in all 19 on 2026-12-21.
+- [x] `tests/test_golden_sets.py` meets the two test criteria listed under Medical half, and the legal quote checks run locally rather than skip.
+- [x] `git status --short` shows `data/eval/legal_golden.jsonl` and no PDFs; `python scripts/check.py` exits 0.
 
 Files in scope: `data/eval/legal_golden.jsonl`, `tests/test_golden_sets.py`, `docs/evaluation.md`.
 
-## Medical half
+## Medical half (moved to `p2-medical-golden`, not part of this task)
+
+The seed script was removed; read it with `git show 0088493^:scripts/eval_medical.py`. `tests/test_golden_sets.py` and the schema docs already exist: reuse them.
 
 Sources in `data/samples/` (gitignored):
 
@@ -80,9 +84,12 @@ Files in scope: `data/eval/medical_golden.jsonl`, `tests/test_golden_sets.py`, `
 
 ## Status
 
-`todo`
+`done`
 
 ## Outcome
 
-Fill in when the task closes. What actually happened, and what would a future
-reader need to know? This is the raw material for the sprint retrospective.
+Closed 2026-12-22 as legal only: 19 rows, all verified by James, review PASS after
+fixes. The medical half moved to `p2-medical-golden` in Sprint 003 because CDC blocked
+the scripted downloads; its brief above is still current. Lessons: labels must list
+every page that answers a question, and injection markers must be unique code words
+rather than phrases a correct refusal might repeat.

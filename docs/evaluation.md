@@ -246,7 +246,7 @@ RAGAS (Retrieval Augmented Generation Assessment) is the standard academic frame
 
 Implemented: precision, recall, reciprocal rank, NDCG@K, hit rate@K, a deterministic refusal metric, judge retry with backoff, three judge backends, the `RAGEvaluator` orchestrator with MLflow logging, the unified runner, and the Streamlit panel.
 
-The legal golden set is verified. The medical golden set remains open in `tasks/current_sprint.md`; the runner handles a missing medical golden file with an exit-1 error naming the file.
+The legal golden set is verified. The medical golden set is planned for a later sprint (`p2-medical-golden` in `tasks/todo.md`); the runner handles a missing medical golden file with an exit-1 error naming the file.
 
 ## References
 

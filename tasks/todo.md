@@ -45,6 +45,7 @@ If time runs short, drop from the bottom: Streamlit already covers those feature
 
 Goal: the 5→1 footnote failure is fixed without any category regressing, and per-domain defaults are justified by results JSON.
 
+- [ ] `p2-medical-golden` — moved from sprint-001. James saves the three CDC PDFs in `data/samples/`; draft 15–20 rows, James verifies, then run the medical baseline (`basic`, `full`, three times). Brief: "Medical half" in `sprints/sprint-001/tasks/p1-golden-sets/task.md`. Must finish before `p2-fix-eval`, which needs both domains
 - [ ] `p2-pdf-eval-fixtures` — add PDF-sourced golden items, including the SJLS footnote-adjacent case, plus one table PDF and one scanned-page PDF; update the eval runner to ingest PDFs and log results JSON
 - [ ] `p2-pdf-normalise` — add a new `src/rag/pdf_text.py` module for repeated header/footer removal and line-end hyphen rejoining; config flag default off; tests cover both flag states, header removal, and `witnessed` rejoining
 - [ ] `p2-footnote-region` — tag PDF footnote chunks with `region="footnote"` using a config-gated, default-off font-size heuristic; compare retrieval/eval results against `p2-rerank-fusion`

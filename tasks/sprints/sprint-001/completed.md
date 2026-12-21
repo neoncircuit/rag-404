@@ -9,6 +9,7 @@ live in `tasks/` beside this file.
 | 2026-12-21 | p1-ci-repair | CI triggers on `master`, ruff pinned to 0.17.8, five shell scripts executable | `python scripts/check.py` exit 0 (406 passed); reviewer PASS; GitHub CI not yet run at review |
 | 2026-12-21 | p1-eval-metrics | NDCG@k, hit rate@k, refusal metric, judge retry on 429s | `python scripts/check.py` exit 0 (449 passed); reviewer PASS after fixes |
 | 2026-12-22 | p1-eval-runner | `scripts/run_eval.py` replaces both domain scripts; isolated stores, page-level metrics, results JSON + MLflow; reranker override fixed | `python scripts/check.py` exit 0 (486 passed); real Ollama run; reviewer PASS after fixes; Gemini judge not yet run |
+| 2026-12-22 | p1-golden-sets | 19 verified legal questions in four categories, schema and quote tests; medical half moved to Sprint 003 | `tests/test_golden_sets.py` passes with the PDF present; reviewer PASS after fixes; all rows verified by James |
 
 ## Not Completed
 
