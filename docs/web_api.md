@@ -24,9 +24,10 @@ sequenceDiagram
 
 1. **No RAG logic in the API.** It checks input, calls `src/` and turns results into JSON. The four security layers stay in the pipeline.
 2. **One origin.** In normal use the API serves the built page and `/api/*` on `http://127.0.0.1:8404`. No CORS headers.
-3. **No outside requests.** FastAPI's `/docs` and `/redoc` pages load scripts from a CDN, so they are switched off (`docs_url=None, redoc_url=None`). The page bundles its fonts and icons. Next.js telemetry is off.
+3. **No outside requests.** FastAPI's `/docs` and `/redoc` pages load scripts from a CDN, so they are switched off (`docs_url=None, redoc_url=None`). FastAPI's own telemetry is switched off too. The page bundles its fonts and icons. Next.js telemetry is off.
 4. **Conversations stay in browser memory.** The page sends history with each question. The server never stores it, and the page does not use `localStorage` or cookies.
-5. **Cloud judges are not offered in the web app.** The Streamlit evaluation panel is deliberately not carried over; evaluation stays in `scripts/run_eval.py`.
+5. **The API never downloads a model.** `OllamaClient.load_model()` pulls a missing model, so the API checks the installed list first and answers 503 `llm_unavailable` instead.
+6. **Cloud judges are not offered in the web app.** The Streamlit evaluation panel is deliberately not carried over; evaluation stays in `scripts/run_eval.py`.
 
 ## Request checks
 
@@ -57,7 +58,7 @@ Every response carries a Content-Security-Policy with `default-src 'self'` and `
 | Field | Allowed | Default |
 |---|---|---|
 | `question` | 1–1000 characters. The sanitizer silently cuts longer text, so the API rejects it instead | required |
-| `history` | Earlier messages only, without the current question; at most 20 | `[]` |
+| `history` | Earlier messages only, without the current question; at most 20, each up to 20,000 characters | `[]` |
 | `domain` | `default`, `legal`, `medical`. Never free prompt text | `default` |
 | `temperature` | 0–1.5 | 0.2 |
 | `max_tokens` | 64–2048 | 512 |
@@ -68,7 +69,7 @@ The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page 
 
 | Event | Data | Count |
 |---|---|---|
-| `sources` | `{"sources": [Source]}`; an empty list for a low-confidence refusal | exactly 1 |
+| `sources` | `{"sources": [Source]}`; an empty list for a low-confidence refusal | 1, unless `error` comes first |
 | `token` | `{"text": "..."}` | 0 or more |
 | `done` | `{"refusal": null \| "low_confidence", "validation": {"passed": true, "warnings": []}, "latency_ms": 3600}` | 1, unless `error` |
 | `error` | `{"code": "...", "message": "..."}`; ends the stream | 0 or 1 |
@@ -91,7 +92,7 @@ The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page 
 | Method and path | Does | Returns |
 |---|---|---|
 | `GET /api/health` | Server is up; no model call | `{"status": "ok"}` |
-| `GET /api/status` | Memory, GPU, Ollama reachable, model, collection, chunk count, busy or not | status object |
+| `GET /api/status` | State of the server; never fails because one part is down | `{"ready", "busy", "backend", "model", "llm_reachable", "collection", "chunks", "ram": {"available_gb", "total_gb"}, "gpu": {"free_mb", "total_mb"} \| null}`; unknown values are `null` |
 | `GET /api/settings` | Defaults and ranges, so the page does not repeat them | settings object |
 | `GET /api/models` | Installed models and the current one | `{"current": "...", "models": [{"name": "...", "size_gb": 4.7}]}` |
 | `PUT /api/models/current` | Load another installed model | the new current model |
@@ -105,7 +106,7 @@ The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page 
 | `DELETE /api/collections/{name}` | Delete; the current one is refused with 409 `in_use` | 204 |
 | `GET /api/evals`, `GET /api/evals/{name}` | List and read `data/outputs/eval/*.json`; `name` must match a listed file | results JSON |
 
-Known bug to fix in `p5-web-documents`: `BM25Retriever` keeps deleted documents in memory, so hybrid search can still quote them until a restart. The same index is also empty after a restart and is not separated by collection.
+Known bug to fix in `p5-api-documents`: `BM25Retriever` keeps deleted documents in memory, so hybrid search can still quote them until a restart. The same index is also empty after a restart and is not separated by collection.
 
 ## Errors
 
@@ -129,8 +130,8 @@ Messages never include file paths, prompts or document text. After a stream has 
 
 The task that builds each part adds it to `AGENTS.md`, `.env.example` and `config/` in the same change (rule 16).
 
-- `config/model_config.yaml` → `web:` with `host: 127.0.0.1`, `port: 8404`, `allowed_hosts`, `max_upload_mb: 50`, `dev_origin: null` (`p5-api`).
-- `.env` → `WEB_PORT=8404` (`p5-api`).
+- `config/model_config.yaml` → `web:` with `host: 127.0.0.1`, `port: 8404`, `allowed_hosts`, `max_upload_mb: 50`, `dev_origin: null` (`p5-api-chat`).
+- `.env` → `WEB_PORT=8404` (`p5-api-chat`).
 - `make dev` and `pnpm dev` → API plus the Next.js dev server, which forwards `/api` to the API. Forwarding applies in development only, because a static export does not support it. Check that tokens arrive one by one through it (`p5-dev-commands`).
 - Docker must listen on `0.0.0.0` inside the container, so publish the port as `127.0.0.1:8404:8404`. Today's `docker-compose.yaml` publishes Streamlit on every network interface (`p5-dev-commands`).
 
