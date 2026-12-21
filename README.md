@@ -43,7 +43,7 @@ All processing happens on your machine. After initial model download, the system
 
 ## Advanced RAG Features
 
-All features are config-driven and **disabled by default**. Domain evaluation showed that enabling hybrid search, HyDE, and re-ranking together can *hurt* faithfulness on some legal/medical queries — enable deliberately and measure. Details: [Module 4](docs/module4_retrieval_system.md) and [`docs/lessons.md`](docs/lessons.md).
+All features are config-driven and **disabled by default**. In the [legal baseline](docs/lessons.md#legal-baseline-2026-12-22) (19 questions, three runs), the basic setup scored higher than all features together and answered in about half the time. That is one document, so enable features deliberately and measure. Details: [Module 4](docs/module4_retrieval_system.md).
 
 | Feature | Module | Description |
 |---------|--------|-------------|

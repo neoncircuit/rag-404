@@ -47,7 +47,7 @@ python -c "from pypdf import PdfReader; r=PdfReader('data/samples/1487-1994-sjls
 Ranked by expected impact on known failures. Each one is tagged with whether a layout parser such as OCRia-nano-1 would solve it.
 
 ### F1 — Footnotes are indistinguishable from body text · high · parser would help, but we can do it now
-The backlog's **5→1 faithfulness failure** (`docs/lessons.md`: the reranker promoted a footnote/reference chunk over the legal analysis) starts here. Footnote text gets chunked with no marker saying what it is, so nothing downstream can tell it apart from body text. Sprint 002's `p2-rerank-fusion` treats the symptom at ranking time, while this is the cause at ingestion time.
+The backlog's **5→1 faithfulness failure** was blamed on a footnote chunk, but it did not reproduce in the [legal baseline](lessons.md#legal-baseline-2026-12-22). Footnote fragments did still take up context slots there. Footnote text gets chunked with no marker saying what it is, so nothing downstream can tell it apart from body text. Sprint 002's `p2-rerank-fusion` treats the symptom at ranking time, while this is the cause at ingestion time.
 - **Fix with no new dependencies:** pypdf `extract_text(visitor_text=...)` exposes font size and y-position. Text below the page's dominant body size, sitting in the lower region, counts as a footnote. Emit those as separate chunks with `metadata["region"] = "footnote"`, so retrieval or the reranker can down-weight them, or the router can exclude them for "principles" queries.
 - **Ship as:** `ingestion.pdf.footnote_detection: false` (rule 4), with tests for both states.
 

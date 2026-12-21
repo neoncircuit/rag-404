@@ -21,11 +21,11 @@ Recorded baseline numbers for `basic` and `full` on the legal golden set (medica
 
 ## Acceptance Criteria
 
-- [ ] Three legal results JSON files exist in `data/outputs/eval/`, each with `basic` and `full`.
-- [ ] Matching MLflow runs exist under experiment `rag-404` (run IDs listed in handoff.md).
-- [ ] `docs/lessons.md` has a new dated section: table of per-category legal scores basic vs full with the spread over three runs, and whether the 5→1 footnote case reproduced.
-- [ ] `README.md` and `docs/module4_retrieval_system.md` no longer state the old "full features hurt faithfulness" result as fact; they give the new numbers or point to them.
-- [ ] Any judge failures/429s and retries during the run are reported in handoff.md.
+- [x] Three legal results JSON files exist in `data/outputs/eval/`, each with `basic` and `full`.
+- [x] Matching MLflow runs exist under experiment `rag-404` (run IDs listed in handoff.md).
+- [x] `docs/lessons.md` has a new dated section: table of per-category legal scores basic vs full with the spread over three runs, and whether the 5→1 footnote case reproduced.
+- [x] `README.md` and `docs/module4_retrieval_system.md` no longer state the old "full features hurt faithfulness" result as fact; they give the new numbers or point to them.
+- [x] Any judge failures/429s and retries during the run are reported in handoff.md.
 
 ## Plan
 
@@ -35,7 +35,7 @@ Recorded baseline numbers for `basic` and `full` on the legal golden set (medica
 
 ## Status
 
-`todo`
+`review`
 
 ## Outcome
 

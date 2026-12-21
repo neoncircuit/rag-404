@@ -159,9 +159,9 @@ response = pipeline.query(
 |---------|-------|----------|
 | **RRF hybrid** | Exact terms (case numbers, drug names) + semantics | Noise if sparse hits are irrelevant |
 | **HyDE** | Vague / underspecified questions | Factoid lookups where the raw query already matches |
-| **Cross-encoder re-rank** | Precision on clean corpora | Footnote-heavy legal text (reranker may promote commentary over holdings) |
+| **Cross-encoder re-rank** | Precision on clean corpora | Only reorders the chunks already kept; cannot recover a passage that retrieval missed |
 
-Legal and medical eval runs in `docs/lessons.md` found that **turning all three on at once can lower faithfulness** versus a basic dense pipeline. Prefer measuring with `scripts/run_eval.py --domain legal --configs basic,full` before treating “full features” as a default.
+In the [legal baseline](lessons.md#legal-baseline-2026-12-22), the basic dense pipeline scored higher than **all features together** (recursive chunks, hybrid, HyDE and reranking) on one legal article. The runs do not show which feature is responsible, and the older footnote failure did not reproduce. Measure with `scripts/run_eval.py --domain legal --configs basic,full` before making “full features” a default.
 
 ### Code reference
 

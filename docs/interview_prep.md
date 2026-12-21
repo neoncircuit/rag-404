@@ -262,7 +262,7 @@ Skip re-ranking when:
 - Corpus is small (<10K chunks)
 - Initial retrieval quality is already sufficient (high Recall@K)
 
-**In this project**: Implemented in `src/rag/reranker.py` as `CrossEncoderReranker`, using `cross-encoder/ms-marco-MiniLM-L-6-v2` over the top 20 candidates. It is disabled by default (`advanced_rag.reranker.enabled: false`) because evaluation showed re-ranking helps some queries and hurts others — see the retrieval experiments in `docs/lessons.md`.
+**In this project**: Implemented in `src/rag/reranker.py` as `CrossEncoderReranker`, using `cross-encoder/ms-marco-MiniLM-L-6-v2` over the top 20 candidates. It is disabled by default (`advanced_rag.reranker.enabled: false`) because the legal baseline in `docs/lessons.md` scored the basic setup higher than all features together. Re-ranking has not been measured on its own yet.
 
 ### "What is HyDE (Hypothetical Document Embeddings)?"
 
