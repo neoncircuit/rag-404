@@ -62,81 +62,41 @@ pytest tests/ -v -k "not integration"
 
 ### Legal evaluation
 
-The legal-domain evaluation script ingests the sample legal article (a case comment) in `data/samples/1487-1994-sjls-jul-171.pdf` and scores the pipeline on a set of legal queries.
+Run the verified legal golden set with the local Ollama judge:
 
 ```bash
-python scripts/eval_legal.py
+python scripts/run_eval.py --domain legal --configs basic,full
 ```
 
-The default judge is the local Ollama backend, so the run stays offline. You can optionally select a cloud judge:
+For a short smoke run:
 
 ```bash
-python scripts/eval_legal.py --judge-backend gemini --judge-model gemini-2.5-flash
+python scripts/run_eval.py --domain legal --configs basic,full --limit 1
 ```
 
-Run only selected configurations:
+Cloud judges are opt-in:
 
 ```bash
-python scripts/eval_legal.py --configs basic,full
+python scripts/run_eval.py --domain legal --configs basic,full --judge-backend gemini --judge-model gemini-2.5-flash
 ```
-
-#### What the output means
-
-For each configuration the script prints:
-
-- **Keywords hit** — how many expected keywords appeared in the generated answer.
-- **Sources count** — number of retrieved chunks used as context.
-- **Faithfulness / Relevance / Completeness** — judge scores on a 1–5 scale.
-- **Totals** — summed scores across all queries for quick comparison.
-
-The comparison table at the end lets you see which chunking strategy, retrieval mode, or system prompt produces the most faithful answers for legal text.
 
 ```mermaid
 flowchart LR
-    A[scripts/eval_legal.py] --> B[Ingest court document]
-    B --> C[Run legal query set]
-    C --> D[LLM-as-a-judge scores]
-    D --> E[Comparison table]
+    A[run_eval.py] --> B[Load legal golden set]
+    B --> C[Preflight local/cloud judge]
+    C --> D[Run basic and full temporary stores]
+    D --> E[Write evaluation JSON]
 ```
 
 ### Medical evaluation
 
-The medical-domain evaluation script ingests two CDC public domain documents (opioid prescribing guideline and antibiotic resistance threats summary) and scores the pipeline on treatment, findings, and summary queries.
+A medical run requires `data/eval/medical_golden.jsonl`. Until that file exists, the runner exits 1 and names the missing golden file.
 
 ```bash
-python scripts/eval_medical.py
+python scripts/run_eval.py --domain medical --configs basic,full
 ```
 
-The default judge is the local Ollama backend, so the run stays offline. You can optionally select a cloud judge:
-
-```bash
-python scripts/eval_medical.py --judge-backend gemini --judge-model gemini-2.5-flash
-```
-
-Run only selected configurations:
-
-```bash
-python scripts/eval_medical.py --configs "Qwen Basic"
-```
-
-#### What the output means
-
-For each configuration the script prints:
-
-- **Keywords hit** — how many expected keywords appeared in the generated answer.
-- **Sources count** — number of retrieved chunks used as context.
-- **Faithfulness / Relevance / Completeness** — judge scores on a 1–5 scale.
-- **Totals** — summed scores across all queries for quick comparison.
-
-The comparison table at the end lets you see whether sentence chunking or the full feature stack (recursive chunking + hybrid + reranking + HyDE) produces more faithful answers for medical guideline text.
-
-```mermaid
-flowchart LR
-    A[scripts/eval_medical.py] --> B[Ingest CDC guideline documents]
-    B --> C[Run medical query set]
-    C --> D[LLM-as-a-judge scores]
-    D --> E[Comparison table]
-```
+The output is the same JSON structure as a Legal run, written under `data/outputs/eval/`.
 
 ---
 

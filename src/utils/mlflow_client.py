@@ -121,6 +121,17 @@ class MLflowClient:
         return self._tracking_uri
 
     @property
+    def run_id(self) -> str | None:
+        """Return the active MLflow run ID, or None when tracking is unavailable."""
+        if not self.enabled or self._mlflow is None:
+            return None
+        try:
+            active = self._mlflow.active_run()
+            return active.info.run_id if active is not None else None
+        except Exception:
+            return None
+
+    @property
     def experiment_name(self) -> str:
         """
         Get the experiment name.

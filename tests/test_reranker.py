@@ -51,10 +51,17 @@ def enabled_reranker() -> CrossEncoderReranker:
 class TestCrossEncoderReranker:
     """Tests for CrossEncoderReranker.rerank()."""
 
-    def test_disabled_returns_unchanged(self, disabled_reranker: CrossEncoderReranker, sample_results: list) -> None:
-        """Disabled reranker returns results as-is."""
+    @patch("src.rag.reranker.CrossEncoderReranker._load_model")
+    def test_explicit_call_reranks_when_config_default_is_off(
+        self, mock_load: MagicMock, disabled_reranker: CrossEncoderReranker, sample_results: list
+    ) -> None:
+        """The pipeline decides whether to rerank, so use_reranking=True must work with the config off."""
+        mock_model = MagicMock()
+        mock_model.predict.return_value = [0.1, 0.2, 0.5, 0.8, 0.9]
+        disabled_reranker._model = mock_model
         result = disabled_reranker.rerank("query", sample_results)
-        assert result == sample_results
+        assert result[0].chunk == sample_results[4].chunk
+        assert result[0].score == 0.9
 
     def test_empty_results(self, enabled_reranker: CrossEncoderReranker) -> None:
         """Empty results list returns empty list."""

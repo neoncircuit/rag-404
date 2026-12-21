@@ -112,11 +112,11 @@ pytest tests/ -m integration
 ```
 Domain evaluation (needs Ollama; judge config in `config/model_config.yaml`):
 ```bash
-python scripts/eval_legal.py
+python scripts/run_eval.py --domain legal --configs basic,full
 ```
 
 ## Gitignored assets (rebuilt, not in git)
-- `models/*.gguf`, `models/embeddings/` — `ollama pull <model>` or `scripts/download_models.py`; embeddings download on first run
+- `models/*.gguf`, `models/embeddings/`, `models/reranker/` — `ollama pull <model>` or `scripts/download_models.py`; embeddings and reranker download on first use
 - `data/embeddings/` — rebuilt by re-ingesting documents
 - `data/cache/*.db` — rebuilt on first use
 - `.env` — copied from `.env.example` by `scripts/setup.py`

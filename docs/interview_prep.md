@@ -214,7 +214,7 @@ Run a retrieval benchmark:
 2. Embed all chunks, run queries, measure Recall@K and MRR
 3. Compare models on recall, latency, and memory
 
-**In this project**: `docs/evaluation.md` describes the implemented evaluation framework. `src/eval/retrieval_metrics.py` implements Precision@K, Recall@K, and MRR as pure Python functions; `src/rag/evaluator.py` combines them with LLM-as-a-judge scoring and logs results to MLflow. `scripts/eval_legal.py` and `scripts/eval_medical.py` run the comparison between basic and full feature configurations.
+**In this project**: `docs/evaluation.md` describes the implemented evaluation framework. `src/eval/retrieval_metrics.py` implements Precision@K, Recall@K, and MRR as pure Python functions; `src/rag/evaluator.py` combines them with LLM-as-a-judge scoring and logs results to MLflow. `scripts/run_eval.py` runs the comparison between basic and full feature configurations.
 
 ---
 

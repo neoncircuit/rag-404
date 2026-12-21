@@ -161,7 +161,7 @@ response = pipeline.query(
 | **HyDE** | Vague / underspecified questions | Factoid lookups where the raw query already matches |
 | **Cross-encoder re-rank** | Precision on clean corpora | Footnote-heavy legal text (reranker may promote commentary over holdings) |
 
-Legal and medical eval runs in `docs/lessons.md` found that **turning all three on at once can lower faithfulness** versus a basic dense pipeline. Prefer measuring with `scripts/eval_legal.py` / `scripts/eval_medical.py` before treating “full features” as a default.
+Legal and medical eval runs in `docs/lessons.md` found that **turning all three on at once can lower faithfulness** versus a basic dense pipeline. Prefer measuring with `scripts/run_eval.py --domain legal --configs basic,full` before treating “full features” as a default.
 
 ### Code reference
 

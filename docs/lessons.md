@@ -290,6 +290,8 @@ Tested against a Singapore Journal of Legal Studies article about *Pang Koi Fa v
 
 ### Retrieval improvements (hybrid search + reranking + recursive chunking)
 
+> **Correction (2026-12-21):** in the committed code, `CrossEncoderReranker.rerank()` returned early whenever the config switch was off, so `use_reranking=True` did nothing. The "full features" results here and in the medical section below were therefore most likely produced **without** reranking. Both runs also shared one vector store between configurations. Do not rely on the conclusions about the reranker; the sprint-001 baseline replaces them.
+
 | Query | Criterion | Qwen (basic) | Qwen (full features) |
 |-------|-----------|:---:|:---:|
 | Case summary | Faithfulness | 5 | 5 |

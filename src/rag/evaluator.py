@@ -36,6 +36,7 @@ class RAGEvaluator:
         self,
         config: dict | None = None,
         mlflow_client: MLflowClient | None = None,
+        judge: JudgeBase | None = None,
     ) -> None:
         model_cfg = get_model_config()
         self._config = config or model_cfg.get("advanced_rag", {}).get("evaluation", {})
@@ -43,7 +44,7 @@ class RAGEvaluator:
         self._criteria = self._config.get("scoring_criteria", {})
         self._k = self._config.get("k", 5)
         self._prompt_config = get_prompt_config()
-        self._judge: JudgeBase | None = None
+        self._judge: JudgeBase | None = judge
 
         _mlflow_cfg = model_cfg.get("mlflow", {})
         if mlflow_client is not None:
@@ -51,7 +52,7 @@ class RAGEvaluator:
         else:
             self._mlflow = MLflowClient.from_config(_mlflow_cfg)
 
-        if self._enabled:
+        if self._enabled and self._judge is None:
             self._judge = create_judge()
 
     @property
@@ -114,7 +115,7 @@ class RAGEvaluator:
         template = self._prompt_config.get(template_name, "")
         return template.format(**kwargs)
 
-    def _score_criterion(self, criterion: str, query: str, context: str, answer: str) -> JudgeScore | None:
+    def score_criterion(self, criterion: str, query: str, context: str, answer: str) -> JudgeScore | None:
         """
         Score a single criterion using the judge.
 
@@ -165,7 +166,11 @@ class RAGEvaluator:
         """
         scores: dict[str, JudgeScore] = {}
         for criterion in ("faithfulness", "relevance", "completeness"):
-            score = self._score_criterion(criterion, query, context, answer)
+            try:
+                score = self.score_criterion(criterion, query, context, answer)
+            except Exception:
+                logger.warning("Judge criterion %s failed", criterion, exc_info=True)
+                continue
             if score is not None:
                 scores[criterion] = score
         return scores

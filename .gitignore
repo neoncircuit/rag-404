@@ -1,6 +1,7 @@
 # Models (large binary files)
 models/*.gguf
 models/embeddings/
+models/reranker/
 *.gguf
 
 # Vector store data (all Chroma collections, including throwaway diagnose runs)

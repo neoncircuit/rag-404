@@ -47,7 +47,7 @@ The code lives in three places:
 | `src/eval/retrieval_metrics.py` | Pure retrieval metrics — no LLM or network dependency |
 | `src/eval/judge_*.py` | Judge backends behind the `JudgeBase` interface |
 | `src/rag/evaluator.py` | `RAGEvaluator` — combines metrics, judge scoring, MLflow logging |
-| `scripts/eval_legal.py`, `scripts/eval_medical.py` | Domain runners comparing feature/model configurations |
+| `scripts/run_eval.py` | Unified legal/medical runner for basic/full configurations |
 
 ## Retrieval Metrics
 
@@ -191,37 +191,44 @@ MLflow tracking is also disabled by default (`mlflow.enabled: false`); when disa
 
 ## Running an Evaluation
 
-The legal runner ingests the sample legal article (a case comment) and compares feature configurations with the local Ollama judge:
+The unified runner accepts `legal` or `medical`, and `basic` or `full` configurations.
+
+Local Ollama run (default judge):
 
 ```bash
-python scripts/eval_legal.py
+python scripts/run_eval.py --domain legal --configs basic,full
 ```
 
-To score with Gemini instead of the local judge (opt-in, needs `GOOGLE_API_KEY` and the `google-genai` package):
+Limited smoke run:
 
 ```bash
-python scripts/eval_legal.py --judge-backend gemini --judge-model gemini-2.5-flash
+python scripts/run_eval.py --domain legal --configs basic,full --limit 1
 ```
 
-To run only selected configurations, pass their comma-separated labels (quote them because they contain spaces):
+Opt-in cloud judge run:
 
 ```bash
-python scripts/eval_legal.py --configs "Basic Legal,Full Legal"
+python scripts/run_eval.py --domain legal --configs basic,full --judge-backend gemini --judge-model gemini-2.5-flash
 ```
 
-The medical runner first needs the public-domain CDC documents downloaded:
+The CLI exits 1 for missing files, unverified rows without `--allow-unverified`, or failed/invalid judge preflight. It also exits 1 when every question in a configuration failed. It rewrites `data/outputs/eval/<YYYYMMDD-HHMM>_<domain>.json` after each configuration; a second run in the same minute gets a `-2` suffix.
 
-```bash
-python scripts/download_test_docs.py
+The script reads `.env`, so `GOOGLE_API_KEY` and `MLFLOW_TRACKING_URI` can live there. The first `full` run downloads the reranker model (about 90 MB) to `models/reranker/`; if it cannot load, the run stops instead of silently skipping reranking.
+
+Each configuration is one MLflow run with its settings and all aggregates, even though `mlflow.enabled` is off for the app. If the server is down, the script warns, still writes the JSON and stores `mlflow_run_id: null`. Numbers from such a run must not be quoted in docs.
+
+```mermaid
+flowchart TD
+    A[Load and validate golden file] --> B[Preflight judge with one real score]
+    B --> C[Create temporary store per configuration]
+    C --> D[Ingest distinct source PDFs]
+    D --> E[Query each allowed row]
+    E --> F[Retrieve page metrics and judge/refusal results]
+    F --> G[Aggregate overall and by category]
+    G --> H[Log MLflow run and rewrite JSON]
 ```
 
-Then run the medical evaluation:
-
-```bash
-python scripts/eval_medical.py
-```
-
-Both scripts print per-query scores and a side-by-side comparison table, and exit non-zero if the judge health check fails.
+The JSON top level contains `schema_version`, `domain`, `started_at`, `git_commit`, `golden_file`, `generation_model`, `judge`, `allow_unverified`, `limit`, `output_path`, and `configs`. Each configuration contains `name`, `settings`, `mlflow_run_id`, `chunks`, `aggregates`, `judge_failures`, `errors`, and `questions`. Each question contains `id`, `category`, `query`, `answer`, `retrieved`, `retrieval`, `judge`, `refusal_correct`, `blocked`, `latency_ms`, and `error`.
 
 ## Streamlit Evaluation Panel
 
@@ -237,9 +244,9 @@ RAGAS (Retrieval Augmented Generation Assessment) is the standard academic frame
 
 ## Current Status and Next Steps
 
-Implemented: precision, recall, reciprocal rank, NDCG@K, hit rate@K, a deterministic refusal metric, judge retry with backoff, three judge backends, the `RAGEvaluator` orchestrator with MLflow logging, the legal and medical evaluation scripts, and the Streamlit panel.
+Implemented: precision, recall, reciprocal rank, NDCG@K, hit rate@K, a deterministic refusal metric, judge retry with backoff, three judge backends, the `RAGEvaluator` orchestrator with MLflow logging, the unified runner, and the Streamlit panel.
 
-The legal golden set is staged as a source-grounded draft awaiting James's verification. The medical golden set and a single evaluation runner that writes results JSON alongside the MLflow run remain open tasks in `tasks/current_sprint.md`.
+The legal golden set is verified. The medical golden set remains open in `tasks/current_sprint.md`; the runner handles a missing medical golden file with an exit-1 error naming the file.
 
 ## References
 

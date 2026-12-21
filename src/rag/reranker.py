@@ -61,6 +61,16 @@ class CrossEncoderReranker:
             logger.warning(f"Failed to load cross-encoder model: {e}")
             self._model = None
 
+    def ensure_loaded(self) -> bool:
+        """
+        Load the model now instead of on first use.
+
+        Returns:
+            True if the model is ready, False if rerank() would be a no-op.
+        """
+        self._load_model()
+        return self._model is not None
+
     @property
     def enabled(self) -> bool:
         """
@@ -84,8 +94,9 @@ class CrossEncoderReranker:
         the new score descending, and returns the top_n results with
         updated scores.
 
-        If reranking is disabled, the model fails to load, or results are
-        empty, returns the original results unchanged.
+        If the model fails to load or results are empty, returns the original
+        results unchanged. The caller (pipeline) is responsible for checking
+        whether reranking is enabled, so its use_reranking override works.
 
         Args:
             query: The search query string.
@@ -96,7 +107,7 @@ class CrossEncoderReranker:
         Returns:
             Re-ranked list of RetrievalResult with updated scores.
         """
-        if not self._enabled or not results:
+        if not results:
             return results
 
         self._load_model()

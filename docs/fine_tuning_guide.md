@@ -312,7 +312,7 @@ llama_cpp:
 
 Compare the fine-tuned model against the base model on your domain questions. Use the same test questions against both models and assess which gives better answers.
 
-For systematic evaluation, see the **LLM-as-a-judge** evaluation pipeline in `docs/evaluation.md` (`scripts/eval_legal.py` and `scripts/eval_medical.py`), which scores responses without needing ground truth labels — ideal for legal and medical documents where there is no single correct answer.
+For systematic evaluation, see the **LLM-as-a-judge** evaluation pipeline in `docs/evaluation.md` (`scripts/run_eval.py`), which scores responses with a golden set and a judge — ideal for legal and medical documents where a source-grounded answer exists.
 
 ---
 
