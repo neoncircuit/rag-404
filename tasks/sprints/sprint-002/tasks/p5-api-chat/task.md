@@ -52,28 +52,27 @@ Package `apps/backend/`, each file under 200 lines:
 
 Every item is a test with fakes, unless it says otherwise.
 
-- [ ] A good question gives `sources`, `token`…, `done`, in that order, with the contract's fields. The tokens join to the full answer.
-- [ ] A low-confidence refusal gives empty `sources` and `refusal: "low_confidence"`. A failed layer 4 check gives `passed: false` with its warnings.
-- [ ] A `SecurityValidationError` or `ContentSanitizationError` from the pipeline gives one `error` event with code `blocked_content`. (Injection phrases in a question are stripped by the pipeline, not refused, so they need no special reply.)
-- [ ] An answer with no tokens still sends `sources` once, then `done`. An error before the first token sends only `error`.
-- [ ] A model error halfway gives one `error` event and no `done`. A server that cannot reach Ollama gives 503 `llm_unavailable`, and works again once Ollama is back.
-- [ ] A second question during the first gets 409 `busy`, while `/api/health` and `/api/status` still answer. The lock is free after success, model error, setup failure and disconnect.
-- [ ] On a real local server on a free port: a client that disconnects mid-answer causes the stream to be closed, on the same thread that ran it, and the next question works.
-- [ ] A foreign `Host`, a foreign `Origin`, `Origin: null`, and `Sec-Fetch-Site: cross-site` without `Origin` each get 403 on both GET and POST. The app's own origin works.
-- [ ] Each limit in the contract is tested just inside and just outside. Unknown fields get 422. No 422 reply contains the text that was sent.
-- [ ] An unexpected exception gives 500 `internal` without its message, path or traceback; the details are logged.
-- [ ] A missing Ollama model is never pulled: the fake's `pull` is not called.
-- [ ] `/docs`, `/redoc` and `/openapi.json` return 404, and `app._native_telemetry.enabled()` is false even with `FASTAPI_OTEL_AUTO_CONFIGURE=true`.
-- [ ] No path from `source` metadata appears in a reply, for Linux and Windows style paths.
-- [ ] Both backends are built through `create_client()`.
-- [ ] `git grep -n "streamlit" -- apps` finds nothing, and `git diff --stat -- src` is empty.
-- [ ] `python scripts/check.py` exits 0.
+- [x] A good question gives `sources`, `token`…, `done`, in that order, with the contract's fields. The tokens join to the full answer.
+- [x] A low-confidence refusal gives empty `sources` and `refusal: "low_confidence"`. A failed layer 4 check gives `passed: false` with its warnings.
+- [x] A `SecurityValidationError` or `ContentSanitizationError` from the pipeline gives one `error` event with code `blocked_content`. (Injection phrases in a question are stripped by the pipeline, not refused, so they need no special reply.)
+- [x] An answer with no tokens still sends `sources` once, then `done`. An error before the first token sends only `error`.
+- [x] A model error halfway gives one `error` event and no `done`. A server that cannot reach Ollama gives 503 `llm_unavailable`, and works again once Ollama is back.
+- [x] A second question during the first gets 409 `busy`, while `/api/health` and `/api/status` still answer. The lock is free after success, model error, setup failure and disconnect.
+- [x] On a real local server on a free port: a client that disconnects mid-answer causes the stream to be closed, on the same thread that ran it, and the next question works.
+- [x] A foreign `Host`, a foreign `Origin`, `Origin: null`, and `Sec-Fetch-Site: cross-site` without `Origin` each get 403 on both GET and POST. The app's own origin works.
+- [x] Each limit in the contract is tested just inside and just outside. Unknown fields get 422. No 422 reply contains the text that was sent.
+- [x] An unexpected exception gives 500 `internal` without its message, path or traceback; the details are logged.
+- [x] A missing Ollama model is never pulled: the fake's `pull` is not called.
+- [x] `/docs`, `/redoc` and `/openapi.json` return 404, and `app._native_telemetry.enabled()` is false even with `FASTAPI_OTEL_AUTO_CONFIGURE=true`.
+- [x] No path from `source` metadata appears in a reply, for Linux and Windows style paths.
+- [x] Both backends are built through `create_client()`.
+- [x] `git grep -n "streamlit" -- apps` finds nothing, and `git diff --stat -- src` is empty.
+- [x] `python scripts/check.py` exits 0.
 
 ## Status
 
-`todo`
+`done`
 
 ## Outcome
 
-Fill in when the task closes. What actually happened, and what would a future
-reader need to know? This is the raw material for the sprint retrospective.
+The local server answers questions as a stream, one at a time, and was checked with real Ollama and the court judgment. The review fixed nine problems and rewrote the tests; see `review.md`.
