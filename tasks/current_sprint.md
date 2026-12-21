@@ -14,7 +14,7 @@ Each entry maps to a folder in `tasks/active/`.
 
 - [x] Web app rules and API contract (`sprints/sprint-002/tasks/p5-web-rules/`)
 - [x] Per-call stream results (`sprints/sprint-002/tasks/p5-stream-result/`)
-- [ ] Stop false safety warnings on short questions (`active/p5-output-check/`)
+- [x] Stop false safety warnings on short questions (`sprints/sprint-002/tasks/p5-output-check/`)
 
 Next, in this order. A task has no folder until the planner creates it with `new-task.sh`; the planner then replaces its line here.
 

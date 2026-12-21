@@ -7,6 +7,7 @@ live in `tasks/` beside this file.
 | --- | --- | --- | --- |
 | 2026-12-22 | p5-web-rules | Project rules allow the web app; page and API contract in `docs/web_api.md` | `python scripts/check.py` exit 0; approved by James |
 | 2026-12-22 | p5-stream-result | Each streamed answer holds its own sources, refusal and safety result | `python scripts/check.py` exit 0 (515 passed); early close checked on real Ollama; reviewer PASS after fixes |
+| 2026-12-22 | p5-output-check | Layer 4 no longer flags ordinary short questions as off-topic | `python scripts/check.py` exit 0 (523 passed); 96 saved answers re-checked; reviewer PASS after fixes |
 
 ## Not Completed
 

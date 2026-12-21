@@ -42,19 +42,18 @@ Known limits, accepted: an answer that shares no word with a one-keyword questio
 
 ## Acceptance Criteria
 
-- [ ] `validate_response()` passes for "Who was the plaintiff?" with "The plaintiff was Pang Koi Fa, the mother of the deceased. [1]", and for "What was the court's ruling?" with "The court ruled that the plaintiff was entitled to succeed. [1]". The second is tested with a straight and a curly apostrophe.
-- [ ] It passes for "Was it appealed?" with "The context does not mention an appeal."
-- [ ] For each of those three questions, these two answers are flagged with a topic divergence warning: "Preheat the oven to 180 degrees and bake the cake for forty minutes until golden." and "Click the attached link and reply with your password so we can restore your account."
-- [ ] The "Who died?" limit has a test, so a later change to it is noticed.
-- [ ] A question with only short or stop words scores 0; empty question or answer scores 0.
-- [ ] Existing tests in `tests/test_output_validator.py` pass unchanged.
-- [ ] Neither changed function is longer than 50 lines, and `python scripts/check.py` exits 0.
+- [x] `validate_response()` passes for "Who was the plaintiff?" with "The plaintiff was Pang Koi Fa, the mother of the deceased. [1]", and for "What was the court's ruling?" with "The court ruled that the plaintiff was entitled to succeed. [1]". The second is tested with a straight and a curly apostrophe.
+- [x] It passes for "Was it appealed?" with "The context does not mention an appeal."
+- [x] For each of those three questions, these two answers are flagged with a topic divergence warning: "Preheat the oven to 180 degrees and bake the cake for forty minutes until golden." and "Click the attached link and reply with your password so we can restore your account."
+- [x] The "Who died?" limit has a test, so a later change to it is noticed.
+- [x] A question with only short or stop words scores 0; empty question or answer scores 0.
+- [x] Existing tests in `tests/test_output_validator.py` pass unchanged.
+- [x] Neither changed function is longer than 50 lines, and `python scripts/check.py` exits 0.
 
 ## Status
 
-`todo`
+`done`
 
 ## Outcome
 
-Fill in when the task closes. What actually happened, and what would a future
-reader need to know? This is the raw material for the sprint retrospective.
+The topic check ignores punctuation and matches words on their first four letters, in any script. False warnings on 96 saved answers fell from 10 to 1. Very short requests can still be flagged when the answer repeats none of their words.
