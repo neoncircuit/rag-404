@@ -4,6 +4,7 @@
 # Force LF line endings for these files
 *.py text eol=lf
 *.sh text eol=lf
+Makefile text eol=lf
 .envrc text eol=lf
 .env.example text eol=lf
 *.yaml text eol=lf

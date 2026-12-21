@@ -5,7 +5,7 @@
 
 ## Goal
 
-Recorded baseline numbers for `basic` and `full` on both domains, so Sprint 002's fixes have something honest to beat.
+Recorded baseline numbers for `basic` and `full` on both domains, so Sprint 003's fixes have something honest to beat.
 
 ## Constraints & Context
 

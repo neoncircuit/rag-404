@@ -127,6 +127,12 @@ ollama pull qwen2.5:7b
 Launch the app (auto-repairs environment and auto-selects an available port):
 
 ```bash
+make dev
+```
+
+Or, without `make`:
+
+```bash
 ./run.sh
 ```
 

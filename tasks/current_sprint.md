@@ -23,7 +23,7 @@ Each entry maps to a folder in `tasks/active/`.
 
 Rules that apply to every task in this sprint.
 
-- No retrieval/generation behaviour changes this sprint — measure first; fixes are Sprint 002.
+- No retrieval/generation behaviour changes this sprint — measure first; fixes are Sprint 003.
 - `p0-repo-hygiene` passes review and is pushed before any Phase 1 code lands.
 - Golden-set expected answers are verified by James against the source documents; an agent draft alone does not count.
 - Eval judge is Gemini 2.5 Flash (no Qwen self-judging). Cloud judge stays opt-in and off in default config (AGENTS.md rule 1).

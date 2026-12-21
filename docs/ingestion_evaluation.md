@@ -3,7 +3,7 @@
 **Date:** 2026-12-01 · **Role:** Planner · **Status:** findings only, no code changed.
 **Trigger:** OCRia-nano-1 was proposed as a parser (see `docs/architecture.md` → Open questions → Q1). Before adding a parser, this doc records what our current ingestion path gets wrong and which of those problems a layout-aware parser would actually solve.
 
-> Sprint 001 forbids retrieval/generation behaviour changes ("measure first"). Everything below is **candidate input for Sprint 002+**. The human pulls items into the backlog and the current sprint; agents do not start them from this file.
+> Sprint 001 forbids retrieval/generation behaviour changes ("measure first"). Everything below is **candidate input for Sprint 003+**. The human pulls items into the backlog and the current sprint; agents do not start them from this file.
 
 ## Current path
 

@@ -90,7 +90,7 @@ Set up a fresh clone (creates `.venv`, installs deps, copies `.env`):
 ```bash
 python scripts/setup.py
 ```
-Launch the app (repairs missing, outdated or corrupted dependencies, starts Ollama, pulls default model, picks a free port):
+Launch the app (repairs missing, outdated or corrupted dependencies, starts Ollama, pulls default model, picks a free port); `make dev` does the same:
 ```bash
 ./run.sh
 ```
