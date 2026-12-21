@@ -57,7 +57,7 @@ Every response carries a Content-Security-Policy with `default-src 'self'` and `
 | Field | Allowed | Default |
 |---|---|---|
 | `question` | 1–1000 characters. The sanitizer silently cuts longer text, so the API rejects it instead | required |
-| `history` | At most 20 messages | `[]` |
+| `history` | Earlier messages only, without the current question; at most 20 | `[]` |
 | `domain` | `default`, `legal`, `medical`. Never free prompt text | `default` |
 | `temperature` | 0–1.5 | 0.2 |
 | `max_tokens` | 64–2048 | 512 |
