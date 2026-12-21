@@ -20,15 +20,15 @@ Pushes and PRs to `master` trigger GitHub CI, and `python scripts/check.py` exit
 
 ## Acceptance Criteria
 
-- [ ] `ci.yml` triggers on push and pull_request to `master`, and the `build` job condition is `refs/heads/master`.
-- [ ] `grep -nE "\bmain\b|develop" .github/workflows/ci.yml` returns nothing.
-- [ ] `requirements.txt` pins `ruff==0.17.8`, and the CI lint job installs that version by reading `requirements.txt`.
-- [ ] `git diff` for the two docs files shows only `ruff format` changes.
-- [ ] With `.venv` active, `ruff --version` prints 0.17.8 and `python scripts/check.py` exits 0 (406 or more tests passed).
-- [ ] `git diff HEAD --name-only`, ignoring `tasks/`, lists only `ci.yml`, `requirements.txt`, the two docs, `run.sh` and `setup.sh`.
-- [ ] `git ls-files -s run.sh setup.sh tasks/scripts/` shows `100755` for all five scripts, and `git diff HEAD --stat -- '*.sh'` shows 0 content lines changed.
-- [ ] `tasks/scripts/new-task.sh --help` exits 0 when run directly.
-- [ ] `handoff.md` lists the post-push check under "not run": the human pushes, then confirms a run appears with `gh run list --workflow ci.yml`.
+- [x] `ci.yml` triggers on push and pull_request to `master`, and the `build` job condition is `refs/heads/master`.
+- [x] `grep -nE "\bmain\b|develop" .github/workflows/ci.yml` returns nothing.
+- [x] `requirements.txt` pins `ruff==0.17.8`, and the CI lint job installs that version by reading `requirements.txt`.
+- [x] `git diff` for the two docs files shows only `ruff format` changes.
+- [x] With `.venv` active, `ruff --version` prints 0.17.8 and `python scripts/check.py` exits 0 (406 or more tests passed).
+- [x] `git diff HEAD --name-only`, ignoring `tasks/`, lists only `ci.yml`, `requirements.txt`, the two docs, `run.sh` and `setup.sh`.
+- [x] `git ls-files -s run.sh setup.sh tasks/scripts/` shows `100755` for all five scripts, and `git diff HEAD --stat -- '*.sh'` shows 0 content lines changed.
+- [x] `tasks/scripts/new-task.sh --help` exits 0 when run directly.
+- [x] `handoff.md` lists the post-push check under "not run": the human pushes, then confirms a run appears with `gh run list --workflow ci.yml`.
 
 ## Plan
 
@@ -40,9 +40,13 @@ Pushes and PRs to `master` trigger GitHub CI, and `python scripts/check.py` exit
 
 ## Status
 
-`todo`
+`done`
 
 ## Outcome
 
-Fill in when the task closes. What actually happened, and what would a future
-reader need to know? This is the raw material for the sprint retrospective.
+Closed 2026-12-21, review PASS with no findings. CI had never run because the
+workflow named `main`/`develop` while the only branch is `master`. An unpinned
+ruff also broke the format check on a fresh install, once newer versions began
+formatting Python blocks in Markdown. Lessons: pin formatters, and after changing
+CI triggers confirm that a run actually appears. With `core.fileMode=false`,
+script permissions need `git update-index --chmod=+x`.
