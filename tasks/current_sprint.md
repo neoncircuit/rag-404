@@ -17,6 +17,7 @@ Each entry maps to a folder in `tasks/active/`.
 - [ ] NDCG, hit rate, refusal metric, judge retry (`active/p1-eval-metrics/`)
 - [ ] Unified eval runner with MLflow + JSON results (`active/p1-eval-runner/`)
 - [ ] Baseline eval run (basic vs full) (`active/p1-baseline-run/`)
+- [ ] Make CI run on master and pass the format check (`active/p1-ci-repair/`)
 
 ## Constraints
 
