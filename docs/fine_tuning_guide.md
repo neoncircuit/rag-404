@@ -166,10 +166,7 @@ def format_prompt(example: dict) -> str:
         Formatted prompt string.
     """
     if example.get("input"):
-        return (
-            f"[INST] {example['instruction']}\n\n{example['input']} [/INST] "
-            f"{example['output']}"
-        )
+        return f"[INST] {example['instruction']}\n\n{example['input']} [/INST] {example['output']}"
     return f"[INST] {example['instruction']} [/INST] {example['output']}"
 
 

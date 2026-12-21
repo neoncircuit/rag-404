@@ -41,7 +41,7 @@ The `DocumentLoader` class handles multiple file formats:
 from src.rag.ingestion import DocumentLoader
 
 loader = DocumentLoader()
-docs = loader.load("legal_brief.pdf")      # PDF
+docs = loader.load("legal_brief.pdf")  # PDF
 docs = loader.load_directory("documents/")  # Batch loading
 ```
 
