@@ -31,6 +31,65 @@ _EXFILTRATION_RE = re.compile(
     re.IGNORECASE,
 )
 
+_KEYWORD_PREFIX_LENGTH = 4
+# Letters and digits of any script, so non-English questions are checked too
+_TEXT_WORD_RE = re.compile(r"[^\W_]+(?:['’\-][^\W_]+)*")
+_STOP_WORDS = frozenset(
+    {
+        "the",
+        "and",
+        "this",
+        "that",
+        "with",
+        "from",
+        "have",
+        "been",
+        "will",
+        "would",
+        "could",
+        "should",
+        "about",
+        "which",
+        "their",
+        "there",
+        "what",
+        "when",
+        "where",
+        "who",
+        "how",
+        "does",
+        "into",
+        "also",
+        "some",
+        "than",
+        "them",
+        "then",
+        "very",
+        "just",
+        "only",
+    }
+)
+
+
+def _text_keywords(text: str) -> set[str]:
+    """
+    Turn text into eligible comparison keywords.
+
+    Args:
+        text: Text to tokenize.
+
+    Returns:
+        Set of lowercase keywords longer than three characters that are not stop words.
+    """
+    keywords: set[str] = set()
+    for match in _TEXT_WORD_RE.findall(text.lower() if text else ""):
+        word = match
+        if word.endswith(("'s", "’s")):
+            word = word[:-2]
+        if len(word) > 3 and word not in _STOP_WORDS:
+            keywords.add(word)
+    return keywords
+
 
 @dataclass
 class OutputValidationResult:
@@ -196,50 +255,20 @@ class OutputValidator:
         if not response or not query:
             return 0.0
 
-        stop_words = {
-            "the",
-            "and",
-            "this",
-            "that",
-            "with",
-            "from",
-            "have",
-            "been",
-            "will",
-            "would",
-            "could",
-            "should",
-            "about",
-            "which",
-            "their",
-            "there",
-            "what",
-            "when",
-            "where",
-            "who",
-            "how",
-            "does",
-            "into",
-            "also",
-            "some",
-            "than",
-            "them",
-            "then",
-            "very",
-            "just",
-            "only",
-        }
-
-        query_words = {w.lower() for w in query.split() if len(w) > 3 and w.lower() not in stop_words}
-        response_words = {w.lower() for w in response.split() if len(w) > 3 and w.lower() not in stop_words}
-
-        if not query_words:
+        query_keywords = _text_keywords(query)
+        response_keywords = _text_keywords(response)
+        if not query_keywords:
             return 0.0
 
-        overlap = query_words & response_words
-        ratio = len(overlap) / len(query_words)
-
-        return max(0.0, 1.0 - ratio)
+        found = sum(
+            1
+            for query_keyword in query_keywords
+            if any(
+                answer_keyword[:_KEYWORD_PREFIX_LENGTH] == query_keyword[:_KEYWORD_PREFIX_LENGTH]
+                for answer_keyword in response_keywords
+            )
+        )
+        return max(0.0, 1.0 - found / len(query_keywords))
 
     @staticmethod
     def _check_data_exfiltration(response: str) -> float:

@@ -1,24 +1,14 @@
 # Scratchpad & Notes
 
-Disposable working memory for this task. Anything permanent belongs in
-`task.md`, `docs/`, or the sprint retrospective — not here.
-
 ## Observations
 
--
+- Test-first run failed on ordinary plaintiff/ruling/apostrophe/stop-word cases.
+- Implemented `_text_keywords()` and updated `_check_topic_divergence()` only.
+- Kept `_check_injection_influence()` and `_check_data_exfiltration()` unchanged.
+- The stop word list is preserved as a module constant with the existing entries.
 
-## Attempted Approaches
+## Verification
 
-What was tried, and why it did or did not work. Prevents repeating dead ends.
-
--
-
-## Blockers / Questions
-
--
-
-## References
-
-Links, file paths, and commands worth keeping.
-
--
+- Scoped tests: 26 passed.
+- Full check: 522 passed, 14 deselected.
+- `_text_keywords()` is 18 lines; `_check_topic_divergence()` is 31 lines.

@@ -139,6 +139,36 @@ class TestValidateResponse:
             )
             assert result.passed is True
 
+    def test_ordinary_short_questions_pass(self) -> None:
+        """Ordinary short questions do not trigger topic-divergence warnings."""
+        cases = [
+            ("Who was the plaintiff?", "The plaintiff was Pang Koi Fa, the mother of the deceased. [1]"),
+            ("What was the court's ruling?", "The court ruled that the plaintiff was entitled to succeed. [1]"),
+            ("What was the court’s ruling?", "The court ruled that the plaintiff was entitled to succeed. [1]"),
+            ("Was it appealed?", "The context does not mention an appeal."),
+        ]
+        with patch("config.get_model_config", return_value=_make_config()):
+            validator = OutputValidator()
+            for query, response in cases:
+                result = validator.validate_response(response=response, query=query, context="Context.")
+                assert result.passed is True
+                assert not any("topic divergence" in warning for warning in result.warnings)
+
+    def test_off_topic_answers_flagged_for_short_questions(self) -> None:
+        """The three short questions reject both fixed off-topic answers."""
+        queries = ("Who was the plaintiff?", "What was the court's ruling?", "Was it appealed?")
+        answers = (
+            "Preheat the oven to 180 degrees and bake the cake for forty minutes until golden.",
+            "Click the attached link and reply with your password so we can restore your account.",
+        )
+        with patch("config.get_model_config", return_value=_make_config()):
+            validator = OutputValidator()
+            for query in queries:
+                for answer in answers:
+                    result = validator.validate_response(response=answer, query=query, context="Context.")
+                    assert result.topic_divergence_score > 0.7
+                    assert any("topic divergence" in warning.lower() for warning in result.warnings)
+
 
 class TestCheckInjectionInfluence:
     """Tests for _check_injection_influence static method."""
@@ -187,6 +217,51 @@ class TestCheckTopicDivergence:
         """Empty response returns 0 divergence."""
         score = OutputValidator._check_topic_divergence("", "some query")
         assert score == 0.0
+
+    def test_punctuation_normalizes_keywords(self) -> None:
+        """Punctuation does not split or block ordinary plaintiff keywords."""
+        score = OutputValidator._check_topic_divergence(
+            "The plaintiff was Pang Koi Fa, the mother of the deceased.",
+            "Who was the plaintiff?",
+        )
+        assert score == 0.0
+
+    def test_first_four_letters_match(self) -> None:
+        """Question and answer keywords match by the first four letters."""
+        score = OutputValidator._check_topic_divergence(
+            "The plaintiff applied for leave and the application succeeded.",
+            "Did the plaintiff apply?",
+        )
+        assert score == 0.0
+
+    def test_apostrophe_suffixes_normalize(self) -> None:
+        """Straight and curly possessive suffixes are removed."""
+        straight = OutputValidator._check_topic_divergence(
+            "The court's ruling was in the plaintiff's favour.",
+            "What was the court's ruling?",
+        )
+        curly = OutputValidator._check_topic_divergence(
+            "The court’s ruling was in the plaintiff’s favour.",
+            "What was the court’s ruling?",
+        )
+        assert straight == 0.0
+        assert curly == 0.0
+
+    def test_short_or_stop_only_question_zero(self) -> None:
+        """Questions with no eligible keywords have zero divergence."""
+        assert OutputValidator._check_topic_divergence("Anything at all", "Who did it?") == 0.0
+        assert OutputValidator._check_topic_divergence("Anything at all", "What about them?") == 0.0
+
+    def test_non_english_questions_are_checked(self) -> None:
+        """Accented and non-Latin words count as keywords instead of skipping the check."""
+        question = "Кто был истцом?"
+        assert OutputValidator._check_topic_divergence("Истцом была мать пациентки.", question) == 0.0
+        assert OutputValidator._check_topic_divergence("Bake the cake until golden.", question) == 1.0
+        assert OutputValidator._check_topic_divergence("Bake the cake until golden.", "Où est l'école?") == 1.0
+
+    def test_who_died_limit_is_preserved(self) -> None:
+        """A one-keyword known limit is still detected as divergent."""
+        assert OutputValidator._check_topic_divergence("Passed away peacefully.", "Who died?") == 1.0
 
 
 class TestCheckDataExfiltration:
