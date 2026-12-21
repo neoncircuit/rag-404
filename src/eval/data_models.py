@@ -56,6 +56,8 @@ class EvaluationResult:
         precision_at_k: Precision at K score (0.0-1.0).
         recall_at_k: Recall at K score (0.0-1.0).
         mrr: Reciprocal rank for this query (0.0-1.0).
+        ndcg_at_k: Normalized discounted cumulative gain at K (0.0-1.0).
+        hit_rate_at_k: Whether any relevant result appears in the top K (0.0-1.0).
         faithfulness: Judge score for answer-to-context faithfulness.
         relevance: Judge score for answer-to-query relevance.
         completeness: Judge score for coverage of key points.
@@ -66,6 +68,8 @@ class EvaluationResult:
     precision_at_k: float = 0.0
     recall_at_k: float = 0.0
     mrr: float = 0.0
+    ndcg_at_k: float = 0.0
+    hit_rate_at_k: float = 0.0
     faithfulness: JudgeScore | None = None
     relevance: JudgeScore | None = None
     completeness: JudgeScore | None = None

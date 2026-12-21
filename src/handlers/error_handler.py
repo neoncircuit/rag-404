@@ -184,6 +184,16 @@ class JudgeBackendError(RAGSystemError):
         super().__init__(msg)
 
 
+class JudgeRateLimitError(JudgeBackendError):
+    """
+    Raised when a judge backend receives a rate-limit response.
+
+    Args:
+        backend: The judge backend that was rate limited.
+        reason: Optional description of the failure.
+    """
+
+
 class SecurityValidationError(RAGSystemError):
     """
     Raised when content fails security validation.

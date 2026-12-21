@@ -17,7 +17,7 @@ import re
 from config import get_model_config
 from src.eval.data_models import JudgeScore
 from src.eval.judge_base import JudgeBase
-from src.handlers import JudgeBackendError
+from src.handlers import JudgeBackendError, JudgeRateLimitError
 
 logger = logging.getLogger(__name__)
 
@@ -163,6 +163,9 @@ class GeminiJudge(JudgeBase):
             raw = response.text.strip()
             return _parse_score(raw)
         except Exception as e:
+            code = getattr(e, "code", None)
+            if code == 429:
+                raise JudgeRateLimitError("gemini", str(e)) from e
             raise JudgeBackendError("gemini", str(e)) from e
 
     def health_check(self) -> bool:

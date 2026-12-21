@@ -8,6 +8,7 @@ model settings so each backend gets the right default model.
 
 from config import get_model_config
 from src.eval.judge_base import JudgeBase
+from src.eval.judge_retry import RetryJudgeWrapper
 
 
 def _get_judge_config(
@@ -70,17 +71,28 @@ def create_judge(
 
     merged_config = _get_judge_config(backend, override=config)
 
+    model_cfg = get_model_config()
+    eval_cfg = model_cfg.get("advanced_rag", {}).get("evaluation", {})
+    retry_cfg = eval_cfg.get("judge", {}).get("retry", {})
+
     if backend == "ollama":
         from src.eval.ollama_judge import OllamaJudge
 
-        return OllamaJudge(config=merged_config)
+        judge: JudgeBase = OllamaJudge(config=merged_config)
     elif backend == "gemini":
         from src.eval.gemini_judge import GeminiJudge
 
-        return GeminiJudge(config=merged_config)
+        judge = GeminiJudge(config=merged_config)
     elif backend == "anthropic":
         from src.eval.anthropic_judge import AnthropicJudge
 
-        return AnthropicJudge(config=merged_config)
+        judge = AnthropicJudge(config=merged_config)
     else:
         raise ValueError(f"Unknown judge backend: '{backend}'. Supported: ollama, gemini, anthropic")
+
+    return RetryJudgeWrapper(
+        judge,
+        max_attempts=retry_cfg.get("max_attempts", 5),
+        base_delay_s=retry_cfg.get("base_delay_s", 2.0),
+        max_delay_s=retry_cfg.get("max_delay_s", 60.0),
+    )

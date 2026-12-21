@@ -15,7 +15,7 @@ import pytest
 from src.eval.judge_base import JudgeBase
 from src.eval.judge_factory import create_judge
 from src.eval.ollama_judge import OllamaJudge
-from src.handlers import JudgeBackendError
+from src.handlers import JudgeBackendError, JudgeRateLimitError
 
 if TYPE_CHECKING:
     from src.eval.anthropic_judge import AnthropicJudge
@@ -213,6 +213,37 @@ class TestGeminiJudge:
             judge = GeminiJudge(config={"model": "gemini-2.0-flash"})
             assert judge.health_check() is False
 
+    def test_fake_429_maps_to_rate_limit_error(self) -> None:
+        from src.eval.gemini_judge import GeminiJudge
+
+        judge = GeminiJudge(config={"model": "gemini-test"})
+        judge._api_key = "test-key"
+        fake_error = type("FakeGeminiError", (Exception,), {})
+        fake_error.code = 429
+        fake_error_instance = fake_error("rate limited")
+        fake_client = MagicMock()
+        fake_client.models.generate_content.side_effect = fake_error_instance
+        judge._client = fake_client
+
+        with patch.dict("sys.modules", {"google.genai.types": MagicMock()}), pytest.raises(JudgeRateLimitError):
+            judge.score("Test prompt")
+
+    def test_fake_non_429_maps_to_backend_error(self) -> None:
+        from src.eval.gemini_judge import GeminiJudge
+
+        judge = GeminiJudge(config={"model": "gemini-test"})
+        judge._api_key = "test-key"
+        fake_error = type("FakeGeminiError", (Exception,), {})
+        fake_error.code = 500
+        fake_client = MagicMock()
+        fake_client.models.generate_content.side_effect = fake_error("server error")
+        judge._client = fake_client
+
+        with patch.dict("sys.modules", {"google.genai.types": MagicMock()}):
+            with pytest.raises(JudgeBackendError) as exc:
+                judge.score("Test prompt")
+            assert not isinstance(exc.value, JudgeRateLimitError)
+
     def test_score_no_client_raises(self) -> None:
         """Score raises JudgeBackendError when client can't initialize."""
         from src.eval.gemini_judge import GeminiJudge
@@ -255,6 +286,35 @@ class TestAnthropicJudge:
         with patch.dict("os.environ", {}, clear=True):
             judge = AnthropicJudge(config={"model": "claude-sonnet-4-20250514"})
             assert judge.health_check() is False
+
+    def test_fake_429_maps_to_rate_limit_error(self) -> None:
+        from src.eval.anthropic_judge import AnthropicJudge
+
+        judge = AnthropicJudge(config={"model": "claude-test"})
+        judge._api_key = "test-key"
+        fake_error = type("FakeAnthropicError", (Exception,), {})
+        fake_error.status_code = 429
+        fake_client = MagicMock()
+        fake_client.messages.create.side_effect = fake_error("rate limited")
+        judge._client = fake_client
+
+        with pytest.raises(JudgeRateLimitError):
+            judge.score("Test prompt")
+
+    def test_fake_non_429_maps_to_backend_error(self) -> None:
+        from src.eval.anthropic_judge import AnthropicJudge
+
+        judge = AnthropicJudge(config={"model": "claude-test"})
+        judge._api_key = "test-key"
+        fake_error = type("FakeAnthropicError", (Exception,), {})
+        fake_error.status_code = 500
+        fake_client = MagicMock()
+        fake_client.messages.create.side_effect = fake_error("server error")
+        judge._client = fake_client
+
+        with pytest.raises(JudgeBackendError) as exc:
+            judge.score("Test prompt")
+        assert not isinstance(exc.value, JudgeRateLimitError)
 
     def test_score_no_client_raises(self) -> None:
         """Score raises JudgeBackendError when client can't initialize."""

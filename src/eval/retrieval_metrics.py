@@ -5,6 +5,8 @@ Pure mathematical functions for measuring retrieval quality.
 No LLM or external dependencies required.
 """
 
+import math
+
 from src.eval.data_models import EvaluationSample
 
 
@@ -67,6 +69,57 @@ def reciprocal_rank(retrieved_ids: list[str], relevant_ids: set[str]) -> float:
     return 0.0
 
 
+def ndcg_at_k(retrieved_ids: list[str], relevant_ids: set[str], k: int) -> float:
+    """
+    Calculate normalized discounted cumulative gain at K.
+
+    Binary relevance is used. Only the first occurrence of a relevant key earns
+    gain; repeated keys keep their ranks but contribute zero gain.
+
+    Args:
+        retrieved_ids: Ranked list of retrieved chunk IDs.
+        relevant_ids: Set of ground-truth relevant chunk IDs.
+        k: Number of top results to evaluate.
+
+    Returns:
+        NDCG in the inclusive range 0.0 to 1.0.
+    """
+    if k <= 0 or not relevant_ids:
+        return 0.0
+
+    seen: set[str] = set()
+    dcg = 0.0
+    for rank, doc_id in enumerate(retrieved_ids[:k], start=1):
+        if doc_id in relevant_ids and doc_id not in seen:
+            dcg += 1.0 / math.log2(rank + 1)
+            seen.add(doc_id)
+
+    ideal_hits = min(len(relevant_ids), k)
+    if ideal_hits == 0:
+        return 0.0
+    ideal_dcg = sum(1.0 / math.log2(rank + 1) for rank in range(1, ideal_hits + 1))
+    if ideal_dcg == 0:
+        return 0.0
+    return min(1.0, dcg / ideal_dcg)
+
+
+def hit_rate_at_k(retrieved_ids: list[str], relevant_ids: set[str], k: int) -> float:
+    """
+    Calculate whether at least one relevant result appears in the top K.
+
+    Args:
+        retrieved_ids: Ranked list of retrieved chunk IDs.
+        relevant_ids: Set of ground-truth relevant chunk IDs.
+        k: Number of top results to evaluate.
+
+    Returns:
+        1.0 if a relevant ID is in the top K, otherwise 0.0.
+    """
+    if k <= 0:
+        return 0.0
+    return 1.0 if relevant_ids & set(retrieved_ids[:k]) else 0.0
+
+
 def mean_reciprocal_rank(
     queries_results: list[list[str]],
     queries_relevant: list[set[str]],
@@ -109,4 +162,6 @@ def compute_retrieval_metrics(
         "precision_at_k": precision_at_k(sample.retrieved_chunk_ids, sample.relevant_chunk_ids, k),
         "recall_at_k": recall_at_k(sample.retrieved_chunk_ids, sample.relevant_chunk_ids, k),
         "reciprocal_rank": reciprocal_rank(sample.retrieved_chunk_ids, sample.relevant_chunk_ids),
+        "ndcg_at_k": ndcg_at_k(sample.retrieved_chunk_ids, sample.relevant_chunk_ids, k),
+        "hit_rate_at_k": hit_rate_at_k(sample.retrieved_chunk_ids, sample.relevant_chunk_ids, k),
     }

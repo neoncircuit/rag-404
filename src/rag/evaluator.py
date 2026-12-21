@@ -203,6 +203,8 @@ class RAGEvaluator:
             precision_at_k=retrieval["precision_at_k"],
             recall_at_k=retrieval["recall_at_k"],
             mrr=retrieval["reciprocal_rank"],
+            ndcg_at_k=retrieval["ndcg_at_k"],
+            hit_rate_at_k=retrieval["hit_rate_at_k"],
             faithfulness=generation.get("faithfulness"),
             relevance=generation.get("relevance"),
             completeness=generation.get("completeness"),
@@ -253,6 +255,8 @@ class RAGEvaluator:
                     f"sample_{i}_precision_at_k": result.precision_at_k,
                     f"sample_{i}_recall_at_k": result.recall_at_k,
                     f"sample_{i}_mrr": result.mrr,
+                    f"sample_{i}_ndcg_at_k": result.ndcg_at_k,
+                    f"sample_{i}_hit_rate_at_k": result.hit_rate_at_k,
                     f"sample_{i}_latency_ms": result.latency_ms,
                 }
                 if result.faithfulness is not None:
@@ -288,6 +292,8 @@ class RAGEvaluator:
         aggregates["mean_precision_at_k"] = mean(r.precision_at_k for r in results)
         aggregates["mean_recall_at_k"] = mean(r.recall_at_k for r in results)
         aggregates["mean_mrr"] = mean(r.mrr for r in results)
+        aggregates["mean_ndcg_at_k"] = mean(r.ndcg_at_k for r in results)
+        aggregates["mean_hit_rate_at_k"] = mean(r.hit_rate_at_k for r in results)
         aggregates["mean_latency_ms"] = mean(r.latency_ms for r in results)
 
         faithfulness_scores = [r.faithfulness.score for r in results if r.faithfulness is not None]

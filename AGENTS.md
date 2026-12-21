@@ -70,7 +70,7 @@ src/
   rag/            pipeline.py orchestrates ingest/query/summarize; chunker, retriever, vectorstore (Chroma),
                   bm25_retriever (hybrid/RRF), reranker, hyde, query_rewriter, ocr (optional);
                   security layers: content_validator, input_sanitizer, retrieval_filter, context_assembler, output_validator
-  eval/           judge backends (JudgeBase: ollama, gemini, anthropic) + retrieval metrics
+  eval/           judge backends (JudgeBase: ollama, gemini, anthropic) + retrieval/refusal metrics + judge retry
   prompt_engineering/  templates, few-shot, chaining
   quantization/   quantization fundamentals + benchmarks (learning module 1)
   app/            Streamlit UI: streamlit_app (entry), components, state

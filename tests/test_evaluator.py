@@ -104,6 +104,8 @@ class TestRAGEvaluatorEnabled:
         assert result["precision_at_k"] == pytest.approx(2 / 3)
         assert result["recall_at_k"] == pytest.approx(2 / 3)
         assert result["reciprocal_rank"] == 1.0
+        assert result["ndcg_at_k"] == pytest.approx(0.7653606369886217)
+        assert result["hit_rate_at_k"] == 1.0
 
     def test_evaluate_generation(self, enabled_evaluator: RAGEvaluator) -> None:
         """Generation scoring returns all criteria."""
@@ -132,6 +134,8 @@ class TestRAGEvaluatorEnabled:
         assert result.precision_at_k == pytest.approx(2 / 3)
         assert result.recall_at_k == 1.0
         assert result.mrr == 1.0
+        assert result.ndcg_at_k == pytest.approx(0.9197207891481876)
+        assert result.hit_rate_at_k == 1.0
         assert result.faithfulness is not None
         assert result.faithfulness.score == 4.0
         assert result.relevance is not None
@@ -197,6 +201,8 @@ class TestComputeAggregates:
                 precision_at_k=0.8,
                 recall_at_k=1.0,
                 mrr=1.0,
+                ndcg_at_k=0.9,
+                hit_rate_at_k=1.0,
                 latency_ms=100.0,
             ),
             EvaluationResult(
@@ -204,6 +210,8 @@ class TestComputeAggregates:
                 precision_at_k=0.4,
                 recall_at_k=0.5,
                 mrr=0.5,
+                ndcg_at_k=0.7,
+                hit_rate_at_k=0.5,
                 latency_ms=200.0,
             ),
         ]
@@ -213,6 +221,8 @@ class TestComputeAggregates:
         assert aggregates["mean_precision_at_k"] == pytest.approx(0.6)
         assert aggregates["mean_recall_at_k"] == pytest.approx(0.75)
         assert aggregates["mean_mrr"] == pytest.approx(0.75)
+        assert aggregates["mean_ndcg_at_k"] == pytest.approx(0.8)
+        assert aggregates["mean_hit_rate_at_k"] == pytest.approx(0.75)
         assert aggregates["mean_latency_ms"] == pytest.approx(150.0)
 
     def test_aggregate_with_judge_scores(self, enabled_evaluator: RAGEvaluator) -> None:

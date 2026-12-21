@@ -10,7 +10,9 @@ import pytest
 from src.eval.data_models import EvaluationSample
 from src.eval.retrieval_metrics import (
     compute_retrieval_metrics,
+    hit_rate_at_k,
     mean_reciprocal_rank,
+    ndcg_at_k,
     precision_at_k,
     recall_at_k,
     reciprocal_rank,
@@ -152,6 +154,8 @@ class TestComputeRetrievalMetrics:
         assert metrics["precision_at_k"] == pytest.approx(3 / 5)
         assert metrics["recall_at_k"] == 1.0
         assert metrics["reciprocal_rank"] == 1.0
+        assert metrics["ndcg_at_k"] == pytest.approx(0.8854598815714874)
+        assert metrics["hit_rate_at_k"] == 1.0
 
     def test_empty_sample(self) -> None:
         """Sample with no retrieved or relevant IDs."""
@@ -161,3 +165,34 @@ class TestComputeRetrievalMetrics:
         assert metrics["precision_at_k"] == 0.0
         assert metrics["recall_at_k"] == 0.0
         assert metrics["reciprocal_rank"] == 0.0
+        assert metrics["ndcg_at_k"] == 0.0
+        assert metrics["hit_rate_at_k"] == 0.0
+
+
+class TestNDCGAtK:
+    def test_perfect_order(self) -> None:
+        assert ndcg_at_k(["a", "b", "c"], {"a", "b", "c"}, 3) == 1.0
+
+    def test_relevant_docs_ranked_last(self) -> None:
+        assert ndcg_at_k(["x", "y", "a", "b"], {"a", "b"}, 4) < 1.0
+
+    def test_no_relevant_docs(self) -> None:
+        assert ndcg_at_k(["x", "y"], {"a"}, 2) == 0.0
+
+    def test_duplicate_keys_do_not_inflate_score(self) -> None:
+        assert ndcg_at_k(["a", "a", "b", "b"], {"a", "b"}, 4) <= 1.0
+        assert ndcg_at_k(["a", "a", "b", "b"], {"a", "b"}, 4) == pytest.approx(0.9197207891481876)
+
+    def test_hand_computed_value(self) -> None:
+        assert ndcg_at_k(["x", "a", "b"], {"a", "b"}, 3) == pytest.approx(0.6934264036172708)
+
+
+class TestHitRateAtK:
+    def test_hit(self) -> None:
+        assert hit_rate_at_k(["x", "a"], {"a"}, 2) == 1.0
+
+    def test_miss(self) -> None:
+        assert hit_rate_at_k(["x", "y"], {"a"}, 2) == 0.0
+
+    def test_relevant_outside_k(self) -> None:
+        assert hit_rate_at_k(["x", "y", "a"], {"a"}, 2) == 0.0
