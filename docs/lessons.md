@@ -63,7 +63,7 @@ A lesson only counts once it changes a default or a doc — otherwise it is a no
 ## MLflow Pipeline Integration
 
 - **MLflow disabled by default, enabled for tracking sessions** — set `mlflow.enabled: true` in config when you want to compare runs, then set back to `false` for normal development. Tracking adds overhead (network round-trips to the MLflow server per run).
-- **`query()` uses `start_run()` context manager, `query_stream()` does not** — generators can't be wrapped in `with` blocks because the context closes before the generator is consumed. For `query_stream()`, log params at start and metrics inline — the NoOpContext absorbs the calls when disabled.
+- **A streamed MLflow run must stay on one thread** — `query_stream()` wraps its generator body in `with start_run(...)`, which stays open between tokens and ends when the stream finishes or is closed. MLflow tracks the active run per thread, so read a stream from start to finish on the same thread, or later metrics are logged outside the run.
 - **Log retrieval scores as separate metrics** — `avg_retrieval_score`, `min_retrieval_score`, `max_retrieval_score` are logged after retrieval but before generation. This lets you diagnose retrieval quality independently from generation quality in the MLflow UI.
 - **`create_client()` returns an unloaded client** — `create_client()` from `src/llm/utils.py` returns an `OllamaClient` without loading a model. You must call `load_model(model_name)` before calling `generate()`. The Streamlit app handles this in its init flow, but standalone scripts need to do it explicitly.
 

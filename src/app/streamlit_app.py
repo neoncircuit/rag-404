@@ -4,7 +4,7 @@ RAG-404: Offline-First RAG Desktop Application.
 Launch with: streamlit run src/app/streamlit_app.py
 """
 
-from collections.abc import Generator
+from collections.abc import Iterator
 
 import streamlit as st
 
@@ -25,7 +25,7 @@ from src.app.state import (
 )
 
 
-def stream_to_chat(generator: Generator[str, None, None]) -> str:
+def stream_to_chat(generator: Iterator[str]) -> str:
     """
     Stream LLM output chunks into a Streamlit chat message.
 
@@ -45,6 +45,24 @@ def stream_to_chat(generator: Generator[str, None, None]) -> str:
         placeholder.markdown(full_text + "▌")
     placeholder.markdown(full_text)
     return full_text
+
+
+def validation_notice(passed: bool | None, warnings: list[str]) -> str | None:
+    """
+    Describe a Layer 4 result the user should know about.
+
+    Args:
+        passed: Layer 4 result, or None if the check did not run.
+        warnings: Messages for the failed checks.
+
+    Returns:
+        Warning text, or None when the answer passed.
+    """
+    if passed is None:
+        return "The final safety check did not run on this answer."
+    if not passed:
+        return "Output validation flags: " + ("; ".join(warnings) or "no details given")
+    return None
 
 
 def main() -> None:
@@ -117,21 +135,21 @@ def main() -> None:
         add_message("user", user_input)
         render_chat_message("user", user_input)
         with st.chat_message("assistant"):
-            result = stream_to_chat(
-                pipeline.query_stream(
-                    user_input,
-                    history=st.session_state.messages,
-                    n_results=settings["n_results"],
-                    max_tokens=settings["max_tokens"],
-                    temperature=settings["temperature"],
-                    system_prompt=settings.get("system_prompt"),
-                    min_confidence=settings["min_confidence"],
-                )
+            answer_stream = pipeline.query_stream(
+                user_input,
+                history=st.session_state.messages,
+                n_results=settings["n_results"],
+                max_tokens=settings["max_tokens"],
+                temperature=settings["temperature"],
+                system_prompt=settings.get("system_prompt"),
+                min_confidence=settings["min_confidence"],
             )
-            sources = serialize_stream_sources(pipeline.get_last_stream_sources())
-            validation_passed, validation_warnings = pipeline.get_last_stream_validation()
-            if validation_passed is False and validation_warnings:
-                st.warning("Output validation flags: " + "; ".join(validation_warnings))
+            result = stream_to_chat(answer_stream)
+            sources = serialize_stream_sources(answer_stream.sources)
+            validation_passed = answer_stream.validation_passed
+            validation_warnings = answer_stream.validation_warnings
+            if notice := validation_notice(validation_passed, validation_warnings):
+                st.warning(notice)
             render_sources_panel(sources)
         add_message(
             "assistant",

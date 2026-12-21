@@ -77,7 +77,7 @@ flowchart LR
 
 1. **Ingestion**: `streamlit_app.py` calls `RAGPipeline.ingest()` which orchestrates `DocumentLoader.load()` → `TextChunker.chunk_by_sentences()` → `LocalEmbeddingClient.embed_documents()` → `ChromaVectorStore.add_documents()`
 2. **Query**: `RAGPipeline.query()` calls `LocalEmbeddingClient.embed_query()` → `Retriever.retrieve()` → `RAGPromptTemplate.format_rag_prompt()` → `OllamaClient.generate_stream()` or `LlamaCppClient.generate_stream()`
-3. **Streaming**: `RAGPipeline.query_stream()` is a generator that yields tokens to the Streamlit UI via `stream_to_chat()`
+3. **Streaming**: `RAGPipeline.query_stream()` returns a lazy `AnswerStream` that yields tokens to the Streamlit UI via `stream_to_chat()`
 
 Key file references: `src/rag/pipeline.py:RAGPipeline`, `src/rag/ingestion.py:DocumentLoader`, `src/rag/chunker.py:TextChunker`, `src/rag/retriever.py:Retriever`
 
@@ -472,7 +472,7 @@ The LLM generation step dominates. Mitigations:
 | Bottleneck | Mitigation | In this project |
 |------------|-----------|-----------------|
 | Embedding generation | Cache embeddings in SQLite | `EmbeddingCache` — SHA256-keyed, avoids recomputation |
-| LLM generation | Stream tokens to UI | `query_stream()` generator + `stream_to_chat()` |
+| LLM generation | Stream tokens to UI | `AnswerStream` + `stream_to_chat()` |
 | Repeated queries | Cache full responses | `ResponseCache` — keyed by prompt + model + temperature |
 | Large context | Limit chunks, use map-reduce | `max_batches=20` cap, `max_char` truncation in retriever |
 | Model loading | Keep model warm in memory | Ollama keeps models loaded; llama.cpp loads on first call |

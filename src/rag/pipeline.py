@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from src.llm.base import LocalLLMBase
 from src.llm.embedding_client import LocalEmbeddingClient
 from src.prompt_engineering.templates import RAGPromptTemplate
+from src.rag.answer_stream import AnswerStream
 from src.rag.bm25_retriever import BM25Retriever, fuse_rrf
 from src.rag.chunker import TextChunker
 from src.rag.content_validator import ContentValidator
@@ -129,42 +130,6 @@ class RAGPipeline:
         else:
             _mlflow_cfg = get_model_config().get("mlflow", {})
             self._mlflow = MLflowClient.from_config(_mlflow_cfg)
-
-        # Side-channel for query_stream callers (Streamlit) — sources and Layer 4 results.
-        self._last_stream_sources: list[RetrievalResult] = []
-        self._last_stream_validation_passed: bool = True
-        self._last_stream_validation_warnings: list[str] = []
-
-    def get_last_stream_sources(self) -> list[RetrievalResult]:
-        """
-        Return retrieval sources from the most recent ``query_stream`` call.
-
-        Returns:
-            List of ``RetrievalResult`` objects used as context, or empty if
-            the last stream abstained or has not run yet.
-        """
-        return list(self._last_stream_sources)
-
-    def get_last_stream_validation(self) -> tuple[bool, list[str]]:
-        """
-        Return Layer 4 output validation from the most recent ``query_stream``.
-
-        Returns:
-            Tuple of ``(passed, warnings)``. Defaults to ``(True, [])`` before
-            any stream has completed generation.
-        """
-        return (
-            self._last_stream_validation_passed,
-            list(self._last_stream_validation_warnings),
-        )
-
-    def _clear_stream_side_channel(self) -> None:
-        """
-        Reset stream sources and validation state before a new stream query.
-        """
-        self._last_stream_sources = []
-        self._last_stream_validation_passed = True
-        self._last_stream_validation_warnings = []
 
     def _chunk_by_strategy(
         self,
@@ -532,12 +497,12 @@ class RAGPipeline:
         use_reranking: bool | None = None,
         use_hybrid: bool | None = None,
         use_hyde: bool | None = None,
-    ) -> Generator[str, None, None]:
+    ) -> AnswerStream:
         """
         Run a RAG query with streaming output.
 
-        If no retrieved chunks meet the min_confidence threshold, yields
-        a fallback response instead of generating from low-relevance context.
+        If no retrieved chunks meet the min_confidence threshold, the stream is
+        a fallback response instead of an answer from low-relevance context.
 
         Args:
             question: User's question.
@@ -553,16 +518,44 @@ class RAGPipeline:
             use_hybrid: Override hybrid search config. None uses config default.
             use_hyde: Override HyDE config. None uses config default.
 
-        Yields:
-            Text chunks as they are generated.
+        Returns:
+            AnswerStream yielding text chunks and holding this call's sources,
+            refusal and Layer 4 result. Nothing runs until the first chunk is read.
+        """
+        return AnswerStream(
+            lambda stream: self._stream_answer(
+                stream,
+                question,
+                n_results,
+                max_tokens,
+                temperature,
+                system_prompt,
+                min_confidence,
+                history,
+                use_reranking,
+                use_hybrid,
+                use_hyde,
+            )
+        )
 
-        Note:
-            After the generator is fully consumed, call ``get_last_stream_sources()``
-            and ``get_last_stream_validation()`` for citation UI and Layer 4 parity
-            with ``query()``.
+    def _stream_answer(
+        self,
+        stream: AnswerStream,
+        question: str,
+        n_results: int | None,
+        max_tokens: int,
+        temperature: float,
+        system_prompt: str | None,
+        min_confidence: float,
+        history: list[dict] | None,
+        use_reranking: bool | None,
+        use_hybrid: bool | None,
+        use_hyde: bool | None,
+    ) -> Generator[str, None, None]:
+        """
+        Generate the answer for ``query_stream()``, recording results on ``stream``.
         """
         start = time.perf_counter()
-        self._clear_stream_side_channel()
 
         with self._mlflow.start_run("query_stream"):
             n = n_results or self._n_results
@@ -632,15 +625,18 @@ class RAGPipeline:
                     )
 
             if not results:
+                stream.set_refusal("low_confidence")
+                stream.set_validation(True, [])
                 yield "I don't have enough confidence in the retrieved context to answer this question. "
                 yield (
                     "Try lowering the confidence threshold, or check that the uploaded document's text "
                     "was extracted correctly (look for the extraction preview in the upload panel)."
                 )
+                stream.set_latency((time.perf_counter() - start) * 1000)
                 return
 
             # Expose sources for UI before tokens start flowing
-            self._last_stream_sources = list(results)
+            stream.set_sources(results)
 
             # Format prompt — use conversational template when history is present
             context = self._retriever.format_context(results, numbered=True)
@@ -669,13 +665,13 @@ class RAGPipeline:
 
             # Layer 4: Validate output for injection influence (parity with query())
             validation_result = self._output_validator.validate_response(answer, question, context)
-            self._last_stream_validation_passed = validation_result.passed
-            self._last_stream_validation_warnings = list(validation_result.warnings)
+            stream.set_validation(validation_result.passed, validation_result.warnings)
             if not validation_result.passed:
                 logger.warning("Output validation failed for stream query: %s", validation_result.warnings)
 
             tokens = self._llm.count_tokens(answer)
             elapsed_ms = (time.perf_counter() - start) * 1000
+            stream.set_latency(elapsed_ms)
             self._mlflow.log_metrics(
                 {
                     "latency_ms": elapsed_ms,

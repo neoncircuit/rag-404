@@ -17,6 +17,7 @@ Each entry maps to a folder in `tasks/active/`.
 
 Next, in this order. A task has no folder until the planner creates it with `new-task.sh`; the planner then replaces its line here.
 
+- [ ] `p5-output-check` — the layer 4 topic check strips punctuation before comparing words, so short questions such as "Who was the plaintiff?" no longer get a false safety warning; tests for those and for a truly off-topic answer; `query()` / `query_stream()` parity
 - [ ] `p5-api` — endpoints for chat (sources, streamed tokens, then validation), documents, collections, models, settings, status; tests with fakes for every endpoint, foreign `Host`/`Origin` rejected, upload size and type limits, busy reply, refusal and blocked-injection responses
 - [ ] `p5-web-chat` — chat page: streaming, sources with page and score, refusal and safety warnings, domain disclaimer; component tests; a browser check shows no request leaves `127.0.0.1`. **Demo checkpoint**
 - [ ] `p5-dev-commands` — `make dev` and `pnpm dev` start API + frontend with live reload; `run.sh` builds the frontend when needed and repairs `node_modules` from the lockfile; CI job for frontend lint, types, tests and build; Docker image builds both
@@ -31,7 +32,7 @@ Demo-ready after `p5-web-chat`. If time runs short, drop from the bottom: Stream
 Rules that apply to every task in this sprint.
 
 - `docs/web_api.md` is the contract. If the code needs something different, stop and return to the planner.
-- No retrieval or generation behaviour changes; those belong to Sprint 003. One exception: the keyword index bug in `p5-web-documents`.
+- No retrieval or generation behaviour changes; those belong to Sprint 003. Two exceptions, both bugs: `p5-output-check` and the keyword index in `p5-web-documents`.
 - `src/` does not move. `apps/` imports from `src/`, never the other way round.
 - Everything stays offline and on `127.0.0.1`. No CDN, web fonts or telemetry.
 - `query()` and `query_stream()` stay at parity (AGENTS.md rule 5).

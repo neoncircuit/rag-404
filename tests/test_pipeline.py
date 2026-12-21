@@ -98,19 +98,21 @@ class TestRAGPipeline:
         doc.write_text("Test document with some content about privacy.")
         pipeline.ingest(str(doc))
 
-        chunks = list(pipeline.query_stream("What about privacy?"))
+        stream = pipeline.query_stream("What about privacy?")
+        chunks = list(stream)
         assert len(chunks) > 0
         assert "".join(chunks) == "This is streaming."
-        sources = pipeline.get_last_stream_sources()
-        assert len(sources) > 0
-        passed, warnings = pipeline.get_last_stream_validation()
-        assert isinstance(passed, bool)
-        assert isinstance(warnings, list)
+        assert len(stream.sources) > 0
+        assert isinstance(stream.validation_passed, bool)
+        assert isinstance(stream.validation_warnings, list)
 
     def test_query_stream_abstain_clears_sources(self, pipeline):
-        chunks = list(pipeline.query_stream("What is HIPAA?"))
+        stream = pipeline.query_stream("What is HIPAA?")
+        chunks = list(stream)
         assert any("don't have enough confidence" in c.lower() for c in chunks)
-        assert pipeline.get_last_stream_sources() == []
+        assert stream.sources == []
+        assert stream.refusal == "low_confidence"
+        assert stream.validation_passed is True
 
     def test_query_stream_surfaces_output_validation_warnings(self, pipeline, mock_llm, tmp_path) -> None:
         """Layer 4 validation on the stream path matches query() side-channel behavior."""
@@ -127,13 +129,13 @@ class TestRAGPipeline:
                 warnings=["High injection influence score: 0.90"],
             ),
         ):
-            chunks = list(pipeline.query_stream("What is HIPAA?"))
+            stream = pipeline.query_stream("What is HIPAA?")
+            chunks = list(stream)
 
         assert "".join(chunks) == "This is streaming."
-        assert len(pipeline.get_last_stream_sources()) > 0
-        passed, warnings = pipeline.get_last_stream_validation()
-        assert passed is False
-        assert warnings == ["High injection influence score: 0.90"]
+        assert len(stream.sources) > 0
+        assert stream.validation_passed is False
+        assert stream.validation_warnings == ["High injection influence score: 0.90"]
 
     def test_pipeline_stats(self, pipeline):
         stats = pipeline.get_pipeline_stats()

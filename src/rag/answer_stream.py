@@ -1,0 +1,120 @@
+"""Per-call result of a streamed RAG answer."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Generator, Iterator
+
+from src.rag.retriever import RetrievalResult
+
+
+class AnswerStream(Iterator[str]):
+    """
+    Iterator of answer text that also holds the results of its own query.
+
+    Nothing runs until the first chunk is read. Each call to
+    ``RAGPipeline.query_stream()`` returns a new instance, so two streams never
+    share state. The ``set_*`` methods are for the pipeline only.
+    """
+
+    def __init__(self, start: Callable[[AnswerStream], Generator[str, None, None]]) -> None:
+        """
+        Prepare a stream without starting it.
+
+        Args:
+            start: Creates the text generator. Receives this object so it can record results.
+        """
+        # Calling a generator function runs none of its body, so this stays lazy.
+        self._generator = start(self)
+        self._sources: list[RetrievalResult] = []
+        self._refusal: str | None = None
+        self._validation_passed: bool | None = None
+        self._validation_warnings: list[str] = []
+        self._latency_ms: float | None = None
+
+    @property
+    def sources(self) -> list[RetrievalResult]:
+        """
+        Copy of the chunks used as context. Set before the first chunk of text is returned.
+        """
+        return list(self._sources)
+
+    @property
+    def refusal(self) -> str | None:
+        """
+        ``"low_confidence"`` if no chunk passed the confidence threshold, otherwise None.
+        """
+        return self._refusal
+
+    @property
+    def validation_passed(self) -> bool | None:
+        """
+        Layer 4 result, or None if the check has not run (still streaming, closed or failed).
+        """
+        return self._validation_passed
+
+    @property
+    def validation_warnings(self) -> list[str]:
+        """
+        Copy of the Layer 4 warnings.
+        """
+        return list(self._validation_warnings)
+
+    @property
+    def latency_ms(self) -> float | None:
+        """
+        Total time in milliseconds, or None until the stream finishes.
+        """
+        return self._latency_ms
+
+    def set_sources(self, sources: list[RetrievalResult]) -> None:
+        """
+        Record the chunks used as context.
+
+        Args:
+            sources: Retrieved chunks after filtering.
+        """
+        self._sources = list(sources)
+
+    def set_refusal(self, refusal: str) -> None:
+        """
+        Record that the pipeline refused to answer.
+
+        Args:
+            refusal: Reason code, such as ``"low_confidence"``.
+        """
+        self._refusal = refusal
+
+    def set_validation(self, passed: bool, warnings: list[str]) -> None:
+        """
+        Record the Layer 4 result.
+
+        Args:
+            passed: Whether every check passed.
+            warnings: Messages for the failed checks.
+        """
+        self._validation_passed = passed
+        self._validation_warnings = list(warnings)
+
+    def set_latency(self, latency_ms: float) -> None:
+        """
+        Record the total time.
+
+        Args:
+            latency_ms: Time from the first read to the end, in milliseconds.
+        """
+        self._latency_ms = latency_ms
+
+    def __next__(self) -> str:
+        """
+        Return the next chunk of text, starting the query on the first call.
+
+        Returns:
+            Next chunk of answer text.
+        """
+        return next(self._generator)
+
+    def close(self) -> None:
+        """
+        Stop generating and end the MLflow run. Safe to call more than once.
+        """
+        self._generator.close()
