@@ -101,7 +101,7 @@ All backends implement `JudgeBase` (`src/eval/judge_base.py`) with `score()`, `h
 | Backend | Class | Config key | Default model | Network | Notes |
 |---------|-------|-----------|---------------|---------|-------|
 | Ollama | `OllamaJudge` | `ollama` | `qwen2.5:7b` | No | Default — keeps evaluation fully offline |
-| Google Gemini | `GeminiJudge` | `gemini` | `gemini-2.5-flash` | Yes | Opt-in, needs `GOOGLE_API_KEY` |
+| Google Gemini | `GeminiJudge` | `gemini` | `gemini-3.5-flash-lite` | Yes | Opt-in, needs `GOOGLE_API_KEY` |
 | Anthropic Claude | `AnthropicJudge` | `anthropic` | `claude-sonnet-4-20250514` | Yes | Opt-in, needs `ANTHROPIC_API_KEY` |
 
 The default judge is the local Ollama backend running `qwen2.5:7b`, which keeps a default evaluation run fully offline (AGENTS.md rule 1). Generation and judging are separate choices: `qwen2.5:7b` is the default **generation** model, chosen after the legal-domain evaluation in `docs/lessons.md`, where Gemini 2.5 Flash scored the comparison as an opt-in judge so Qwen did not judge its own answers; the medical run in the same document used the local Ollama judge. Cloud judges exist for evaluation only, are opt-in, and are never part of the RAG path.
@@ -208,7 +208,7 @@ python scripts/run_eval.py --domain legal --configs basic,full --limit 1
 Opt-in cloud judge run:
 
 ```bash
-python scripts/run_eval.py --domain legal --configs basic,full --judge-backend gemini --judge-model gemini-2.5-flash
+python scripts/run_eval.py --domain legal --configs basic,full --judge-backend gemini
 ```
 
 The CLI exits 1 for missing files, unverified rows without `--allow-unverified`, or failed/invalid judge preflight. It also exits 1 when every question in a configuration failed. It rewrites `data/outputs/eval/<YYYYMMDD-HHMM>_<domain>.json` after each configuration; a second run in the same minute gets a `-2` suffix.

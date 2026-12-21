@@ -106,8 +106,10 @@ advanced_rag:
       ollama:
         model: "qwen2.5:7b"
       gemini:
-        model: "gemini-2.5-flash"
-        use_vertex_ai: true
+        # gemini-2.5-flash is closed to new users since 2026-12
+        model: "gemini-3.5-flash-lite"
+        # false = Gemini API (AI Studio key); true = Vertex AI Express Mode
+        use_vertex_ai: false
         location: "asia-southeast1"
       anthropic:
         model: "claude-sonnet-4-20250514"

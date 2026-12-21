@@ -26,7 +26,7 @@ Rules that apply to every task in this sprint.
 - No retrieval/generation behaviour changes this sprint — measure first; fixes are Sprint 003.
 - `p0-repo-hygiene` passes review and is pushed before any Phase 1 code lands.
 - Golden-set expected answers are verified by James against the source documents; an agent draft alone does not count.
-- Eval judge is Gemini 2.5 Flash (no Qwen self-judging). Cloud judge stays opt-in and off in default config (AGENTS.md rule 1).
+- Eval judge is Gemini 3.5 Flash-Lite, changed from 2.5 Flash on 2026-12-22 (no Qwen self-judging). Cloud judge stays opt-in and off in default config (AGENTS.md rule 1).
 - Every eval run logs to MLflow and writes results JSON (AGENTS.md rule 7).
 - Suggested order: p0-repo-hygiene → p1-golden-sets (James, in parallel with) p1-eval-metrics → p1-eval-runner → p1-baseline-run.
 
@@ -43,6 +43,7 @@ Mid-sprint calls worth remembering. One line each.
 - 2026-11-29: Adopted the sprint/task system; old flat `todo.md` archived to `done/legacy-todo/`, lessons moved to `docs/lessons.md`, old CLAUDE.md content ported into `AGENTS.md`.
 - 2026-11-29: Workflow — this Claude session plans and reviews; Cursor/OpenCode code, one task at a time.
 - 2026-12-22: Medical golden set and baseline moved to Sprint 003 (James); the CDC PDFs could not be downloaded. This sprint closes on the legal baseline.
+- 2026-12-22: Judge changed to `gemini-3.5-flash-lite` on the Gemini API: James's key is from AI Studio, and Google closed `gemini-2.5-flash` to new users. Later comparisons must use this same judge.
 
 ## Agent Instructions
 

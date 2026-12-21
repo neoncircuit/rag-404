@@ -201,10 +201,10 @@ flowchart TD
 | Backend | Package | Config Key | API Key Env Var | Notes |
 |---------|---------|-----------|-----------------|-------|
 | Ollama (local) | `ollama` (already installed) | `ollama` | None | Works offline |
-| Google Gemini | `google-genai` | `gemini` | `GOOGLE_API_KEY` | Vertex AI Express Mode, uses GCP credits |
+| Google Gemini | `google-genai` | `gemini` | `GOOGLE_API_KEY` | Gemini API with an AI Studio key; Vertex AI optional |
 | Anthropic Claude | `anthropic` | `anthropic` | `ANTHROPIC_API_KEY` | Cloud API |
 
-The Gemini judge uses **Vertex AI Express Mode** by default (`use_vertex_ai: true`), which routes through `aiplatform.googleapis.com` and consumes GCP billing credits. A region-specific endpoint is configured via `http_options` since the SDK's `location` parameter is mutually exclusive with `api_key`. Set `use_vertex_ai: false` to fall back to the Gemini Developer API.
+The Gemini judge uses the **Gemini API** by default (`use_vertex_ai: false`), which accepts a key from AI Studio. Set `use_vertex_ai: true` for **Vertex AI Express Mode**, which routes through `aiplatform.googleapis.com` and consumes GCP billing credits. A region-specific endpoint is configured via `http_options` since the SDK's `location` parameter is mutually exclusive with `api_key`.
 
 All judge backends share a `JudgeBase` abstract interface with `score()` and `health_check()` methods. Cloud SDK imports are lazy — the system works without them installed (Ollama judge only).
 
@@ -223,8 +223,8 @@ advanced_rag:
       ollama:
         model: "qwen2.5:7b"
       gemini:
-        model: "gemini-2.5-flash"
-        use_vertex_ai: true
+        model: "gemini-3.5-flash-lite"
+        use_vertex_ai: false
         location: "asia-southeast1"
       anthropic:
         model: "claude-sonnet-4-20250514"

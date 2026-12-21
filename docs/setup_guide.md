@@ -117,14 +117,14 @@ GOOGLE_API_KEY=your-key-here
 ANTHROPIC_API_KEY=your-key-here
 ```
 
-#### Setting up the Gemini judge (Vertex AI Express Mode)
+#### Setting up the Gemini judge
 
-The Gemini judge uses Vertex AI Express Mode by default, which routes through GCP and consumes billing credits (no separate free tier).
+The Gemini judge is optional and off by default. It sends questions, retrieved passages and answers to Google, so never use it on confidential documents.
 
-1. Go to [Vertex AI console](https://console.cloud.google.com/vertex-ai) and complete the Express Mode setup
-2. Go to [APIs & Services > Credentials](https://console.cloud.google.com/apis/credentials) and create or copy your API key
-3. Restrict the key to **Agent Platform (Vertex) API**
-4. Add the key to your `.env` file as `GOOGLE_API_KEY`
+1. Create an API key in [AI Studio](https://aistudio.google.com/apikey)
+2. Add the key to your `.env` file as `GOOGLE_API_KEY`
+
+To bill through Google Cloud instead, set `use_vertex_ai: true` in the `gemini` section of `config/model_config.yaml` and use a [Vertex AI Express Mode](https://console.cloud.google.com/vertex-ai) key. An AI Studio key is rejected there with a 403 error.
 
 The `google-genai` and `anthropic` packages are listed in `requirements.txt` and installed automatically. If they fail to install, the Ollama judge still works — cloud backends degrade gracefully.
 

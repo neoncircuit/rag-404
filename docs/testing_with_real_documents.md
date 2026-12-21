@@ -77,7 +77,7 @@ python scripts/run_eval.py --domain legal --configs basic,full --limit 1
 Cloud judges are opt-in:
 
 ```bash
-python scripts/run_eval.py --domain legal --configs basic,full --judge-backend gemini --judge-model gemini-2.5-flash
+python scripts/run_eval.py --domain legal --configs basic,full --judge-backend gemini
 ```
 
 ```mermaid
