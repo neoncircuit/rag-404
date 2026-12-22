@@ -17,10 +17,10 @@ Each entry maps to a folder in `tasks/active/`.
 - [x] Stop false safety warnings on short questions (`sprints/sprint-002/tasks/p5-output-check/`)
 - [x] Local API: chat and status (`sprints/sprint-002/tasks/p5-api-chat/`)
 - [x] Page setup and answer stream reader (`sprints/sprint-002/tasks/p5-web-base/`)
+- [ ] Chat screen (`active/p5-web-chat/`)
 
 Next, in this order. A task has no folder until the planner creates it with `new-task.sh`; the planner then replaces its line here.
 
-- [ ] `p5-web-chat` — chat screen: streaming, sources with page and score, refusal and safety warnings, domain disclaimer, busy and offline states; component tests
 - [ ] `p5-web-serve` — the API serves the built page, with inline scripts allowed by hash; a browser check shows no request leaves `127.0.0.1`. **Demo checkpoint**
 - [ ] `p5-dev-commands` — `make dev` and `pnpm dev` start API + frontend with live reload; `run.sh` builds the frontend when needed and repairs `node_modules` from the lockfile; CI job for frontend lint, types, tests and build; Docker image builds both
 - [ ] `p5-web-results` — results page reading `data/outputs/eval/*.json`: basic vs full per category, sample counts, judge and commit shown; no typed-in numbers (rule 7); adds `GET /api/evals` and `GET /api/evals/{name}`
