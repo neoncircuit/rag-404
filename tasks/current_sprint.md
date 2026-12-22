@@ -18,10 +18,10 @@ Each entry maps to a folder in `tasks/active/`.
 - [x] Local API: chat and status (`sprints/sprint-002/tasks/p5-api-chat/`)
 - [x] Page setup and answer stream reader (`sprints/sprint-002/tasks/p5-web-base/`)
 - [x] Chat screen (`sprints/sprint-002/tasks/p5-web-chat/`)
+- [ ] Serve the page (`active/p5-web-serve/`) **Demo checkpoint**
 
 Next, in this order. A task has no folder until the planner creates it with `new-task.sh`; the planner then replaces its line here.
 
-- [ ] `p5-web-serve` — the API serves the built page, with inline scripts allowed by hash; a browser check shows no request leaves `127.0.0.1`. **Demo checkpoint**
 - [ ] `p5-backend-move` — all Python code moves into `apps/backend-py/` with its own `.venv`: `src/`, `config/`, `scripts/`, `tests/`, `requirements*.txt` and the API package, which needs a new name because Python cannot import `backend-py`. Paths change in `run.sh`, `Makefile`, `.envrc`, setup, Docker, CI and docs. No behaviour changes; existing documents, models and results still work
 - [ ] `p5-dev-commands` — `make dev` and `pnpm dev` start API + frontend with live reload; `run.sh` builds the frontend when needed and repairs `node_modules` from the lockfile; CI job for frontend lint, types, tests and build; Docker image builds both
 - [ ] `p5-web-results` — results page reading `data/outputs/eval/*.json`: basic vs full per category, sample counts, judge and commit shown; no typed-in numbers (rule 7); adds `GET /api/evals` and `GET /api/evals/{name}`
