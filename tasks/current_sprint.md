@@ -20,10 +20,10 @@ Each entry maps to a folder in `tasks/active/`.
 - [x] Chat screen (`sprints/sprint-002/tasks/p5-web-chat/`)
 - [x] Serve the page (`sprints/sprint-002/tasks/p5-web-serve/`) **Demo checkpoint**
 - [x] Keep chatting after a refused question (`sprints/sprint-002/tasks/p5-refusal-history/`)
+- [x] Move the Python code to apps/backend-py (`sprints/sprint-002/tasks/p5-backend-move/`)
 
 Next, in this order. A task has no folder until the planner creates it with `new-task.sh`; the planner then replaces its line here.
 
-- [ ] `p5-backend-move` — all Python code moves into `apps/backend-py/` with its own `.venv`: `src/`, `config/`, `scripts/`, `tests/`, `requirements*.txt` and the API package, which needs a new name because Python cannot import `backend-py`. Paths change in `run.sh`, `Makefile`, `.envrc`, setup, Docker, CI and docs. No behaviour changes; existing documents, models and results still work
 - [ ] `p5-dev-commands` — `make dev` and `pnpm dev` start API + frontend with live reload; `run.sh` builds the frontend when needed and repairs `node_modules` from the lockfile; CI job for frontend lint, types, tests and build; Docker image builds both
 - [ ] `p5-web-results` — results page reading `data/outputs/eval/*.json`: basic vs full per category, sample counts, judge and commit shown; no typed-in numbers (rule 7); adds `GET /api/evals` and `GET /api/evals/{name}`
 - [ ] `p5-api-documents` — endpoints for documents, preview, summaries, collections and models, with upload type and size limits; deleting a document also removes it from the keyword index, with a test that hybrid search no longer finds it
@@ -38,7 +38,7 @@ Rules that apply to every task in this sprint.
 
 - `docs/web_api.md` is the contract. If the code needs something different, stop and return to the planner.
 - No retrieval or generation behaviour changes; those belong to Sprint 003. Three exceptions, all bugs: `p5-output-check`, `p5-refusal-history` and the keyword index in `p5-api-documents`.
-- `src/` does not move. `apps/` imports from `src/`, never the other way round.
+- `src/` moves once, in `p5-backend-move`, to `apps/backend-py/src/`. The API package imports from `src/`, never the other way round.
 - Everything stays offline and on `127.0.0.1`. No CDN, web fonts or telemetry.
 - `query()` and `query_stream()` stay at parity (AGENTS.md rule 5).
 - Streamlit keeps working until `p5-retire-streamlit`.

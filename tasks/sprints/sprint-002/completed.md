@@ -13,6 +13,7 @@ live in `tasks/` beside this file.
 | 2026-12-23 | p5-web-chat | Chat screen with sources, warnings, disclaimers, Stop and New chat | `pnpm test` (56 passed) and `python scripts/check.py` exit 0; headless browser run with a fake pipeline; reviewer PASS after fixes |
 | 2026-12-23 | p5-web-serve | The API serves the chat page, with a strict security policy and browser tests | `pnpm e2e` (4 passed) and `python scripts/check.py` exit 0; run with qwen2.5:7b and the 1994 judgment; reviewer PASS after fixes |
 | 2026-12-23 | p5-refusal-history | A refused question no longer blocks the questions after it | `python scripts/check.py` exits 0 (627 passed); chats with qwen2.5:7b before and after; PASS by the session that wrote it |
+| 2026-12-23 | p5-backend-move | All Python code in `apps/backend-py/` with its own `.venv`; also fixed Streamlit failing when several tabs open at once | `make check` exits 0 (636 passed), `pnpm e2e` (4 passed), healthy Docker container; run with qwen2.5:7b and the 1994 judgment; reviewer PASS after fixes |
 
 ## Not Completed
 
