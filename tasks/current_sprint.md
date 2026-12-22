@@ -16,17 +16,19 @@ Each entry maps to a folder in `tasks/active/`.
 - [x] Per-call stream results (`sprints/sprint-002/tasks/p5-stream-result/`)
 - [x] Stop false safety warnings on short questions (`sprints/sprint-002/tasks/p5-output-check/`)
 - [x] Local API: chat and status (`sprints/sprint-002/tasks/p5-api-chat/`)
+- [ ] Page setup and answer stream reader (`active/p5-web-base/`)
 
 Next, in this order. A task has no folder until the planner creates it with `new-task.sh`; the planner then replaces its line here.
 
-- [ ] `p5-web-chat` — chat page: streaming, sources with page and score, refusal and safety warnings, domain disclaimer; component tests; a browser check shows no request leaves `127.0.0.1`. **Demo checkpoint**
+- [ ] `p5-web-chat` — chat screen: streaming, sources with page and score, refusal and safety warnings, domain disclaimer, busy and offline states; component tests
+- [ ] `p5-web-serve` — the API serves the built page, with inline scripts allowed by hash; a browser check shows no request leaves `127.0.0.1`. **Demo checkpoint**
 - [ ] `p5-dev-commands` — `make dev` and `pnpm dev` start API + frontend with live reload; `run.sh` builds the frontend when needed and repairs `node_modules` from the lockfile; CI job for frontend lint, types, tests and build; Docker image builds both
 - [ ] `p5-web-results` — results page reading `data/outputs/eval/*.json`: basic vs full per category, sample counts, judge and commit shown; no typed-in numbers (rule 7); adds `GET /api/evals` and `GET /api/evals/{name}`
 - [ ] `p5-api-documents` — endpoints for documents, preview, summaries, collections and models, with upload type and size limits; deleting a document also removes it from the keyword index, with a test that hybrid search no longer finds it
 - [ ] `p5-web-documents` — upload, extraction preview, summarise, delete, collections, model and settings, matching the Streamlit app except its evaluation panel
 - [ ] `p5-retire-streamlit` — only after a feature checklist against Streamlit passes: remove `src/app/`, the dependency and its docs
 
-Demo-ready after `p5-web-chat`. If time runs short, drop from the bottom: Streamlit already covers those features.
+Demo-ready after `p5-web-serve`. If time runs short, drop from the bottom: Streamlit already covers those features.
 
 ## Constraints
 
@@ -49,6 +51,7 @@ Anything preventing progress. Add an entry the moment a task is blocked.
 
 Mid-sprint calls worth remembering. One line each.
 
+- 2026-12-22: `p5-web-chat` split in three smaller tasks, run one at a time in a new coder session each, to keep coder usage down.
 - 2026-12-22: `p5-api` split in two so the chat page comes first; documents are added through Streamlit until `p5-web-documents`.
 - 2026-12-22: Next.js + TypeScript with an `apps/` split (James).
 - 2026-12-22: The page is exported to static files served by the API: one process, one address, Node needed only to build.
