@@ -18,7 +18,7 @@ Each entry maps to a folder in `tasks/active/`.
 - [x] Local API: chat and status (`sprints/sprint-002/tasks/p5-api-chat/`)
 - [x] Page setup and answer stream reader (`sprints/sprint-002/tasks/p5-web-base/`)
 - [x] Chat screen (`sprints/sprint-002/tasks/p5-web-chat/`)
-- [ ] Serve the page (`active/p5-web-serve/`) **Demo checkpoint**
+- [x] Serve the page (`sprints/sprint-002/tasks/p5-web-serve/`) **Demo checkpoint**
 
 Next, in this order. A task has no folder until the planner creates it with `new-task.sh`; the planner then replaces its line here.
 

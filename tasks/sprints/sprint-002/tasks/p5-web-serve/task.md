@@ -47,34 +47,35 @@ The first sentence must not change: the refusal metric and saved results depend 
 
 Python, with a small page written by the test:
 
-- [ ] `script_hashes` is tested with a script right after an empty `<script src>`, one with attributes, one with non-ASCII text, and one with `<` and `&`. Expected hashes are worked out in the test, not copied from the output.
-- [ ] `/`, a file in `/_next` and the icon answer 200. `/` has `no-cache`. Every reply, also 403, 404, 405 and 503, has the same policy, without `unsafe-`.
-- [ ] `GET /api/chat` is 405. `/api/nope`, `/nope`, `/../package.json` and `/_next/../../package.json` (also percent-encoded) are 404 in JSON. A foreign `Host` gets 403 for `/` and `/_next` too.
-- [ ] Without a built page the API starts, `/api/health` is 200 and `/` is 503 `page_not_built`.
-- [ ] `query()` and `query_stream()` give exactly the same refusal text. `git grep -n "upload panel\|Try lowering" -- src` finds nothing. `src/rag/pipeline.py` has no more lines than before.
+- [x] `script_hashes` is tested with a script right after an empty `<script src>`, one with attributes, one with non-ASCII text, and one with `<` and `&`. Expected hashes are worked out in the test, not copied from the output.
+- [x] `/`, a file in `/_next` and the icon answer 200. `/` has `no-cache`. Every reply, also 403, 404, 405 and 503, has the same policy, without `unsafe-`.
+- [x] `GET /api/chat` is 405. `/api/nope`, `/nope`, `/../package.json` and `/_next/../../package.json` (also percent-encoded) are 404 in JSON. A foreign `Host` gets 403 for `/` and `/_next` too.
+- [x] Without a built page the API starts, `/api/health` is 200 and `/` is 503 `page_not_built`.
+- [x] `query()` and `query_stream()` give exactly the same refusal text. `git grep -n "upload panel\|Try lowering" -- src` finds nothing. `src/rag/pipeline.py` has no more lines than before.
 
 Browser, `pnpm e2e`:
 
-- [ ] Ask a question: the text, a source and its page appear. The first text is visible while the answer is still being written.
-- [ ] Stop: `/api/status` says `busy: false` within 2 seconds.
-- [ ] 12 questions in a row are all answered.
-- [ ] An answer containing `<img src="http://example.com/a">` and a script tag creates no image, and runs nothing.
-- [ ] Every test fails on a request to any other host, a console error, or a policy violation. Prove it: temporarily add an outside image to the page, and separately drop one hash. Show both failures in `handoff.md`, then restore.
+- [x] Ask a question: the text, a source and its page appear. The first text is visible while the answer is still being written.
+- [x] Stop: `/api/status` says `busy: false` within 2 seconds.
+- [x] 12 questions in a row are all answered.
+- [x] An answer containing `<img src="http://example.com/a">` and a script tag creates no image, and runs nothing.
+- [x] Every test fails on a request to any other host, a console error, or a policy violation. Prove it: temporarily add an outside image to the page, and separately drop one hash. Show both failures in `handoff.md`, then restore.
 
 Everything:
 
-- [ ] In `apps/frontend-ts/`: `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` and `pnpm e2e` exit 0. `pnpm test` runs no browser test.
-- [ ] `python scripts/check.py` exits 0, also with `apps/frontend-ts/out` moved away.
-- [ ] `AGENTS.md` has the commands to install the test browser, run `pnpm e2e`, and build then start the page.
-- [ ] `git status --short` lists no build output, report or browser. No new file is over 200 lines.
+- [x] In `apps/frontend-ts/`: `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` and `pnpm e2e` exit 0. `pnpm test` runs no browser test.
+- [x] `python scripts/check.py` exits 0, also with `apps/frontend-ts/out` moved away.
+- [x] `AGENTS.md` has the commands to install the test browser, run `pnpm e2e`, and build then start the page.
+- [x] `git status --short` lists no build output, report or browser. No new file is over 200 lines.
 
 For the reviewer, not the coder: a run with Ollama and the 1994 judgment, with a normal question, a follow-up, a refusal and Stop.
 
 ## Status
 
-`todo`
+`done`
 
 ## Outcome
 
-Fill in when the task closes. What actually happened, and what would a future
-reader need to know? This is the raw material for the sprint retrospective.
+`python -m apps.backend` serves the chat, and it works with qwen2.5:7b and the 1994 judgment: answers with pages, a follow-up, a refusal and Stop. The review fixed seven findings; the only one a user would notice was an icon that did not load. See `review.md`.
+
+The real run also found an older bug that is still open: after one refused question, the query rewriter keeps turning later questions into the refused one, so the chat refuses them too until New chat.

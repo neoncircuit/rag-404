@@ -453,3 +453,7 @@ Tested against two CDC public domain documents: the 2016 opioid prescribing guid
 - **Test a limit by going past it**: the first chat screen (`p5-web-chat`) would have stopped working after 11 answers.
   - **Why:** The API accepts 20 earlier messages. The page kept 20 question and answer pairs, which is 40 messages, and its unit test expected the same mistake.
   - **How to apply:** Say what a limit counts, and add a test that runs past it through the whole feature, not only through the helper function.
+
+- **Try a whole conversation with the real model**: every test passed, but after one refused question the chat refused normal questions too (found in `p5-web-serve`).
+  - **Why:** The query rewriter turned each new question back into the refused one. Fake pipelines have no rewriter, and single questions never reach it.
+  - **How to apply:** Before a demo, ask at least four questions in one chat, with a refusal in the middle and a normal question after it.
