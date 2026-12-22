@@ -10,6 +10,7 @@ live in `tasks/` beside this file.
 | 2026-12-22 | p5-output-check | Layer 4 no longer flags ordinary short questions as off-topic | `python scripts/check.py` exit 0 (523 passed); 96 saved answers re-checked; reviewer PASS after fixes |
 | 2026-12-22 | p5-api-chat | Local API for chat and status on `127.0.0.1:8404` | `python scripts/check.py` exit 0 (596 passed); live run with Ollama; reviewer PASS after fixes |
 | 2026-12-22 | p5-web-base | Frontend project in `apps/frontend-ts/` and a checked reader for the answer stream | `pnpm test` (19 passed) and `python scripts/check.py` exit 0; run against the real API with a fake pipeline; reviewer PASS after fixes |
+| 2026-12-23 | p5-web-chat | Chat screen with sources, warnings, disclaimers, Stop and New chat | `pnpm test` (56 passed) and `python scripts/check.py` exit 0; headless browser run with a fake pipeline; reviewer PASS after fixes |
 
 ## Not Completed
 

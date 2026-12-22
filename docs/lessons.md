@@ -449,3 +449,7 @@ Tested against two CDC public domain documents: the 2016 opioid prescribing guid
 - **Tests of a format must use what the other side really sends**: the first answer stream reader (`p5-web-base`) passed all its tests but could not read one real answer.
   - **Why:** The tests put the event name inside the JSON data. The server puts it on the `event:` line, so reader and tests agreed with each other and not with the API.
   - **How to apply:** Copy test input from the sender's code (`format_event` in `apps/backend/events.py`), and run the reader once against the real server before handing off.
+
+- **Test a limit by going past it**: the first chat screen (`p5-web-chat`) would have stopped working after 11 answers.
+  - **Why:** The API accepts 20 earlier messages. The page kept 20 question and answer pairs, which is 40 messages, and its unit test expected the same mistake.
+  - **How to apply:** Say what a limit counts, and add a test that runs past it through the whole feature, not only through the helper function.

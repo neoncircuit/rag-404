@@ -17,11 +17,12 @@ Each entry maps to a folder in `tasks/active/`.
 - [x] Stop false safety warnings on short questions (`sprints/sprint-002/tasks/p5-output-check/`)
 - [x] Local API: chat and status (`sprints/sprint-002/tasks/p5-api-chat/`)
 - [x] Page setup and answer stream reader (`sprints/sprint-002/tasks/p5-web-base/`)
-- [ ] Chat screen (`active/p5-web-chat/`)
+- [x] Chat screen (`sprints/sprint-002/tasks/p5-web-chat/`)
 
 Next, in this order. A task has no folder until the planner creates it with `new-task.sh`; the planner then replaces its line here.
 
 - [ ] `p5-web-serve` — the API serves the built page, with inline scripts allowed by hash; a browser check shows no request leaves `127.0.0.1`. **Demo checkpoint**
+- [ ] `p5-backend-move` — all Python code moves into `apps/backend-py/` with its own `.venv`: `src/`, `config/`, `scripts/`, `tests/`, `requirements*.txt` and the API package, which needs a new name because Python cannot import `backend-py`. Paths change in `run.sh`, `Makefile`, `.envrc`, setup, Docker, CI and docs. No behaviour changes; existing documents, models and results still work
 - [ ] `p5-dev-commands` — `make dev` and `pnpm dev` start API + frontend with live reload; `run.sh` builds the frontend when needed and repairs `node_modules` from the lockfile; CI job for frontend lint, types, tests and build; Docker image builds both
 - [ ] `p5-web-results` — results page reading `data/outputs/eval/*.json`: basic vs full per category, sample counts, judge and commit shown; no typed-in numbers (rule 7); adds `GET /api/evals` and `GET /api/evals/{name}`
 - [ ] `p5-api-documents` — endpoints for documents, preview, summaries, collections and models, with upload type and size limits; deleting a document also removes it from the keyword index, with a test that hybrid search no longer finds it
@@ -51,6 +52,7 @@ Anything preventing progress. Add an entry the moment a task is blocked.
 
 Mid-sprint calls worth remembering. One line each.
 
+- 2026-12-23: The Python project moves into `apps/backend-py/` right after the demo checkpoint and before `p5-dev-commands`, so its paths change only once (James).
 - 2026-12-22: `p5-web-chat` split in three smaller tasks, run one at a time in a new coder session each, to keep coder usage down.
 - 2026-12-22: `p5-api` split in two so the chat page comes first; documents are added through Streamlit until `p5-web-documents`.
 - 2026-12-22: Next.js + TypeScript with an `apps/` split (James).

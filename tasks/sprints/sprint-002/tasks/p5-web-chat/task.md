@@ -59,25 +59,24 @@ If `/api/settings` cannot be read, use `default`, `legal`, `medical` and the lim
 
 ## Acceptance Criteria
 
-- [ ] `tests/test_web_fixtures.py` passes, and fails when one character of either fixture is changed.
-- [ ] In component tests, only `fetch` is faked. Asking a question with `answer.txt` as the reply shows the text, source, page and `0.57`. `refusal.txt` shows the refusal label.
-- [ ] One test each: `passed: false` shows every warning; `busy`, `unreachable` and `interrupted` each show their message, and the last keeps the partial text; **Ask again** sends the same question.
-- [ ] Stop: the text stays, the request's signal is aborted, and the next question works. **New chat** during an answer leaves an empty chat, also after the old stream sends more.
-- [ ] The body of the second request holds the first question and answer as `history`. A stopped, failed or empty answer is not in it. `buildHistory` is tested at both limits.
-- [ ] An answer containing `<img src="http://x.test/a">`, `![a](http://x.test/a)` and `[a](http://x.test)` creates no `img` or `a` element.
-- [ ] Enter, Shift+Enter, IME Enter, blank text, and 1000 and 1001 characters including an emoji are tested.
-- [ ] Each disclaimer, and each state of the status line, is tested.
-- [ ] Three deliberate breaks, one of them in Stop: the failing test output is in `handoff.md`, and the code is restored.
-- [ ] In `apps/frontend-ts/`: `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` exit 0. Test output has no React `act` warnings.
-- [ ] `git grep --untracked -nE "localStorage|sessionStorage|document\.cookie|dangerouslySetInnerHTML" -- apps/frontend-ts ":!*/pnpm-lock.yaml"` finds nothing.
-- [ ] No new file is over 200 lines, and `package.json` and `pnpm-lock.yaml` are unchanged.
-- [ ] `python scripts/check.py` exits 0.
+- [x] `tests/test_web_fixtures.py` passes, and fails when one character of either fixture is changed.
+- [x] In component tests, only `fetch` is faked. Asking a question with `answer.txt` as the reply shows the text, source, page and `0.57`. `refusal.txt` shows the refusal label.
+- [x] One test each: `passed: false` shows every warning; `busy`, `unreachable` and `interrupted` each show their message, and the last keeps the partial text; **Ask again** sends the same question.
+- [x] Stop: the text stays, the request's signal is aborted, and the next question works. **New chat** during an answer leaves an empty chat, also after the old stream sends more.
+- [x] The body of the second request holds the first question and answer as `history`. A stopped, failed or empty answer is not in it. `buildHistory` is tested at both limits.
+- [x] An answer containing `<img src="http://x.test/a">`, `![a](http://x.test/a)` and `[a](http://x.test)` creates no `img` or `a` element.
+- [x] Enter, Shift+Enter, IME Enter, blank text, and 1000 and 1001 characters including an emoji are tested.
+- [x] Each disclaimer, and each state of the status line, is tested.
+- [x] Three deliberate breaks, one of them in Stop: the failing test output is in `handoff.md`, and the code is restored.
+- [x] In `apps/frontend-ts/`: `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` exit 0. Test output has no React `act` warnings.
+- [x] `git grep --untracked -nE "localStorage|sessionStorage|document\.cookie|dangerouslySetInnerHTML" -- apps/frontend-ts ":!*/pnpm-lock.yaml"` finds nothing.
+- [x] No new file is over 200 lines, and `package.json` and `pnpm-lock.yaml` are unchanged.
+- [x] `python scripts/check.py` exits 0.
 
 ## Status
 
-`todo`
+`done`
 
 ## Outcome
 
-Fill in when the task closes. What actually happened, and what would a future
-reader need to know? This is the raw material for the sprint retrospective.
+The chat screen works in a headless browser against the real API code with a fake pipeline. The review fixed eleven findings; the worst stopped the chat after 11 answers, because a limit in messages was read as a limit in pairs. See `review.md`. Not yet run with a real model: that is part of `p5-web-serve`.
