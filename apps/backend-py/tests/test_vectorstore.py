@@ -3,7 +3,9 @@ Tests for the ChromaDB vector store.
 """
 
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Barrier
 
 import numpy as np
 import pytest
@@ -115,3 +117,20 @@ class TestChromaVectorStore:
         store.add_documents(sample_chunks, sample_embeddings)
         store.add_documents(sample_chunks, sample_embeddings)  # Upsert same IDs
         assert store.get_collection_stats()["document_count"] == 3
+
+
+def test_store_opens_from_several_threads_at_once(tmp_path):
+    """
+    Several Streamlit tabs open the same store at the same moment after a start.
+    """
+    threads = 4
+    for attempt in range(5):
+        folder = str(tmp_path / f"chroma-{attempt}")
+        barrier = Barrier(threads)
+
+        def open_store(_index, folder=folder, barrier=barrier):
+            barrier.wait()
+            return ChromaVectorStore(persist_directory=folder).get_collection_stats()["document_count"]
+
+        with ThreadPoolExecutor(threads) as pool:
+            assert list(pool.map(open_store, range(threads))) == [0] * threads

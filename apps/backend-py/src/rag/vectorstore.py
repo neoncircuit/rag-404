@@ -3,6 +3,7 @@ ChromaDB vector store wrapper for document embedding storage and retrieval.
 """
 
 import os
+import threading
 
 import chromadb
 from chromadb.config import Settings
@@ -13,6 +14,9 @@ from src.rag.chunker import Chunk
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
+
+# Chroma fails when several threads open a store at the same moment
+_OPEN_LOCK = threading.Lock()
 
 
 def _chroma_settings() -> Settings:
@@ -53,10 +57,11 @@ class ChromaVectorStore:
         persist_path = resolve_path(persist_directory)
         persist_path.mkdir(parents=True, exist_ok=True)
 
-        self._client = chromadb.PersistentClient(
-            path=str(persist_path),
-            settings=_chroma_settings(),
-        )
+        with _OPEN_LOCK:
+            self._client = chromadb.PersistentClient(
+                path=str(persist_path),
+                settings=_chroma_settings(),
+            )
         self._collection_name = collection_name
         self._collection = self._client.get_or_create_collection(
             name=collection_name,
