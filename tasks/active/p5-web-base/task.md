@@ -5,7 +5,7 @@
 
 ## Goal
 
-A Next.js project in `apps/frontend/` that lints, type-checks, tests and builds to static files, with a tested function that reads the answer stream. No chat screen yet.
+A Next.js project in `apps/frontend-ts/` that lints, type-checks, tests and builds to static files, with a tested function that reads the answer stream. No chat screen yet.
 
 ## Constraints & Context
 
@@ -47,18 +47,18 @@ A Next.js project in `apps/frontend/` that lints, type-checks, tests and builds 
 
 ## Files in scope
 
-`apps/frontend/*` (new), `.gitignore` (`node_modules`, `.next`, `out`, `next-env.d.ts`, `*.tsbuildinfo` under `apps/frontend/`), `AGENTS.md` (Commands).
+`apps/frontend-ts/*` (new), `.gitignore` (`node_modules`, `.next`, `out`, `next-env.d.ts`, `*.tsbuildinfo` under `apps/frontend-ts/`), `AGENTS.md` (Commands).
 
 ## Acceptance Criteria
 
-Run in `apps/frontend/`.
+Run in `apps/frontend-ts/`.
 
 - [ ] `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` exit 0, and `out/index.html` exists.
 - [ ] One test feeds the same full answer whole, one byte at a time, and split in the middle of `é`. All three give identical events.
 - [ ] One test each for rules 3 to 8. The tests for rules 6 and 7 check that the reader was cancelled.
 - [ ] An answer containing blank lines and the text `event: done` is read as plain text.
 - [ ] For two features you choose, break the code on purpose, show the failing test in `handoff.md`, then restore it.
-- [ ] `git grep -nE "https?://" -- apps/frontend ":!apps/frontend/pnpm-lock.yaml"` finds nothing that a page or build would load.
+- [ ] `git grep -nE "https?://" -- apps/frontend-ts ":!apps/frontend-ts/pnpm-lock.yaml"` finds nothing that a page or build would load.
 - [ ] `git status --short` lists no build output or `node_modules`.
 - [ ] `python scripts/check.py` exits 0.
 

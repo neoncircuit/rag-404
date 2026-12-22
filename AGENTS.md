@@ -62,7 +62,7 @@ Pipeline: **planner → coder → reviewer → human commits**. Any tool may fil
 - **Eval-only, optional**: `google-genai`, `anthropic` (judge backends; lazy-imported).
 - **Optional extras**: `ocrmypdf` (`requirements-ocr.txt`, + Tesseract binary).
 - **Web API runtime** (added to `requirements.txt` by `p5-api-chat` and `p5-api-documents`; already installed through other packages): `fastapi`, `uvicorn`, `python-multipart`.
-- **Frontend** (`apps/frontend/package.json` with a committed `pnpm-lock.yaml`): `next`, `react`, `react-dom`. Dev only: `typescript`, `@types/*`, `tailwindcss`, `@tailwindcss/postcss`, `eslint`, `eslint-config-next`, `vitest`, `jsdom`, `@testing-library/react`, `@playwright/test`. No component library, state library or HTTP client.
+- **Frontend** (`apps/frontend-ts/package.json` with a committed `pnpm-lock.yaml`): `next`, `react`, `react-dom`. Dev only: `typescript`, `@types/*`, `tailwindcss`, `@tailwindcss/postcss`, `eslint`, `eslint-config-next`, `vitest`, `jsdom`, `@testing-library/react`, `@playwright/test`. No component library, state library or HTTP client.
 - **Dev/test**: `pytest`, `pytest-cov`, `ruff`; notebooks: `jupyter`, `ipywidgets`, `matplotlib`, `seaborn`.
 - **Forbidden**: LangChain, LlamaIndex, OpenAI SDK, Pinecone/Weaviate/any hosted vector DB, any runtime cloud inference client.
 
@@ -70,7 +70,7 @@ Pipeline: **planner → coder → reviewer → human commits**. Any tool may fil
 ```
 apps/             web app, built during sprint-002 (contract: docs/web_api.md)
   backend/        FastAPI layer over RAGPipeline; no RAG logic
-  frontend/       Next.js + TypeScript page, built to static files the API serves
+  frontend-ts/    Next.js + TypeScript page, built to static files the API serves
 src/
   llm/            LLM backends behind LocalLLMBase (Ollama, llama.cpp) + embedding client; create_client() factory
   rag/            pipeline.py orchestrates ingest/query/summarize; chunker, retriever, vectorstore (Chroma),
