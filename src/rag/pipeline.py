@@ -19,7 +19,7 @@ from src.rag.ingestion import DocumentLoader
 from src.rag.input_sanitizer import InputSanitizer
 from src.rag.output_validator import OutputValidator
 from src.rag.query_rewriter import QueryRewriter
-from src.rag.refusal import LOW_CONFIDENCE_REFUSAL
+from src.rag.refusal import LOW_CONFIDENCE_REFUSAL, without_refusals
 from src.rag.reranker import CrossEncoderReranker
 from src.rag.retrieval_filter import RetrievalSecurityFilter
 from src.rag.retriever import RetrievalResult, Retriever
@@ -358,6 +358,7 @@ class RAGPipeline:
             RAGResponse with answer and sources.
         """
         start = time.perf_counter()
+        history = without_refusals(history)
         n = n_results or self._n_results
 
         # Determine feature flags early for logging
@@ -385,7 +386,7 @@ class RAGPipeline:
             question = self._sanitizer.sanitize_query(question)
 
             # Rewrite follow-up queries into standalone search queries
-            search_query = self._rewriter.rewrite(question, history or [])
+            search_query = self._rewriter.rewrite(question, history)
 
             # HyDE: transform query into hypothetical document for dense retrieval
             dense_query = self._hyde.transform(search_query) if should_hyde else search_query
@@ -440,9 +441,8 @@ class RAGPipeline:
                 resolved_system_prompt = self._context_assembler.harden_system_prompt(resolved_system_prompt)
 
             if history:
-                formatted_history = self._format_history(history)
                 prompt = self._template.format_conversational(
-                    question, context, formatted_history, system_prompt=resolved_system_prompt
+                    question, context, self._format_history(history), system_prompt=resolved_system_prompt
                 )
             elif use_citations:
                 prompt = self._template.format_with_citations(question, context, system_prompt=resolved_system_prompt)
@@ -553,6 +553,7 @@ class RAGPipeline:
         Generate the answer for ``query_stream()``, recording results on ``stream``.
         """
         start = time.perf_counter()
+        history = without_refusals(history)
 
         with self._mlflow.start_run("query_stream"):
             n = n_results or self._n_results
@@ -582,7 +583,7 @@ class RAGPipeline:
             question = self._sanitizer.sanitize_query(question)
 
             # Rewrite follow-up queries into standalone search queries
-            search_query = self._rewriter.rewrite(question, history or [])
+            search_query = self._rewriter.rewrite(question, history)
 
             # HyDE: transform query into hypothetical document for dense retrieval
             dense_query = self._hyde.transform(search_query) if should_hyde else search_query
@@ -641,9 +642,8 @@ class RAGPipeline:
                 resolved_system_prompt = self._context_assembler.harden_system_prompt(resolved_system_prompt)
 
             if history:
-                formatted_history = self._format_history(history)
                 prompt = self._template.format_conversational(
-                    question, context, formatted_history, system_prompt=resolved_system_prompt
+                    question, context, self._format_history(history), system_prompt=resolved_system_prompt
                 )
             else:
                 prompt = self._template.format_with_citations(question, context, system_prompt=resolved_system_prompt)
