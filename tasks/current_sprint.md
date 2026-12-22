@@ -16,7 +16,7 @@ Each entry maps to a folder in `tasks/active/`.
 - [x] Per-call stream results (`sprints/sprint-002/tasks/p5-stream-result/`)
 - [x] Stop false safety warnings on short questions (`sprints/sprint-002/tasks/p5-output-check/`)
 - [x] Local API: chat and status (`sprints/sprint-002/tasks/p5-api-chat/`)
-- [ ] Page setup and answer stream reader (`active/p5-web-base/`)
+- [x] Page setup and answer stream reader (`sprints/sprint-002/tasks/p5-web-base/`)
 
 Next, in this order. A task has no folder until the planner creates it with `new-task.sh`; the planner then replaces its line here.
 

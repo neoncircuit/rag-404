@@ -53,20 +53,19 @@ A Next.js project in `apps/frontend-ts/` that lints, type-checks, tests and buil
 
 Run in `apps/frontend-ts/`.
 
-- [ ] `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` exit 0, and `out/index.html` exists.
-- [ ] One test feeds the same full answer whole, one byte at a time, and split in the middle of `é`. All three give identical events.
-- [ ] One test each for rules 3 to 8. The tests for rules 6 and 7 check that the reader was cancelled.
-- [ ] An answer containing blank lines and the text `event: done` is read as plain text.
-- [ ] For two features you choose, break the code on purpose, show the failing test in `handoff.md`, then restore it.
-- [ ] `git grep -nE "https?://" -- apps/frontend-ts ":!apps/frontend-ts/pnpm-lock.yaml"` finds nothing that a page or build would load.
-- [ ] `git status --short` lists no build output or `node_modules`.
-- [ ] `python scripts/check.py` exits 0.
+- [x] `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` exit 0, and `out/index.html` exists.
+- [x] One test feeds the same full answer whole, one byte at a time, and split in the middle of `é`. All three give identical events.
+- [x] One test each for rules 3 to 8. The tests for rules 6 and 7 check that the reader was cancelled.
+- [x] An answer containing blank lines and the text `event: done` is read as plain text.
+- [x] For two features you choose, break the code on purpose, show the failing test in `handoff.md`, then restore it.
+- [x] `git grep -nE "https?://" -- apps/frontend-ts ":!apps/frontend-ts/pnpm-lock.yaml"` finds nothing that a page or build would load.
+- [x] `git status --short` lists no build output or `node_modules`.
+- [x] `python scripts/check.py` exits 0.
 
 ## Status
 
-`todo`
+`done`
 
 ## Outcome
 
-Fill in when the task closes. What actually happened, and what would a future
-reader need to know? This is the raw material for the sprint retrospective.
+The frontend project builds to static files, and `streamChat` reads the API's answer stream. The review found that the first version could not read any real answer: its tests used an invented event format. Seven problems were fixed and the tests rewritten; see `review.md`. Lesson: tests of a format must use what the other side really sends.
