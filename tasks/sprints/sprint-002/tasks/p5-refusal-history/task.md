@@ -24,16 +24,16 @@ After a refused question, the next question is searched and answered as usual, i
 
 ## Acceptance Criteria
 
-- [ ] A refused question and its refusal are dropped; other turns keep their order and content; the caller's list is not changed; empty and missing history work.
-- [ ] On both paths, no prompt sent to the model contains the refused question, and earlier normal turns are still there. The test fails without the fix.
-- [ ] If every earlier turn was refused, the question is searched as typed.
-- [ ] With the real model: a normal question directly after a refusal is answered, also after two refusals and with the history as Streamlit sends it. A normal follow-up is still rewritten.
-- [ ] `pipeline.py` has at most 777 lines. `python scripts/check.py` exits 0.
+- [x] A refused question and its refusal are dropped; other turns keep their order and content; the caller's list is not changed; empty and missing history work.
+- [x] On both paths, no prompt sent to the model contains the refused question, and earlier normal turns are still there. The test fails without the fix.
+- [x] If every earlier turn was refused, the question is searched as typed.
+- [x] With the real model: a normal question directly after a refusal is answered, also after two refusals and with the history as Streamlit sends it. A normal follow-up is still rewritten.
+- [x] `pipeline.py` has at most 777 lines. `python scripts/check.py` exits 0.
 
 ## Status
 
-`in progress`
+`done`
 
 ## Outcome
 
-Fill in when the task closes.
+Normal questions after a refusal are answered again, in the format of both apps, checked with the real model before and after the fix. A follow-up to a refused question no longer knows what it refers to. See `review.md`.

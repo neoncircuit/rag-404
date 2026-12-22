@@ -19,6 +19,7 @@ Each entry maps to a folder in `tasks/active/`.
 - [x] Page setup and answer stream reader (`sprints/sprint-002/tasks/p5-web-base/`)
 - [x] Chat screen (`sprints/sprint-002/tasks/p5-web-chat/`)
 - [x] Serve the page (`sprints/sprint-002/tasks/p5-web-serve/`) **Demo checkpoint**
+- [x] Keep chatting after a refused question (`sprints/sprint-002/tasks/p5-refusal-history/`)
 
 Next, in this order. A task has no folder until the planner creates it with `new-task.sh`; the planner then replaces its line here.
 
@@ -36,7 +37,7 @@ Demo-ready after `p5-web-serve`. If time runs short, drop from the bottom: Strea
 Rules that apply to every task in this sprint.
 
 - `docs/web_api.md` is the contract. If the code needs something different, stop and return to the planner.
-- No retrieval or generation behaviour changes; those belong to Sprint 003. Two exceptions, both bugs: `p5-output-check` and the keyword index in `p5-api-documents`.
+- No retrieval or generation behaviour changes; those belong to Sprint 003. Three exceptions, all bugs: `p5-output-check`, `p5-refusal-history` and the keyword index in `p5-api-documents`.
 - `src/` does not move. `apps/` imports from `src/`, never the other way round.
 - Everything stays offline and on `127.0.0.1`. No CDN, web fonts or telemetry.
 - `query()` and `query_stream()` stay at parity (AGENTS.md rule 5).
