@@ -112,6 +112,22 @@ Unit tests only (no Ollama needed):
 ```bash
 pytest tests/ -m "not integration"
 ```
+Frontend lint (run inside `apps/frontend-ts/`):
+```bash
+pnpm lint
+```
+Frontend typecheck (run inside `apps/frontend-ts/`):
+```bash
+pnpm typecheck
+```
+Frontend unit tests (run inside `apps/frontend-ts/`):
+```bash
+pnpm test
+```
+Frontend static build (run inside `apps/frontend-ts/`):
+```bash
+pnpm build
+```
 Integration tests (needs `ollama serve` and the default model):
 ```bash
 pytest tests/ -m integration

@@ -59,3 +59,10 @@ _to_delete/
 
 # Claude Code local settings (keep shared commands/agents/rules committed)
 .claude/settings.local.json
+
+# Frontend build and generated assets
+apps/frontend-ts/node_modules/
+apps/frontend-ts/.next/
+apps/frontend-ts/out/
+apps/frontend-ts/next-env.d.ts
+apps/frontend-ts/*.tsbuildinfo

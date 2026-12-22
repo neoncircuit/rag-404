@@ -1,0 +1,46 @@
+/** Subject area that picks the prompt. */
+export type ChatDomain = "default" | "legal" | "medical";
+
+/** One earlier message of the conversation. */
+export interface ChatHistoryItem {
+  role: "user" | "assistant";
+  content: string;
+}
+
+/** Answer settings. The server fills in what is left out. */
+export interface ChatSettings {
+  domain?: ChatDomain;
+  temperature?: number;
+  max_tokens?: number;
+  n_results?: number;
+  min_confidence?: number;
+}
+
+/** Body of `POST /api/chat`. */
+export interface ChatRequest {
+  question: string;
+  history?: ChatHistoryItem[];
+  settings?: ChatSettings;
+}
+
+/** A document chunk behind the answer. `index` matches the `[1]` in its text. */
+export interface Source {
+  index: number;
+  filename: string;
+  page: number | null;
+  score: number;
+  snippet: string;
+  ocr_backend: string | null;
+}
+
+/** One step of an answer. `type` is the name of the server-sent event. */
+export type ChatEvent =
+  | { type: "sources"; sources: Source[] }
+  | { type: "token"; text: string }
+  | {
+      type: "done";
+      refusal: null | "low_confidence";
+      validation: { passed: boolean; warnings: string[] };
+      latency_ms: number;
+    }
+  | { type: "error"; code: string; message: string };
