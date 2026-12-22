@@ -1,0 +1,71 @@
+import type { ChatHistoryItem, Source } from "./api-types";
+
+/** Server limits on the history of a request. */
+export interface ExchangeLimits {
+  history_items: number;
+  history_item_chars: number;
+}
+
+/** One question and what came back for it. */
+export interface Exchange {
+  id: number;
+  question: string;
+  answer: string;
+  sources: Source[];
+  state: "streaming" | "done" | "stopped" | "failed";
+  refusal: null | "low_confidence";
+  validation: null | { passed: boolean; warnings: string[] };
+  error: null | { code: string; message: string };
+}
+
+/** Changes to the conversation. */
+export type ChatAction =
+  | { type: "start"; id: number; question: string }
+  | { type: "sources"; id: number; sources: Source[] }
+  | { type: "token"; id: number; text: string }
+  | { type: "done"; id: number; refusal: null | "low_confidence"; validation: { passed: boolean; warnings: string[] } }
+  | { type: "error"; id: number; error: { code: string; message: string } }
+  | { type: "stop"; id: number }
+  | { type: "clear" };
+
+/** Apply one change. Events for an exchange that is no longer streaming are ignored. */
+export function chatReducer(exchanges: Exchange[], action: ChatAction): Exchange[] {
+  if (action.type === "clear") return [];
+  if (action.type === "start") {
+    return [...exchanges, { id: action.id, question: action.question, answer: "", sources: [], state: "streaming", refusal: null, validation: null, error: null }];
+  }
+  return exchanges.map((exchange) => {
+    if (exchange.id !== action.id) return exchange;
+    switch (action.type) {
+      case "sources": return exchange.state === "streaming" ? { ...exchange, sources: action.sources } : exchange;
+      case "token": return exchange.state === "streaming" ? { ...exchange, answer: exchange.answer + action.text } : exchange;
+      case "done": return exchange.state === "streaming" ? { ...exchange, state: "done", refusal: action.refusal, validation: action.validation } : exchange;
+      case "error": return exchange.state === "streaming" ? { ...exchange, state: "failed", error: action.error } : exchange;
+      case "stop": return exchange.state === "streaming" ? { ...exchange, state: "stopped" } : exchange;
+      default: return exchange;
+    }
+  });
+}
+
+function cut(text: string, limit: number): string {
+  return Array.from(text).slice(0, limit).join("");
+}
+
+/**
+ * Build the earlier messages of a request from answers that were completed.
+ *
+ * @param exchanges - The conversation so far.
+ * @param limits - `history_items` counts messages, so a question with its answer uses two.
+ * @returns The newest question and answer pairs that fit, oldest first.
+ */
+export function buildHistory(exchanges: Exchange[], limits: ExchangeLimits): ChatHistoryItem[] {
+  const maxPairs = Math.floor(limits.history_items / 2);
+  if (maxPairs < 1) return [];
+  return exchanges
+    .filter((exchange) => exchange.state === "done" && exchange.answer.trim() !== "")
+    .slice(-maxPairs)
+    .flatMap(({ question, answer }): ChatHistoryItem[] => [
+      { role: "user", content: cut(question, limits.history_item_chars) },
+      { role: "assistant", content: cut(answer, limits.history_item_chars) },
+    ]);
+}

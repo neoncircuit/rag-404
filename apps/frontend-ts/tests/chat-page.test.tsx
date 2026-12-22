@@ -1,0 +1,167 @@
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import Home from "../app/page";
+import { done, fakeServer, fixture, openReply, token, wire } from "./fake-server";
+
+async function openPage() {
+  render(<Home />);
+  await screen.findByText("qwen2.5:7b · 4 chunks");
+}
+async function ask(question = "Why?") {
+  await openPage();
+  fireEvent.change(screen.getByLabelText("Question"), { target: { value: question } });
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+}
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("chat page", () => {
+  it("shows the text and source of a real answer", async () => {
+    fakeServer([fixture("answer.txt")]);
+    await ask();
+    expect(await screen.findByText("The court décidé. [1]")).toBeTruthy();
+    expect(screen.getByText("[1] case.pdf · page 3 · score 0.57")).toBeTruthy();
+    expect(screen.getByText("x".repeat(500)).closest("details")?.open).toBe(false);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("labels a real refusal", async () => {
+    fakeServer([fixture("refusal.txt")]);
+    await ask();
+    expect((await screen.findByRole("alert")).textContent).toBe("Not enough evidence in your documents");
+  });
+
+  it("shows sources and progress before the first word", async () => {
+    const reply = openReply();
+    fakeServer([reply.response]);
+    await ask();
+    expect(await screen.findByText("Searching your documents…")).toBeTruthy();
+    const source = { index: 1, filename: "scan.pdf", page: null, score: 0.5, snippet: "s", ocr_backend: "tesseract" };
+    act(() => reply.send(wire("sources", { sources: [source] })));
+    expect(await screen.findByText("[1] scan.pdf · score 0.50 · OCR")).toBeTruthy();
+    expect(screen.getByText("Writing the answer…")).toBeTruthy();
+  });
+
+  it("shows every message of a failed safety check", async () => {
+    fakeServer([token("text") + done({ passed: false, warnings: ["one", "two"] })]);
+    await ask();
+    const items = within(await screen.findByRole("alert")).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual(["one", "two"]);
+  });
+
+  it("shows warnings of a passed check as a note", async () => {
+    fakeServer([token("text") + done({ passed: true, warnings: ["one", "two"] })]);
+    await ask();
+    expect((await screen.findByRole("note")).textContent).toBe("Note: one; two");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("asks the same question again after busy", async () => {
+    const busy = Response.json({ error: { code: "busy", message: "Busy." } }, { status: 409 });
+    const { requests } = fakeServer([busy, token("now") + done()]);
+    await ask("Same?");
+    expect(await screen.findByText(/Please wait a moment/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Ask again" }));
+    expect(await screen.findByText("now")).toBeTruthy();
+    expect(requests.map(({ body }) => body.question)).toEqual(["Same?", "Same?"]);
+  });
+
+  it("says when the server cannot be reached", async () => {
+    fakeServer([]);
+    await ask();
+    expect((await screen.findByRole("alert")).textContent).toContain("The connection to the server failed.");
+  });
+
+  it("keeps the text of an answer that broke off", async () => {
+    fakeServer([token("half an ans")]);
+    await ask();
+    expect((await screen.findByRole("alert")).textContent).toContain("stopped before it was complete");
+    expect(screen.getByText("half an ans")).toBeTruthy();
+  });
+
+  it("stops an answer and says that it is incomplete", async () => {
+    const reply = openReply();
+    fakeServer([reply.response]);
+    await ask();
+    act(() => reply.send(token("half")));
+    await screen.findByText("half");
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    expect(screen.getByText("Stopped. This answer is incomplete.")).toBeTruthy();
+    expect(screen.getByText("half")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Send" })).toBeTruthy();
+  });
+
+  it("shows bold, and never an image or link from the model", async () => {
+    const text = '**Held** <img src="http://x.test/a"> ![a](http://x.test/a) [a](http://x.test)';
+    fakeServer([token(text) + done()]);
+    await ask();
+    expect((await screen.findByText("Held")).tagName).toBe("STRONG");
+    expect(screen.getByText(/<img src=/)).toBeTruthy();
+    expect(document.querySelector("img, a")).toBeNull();
+  });
+
+  it("shows the disclaimer of the chosen domain, and slow settings do not undo the choice", async () => {
+    let deliver: (response: Response) => void = () => undefined;
+    fakeServer([], { settings: new Promise((resolve) => (deliver = resolve)) });
+    await openPage();
+    const select = screen.getByLabelText("Domain");
+    expect(screen.queryByRole("note")).toBeNull();
+    fireEvent.change(select, { target: { value: "medical" } });
+    expect(screen.getByRole("note").textContent).toMatch(/not clinical or medical advice/);
+    fireEvent.change(select, { target: { value: "legal" } });
+    await act(async () => deliver(Response.json({
+      domain: { default: "default", options: ["default", "legal"] },
+      limits: { question_chars: 5, history_items: 20, history_item_chars: 9 },
+    })));
+    await screen.findByText("0 of 5 characters");
+    expect(screen.getByRole("note").textContent).toMatch(/not legal advice/);
+  });
+
+  it("follows a growing answer only while the reader is at the bottom", async () => {
+    const page = document.documentElement;
+    vi.spyOn(page, "scrollHeight", "get").mockReturnValue(1000);
+    const reply = openReply();
+    fakeServer([reply.response]);
+    await ask();
+    act(() => reply.send(token("one ")));
+    await screen.findByText("one");
+    expect(page.scrollTop).toBe(1000);
+    page.scrollTop = 200;
+    fireEvent.scroll(window);
+    act(() => reply.send(token("two")));
+    await screen.findByText("one two");
+    expect(page.scrollTop).toBe(200);
+    vi.restoreAllMocks();
+  });
+});
+
+describe("status", () => {
+  it("retries only while the server is unreachable", async () => {
+    vi.useFakeTimers();
+    const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+    const { state } = fakeServer([], { status: null });
+    render(<Home />);
+    expect(screen.getByText("Checking the server…")).toBeTruthy();
+    await wait(1);
+    expect(screen.getByText("Server unreachable")).toBeTruthy();
+    state.status = { ready: true, model: "m", llm_reachable: true, chunks: null };
+    await wait(5000);
+    expect(screen.getByText("m")).toBeTruthy();
+    const reads = state.statusReads;
+    await wait(30_000);
+    expect(state.statusReads - reads).toBeLessThanOrEqual(1);
+    vi.useRealTimers();
+  });
+
+  it("is read again after an answer", async () => {
+    const { state } = fakeServer([token("a") + done()]);
+    await openPage();
+    state.status = { ready: true, model: "m", llm_reachable: true, chunks: 9 };
+    fireEvent.change(screen.getByLabelText("Question"), { target: { value: "q" } });
+    fireEvent.keyDown(screen.getByLabelText("Question"), { key: "Enter" });
+    await waitFor(() => expect(screen.getByText("m · 9 chunks")).toBeTruthy());
+  });
+});

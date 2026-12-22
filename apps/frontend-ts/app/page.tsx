@@ -1,7 +1,65 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Answer } from "../components/Answer";
+import { Disclaimer } from "../components/Disclaimer";
+import { DomainSelect } from "../components/DomainSelect";
+import { QuestionBox } from "../components/QuestionBox";
+import { StatusLine } from "../components/StatusLine";
+import { type ApiSettings, getSettings } from "../lib/api";
+import type { ChatDomain } from "../lib/api-types";
+import { useChat } from "../lib/use-chat";
+import { useFollow } from "../lib/use-follow";
+import { useStatus } from "../lib/use-status";
+
+/** Used when the server does not send its settings. Same values as docs/web_api.md. */
+const FALLBACK: ApiSettings = {
+  domain: { default: "default", options: ["default", "legal", "medical"] },
+  limits: { question_chars: 1000, history_items: 20, history_item_chars: 20_000 },
+};
+
+/** Chat page. */
 export default function Home() {
+  const [settings, setSettings] = useState(FALLBACK);
+  const [chosen, setChosen] = useState<ChatDomain | null>(null);
+  const domain = chosen ?? settings.domain.default;
+  const chat = useChat(settings.limits);
+  const status = useStatus(chat.isAnswering);
+  useFollow(chat.exchanges, chat.exchanges.length);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void getSettings(controller.signal).then((next) => {
+      if (next) setSettings(next);
+    });
+    return () => controller.abort();
+  }, []);
+
+  const ask = (question: string) => chat.ask(question, domain);
+
   return (
-    <main>
-      <h1>RAG-404</h1>
+    <main className="mx-auto flex min-h-screen max-w-3xl flex-col px-4">
+      <header className="space-y-3 border-b border-gray-200 py-4">
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="text-xl font-semibold">RAG-404</h1>
+          <button type="button" onClick={chat.clear} className="rounded border border-gray-400 px-3 py-1.5 text-sm hover:bg-gray-100">
+            New chat
+          </button>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm">
+          <DomainSelect value={domain} options={settings.domain.options} onChange={setChosen} />
+          <StatusLine status={status} />
+        </div>
+      </header>
+      <section aria-label="Conversation" className="grow space-y-8 py-6">
+        {chat.exchanges.map((exchange) => (
+          <Answer key={exchange.id} exchange={exchange} canAsk={!chat.isAnswering} onAskAgain={ask} />
+        ))}
+      </section>
+      <div className="sticky bottom-0 space-y-2 border-t border-gray-200 bg-white py-3">
+        <Disclaimer domain={domain} />
+        <QuestionBox limit={settings.limits.question_chars} answering={chat.isAnswering} onAsk={ask} onStop={chat.stop} />
+      </div>
     </main>
   );
 }

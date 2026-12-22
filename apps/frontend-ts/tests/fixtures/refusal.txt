@@ -1,0 +1,9 @@
+event: sources
+data: {"sources": []}
+
+event: token
+data: {"text": "I don't have enough confidence."}
+
+event: done
+data: {"refusal": "low_confidence", "validation": {"passed": true, "warnings": []}, "latency_ms": 0}
+
