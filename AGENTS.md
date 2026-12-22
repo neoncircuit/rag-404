@@ -30,11 +30,11 @@ Read `README.md` (scope) and `docs/architecture.md` (technical) before any task.
 
 ### Project conventions
 - **Code**: docstring description on a new line after `"""`, then `Args:` / `Returns:`. Absolute imports from root (`from src.rag.chunker import TextChunker`), no relative imports. stdlib → third-party → local. Raise custom exceptions from `src/handlers/error_handler.py`, never bare `Exception`; chain with `raise ... from err`.
-- **Web app**: TypeScript strict, pnpm only, `apps/` imports from `src/` and never the other way round. The API listens on `127.0.0.1` only (inside Docker the published port is limited to it instead). No request from the page or its build may load fonts, scripts or images from another host.
+- **Web app**: TypeScript strict, pnpm only, the API package `api/` imports from `src/` and never the other way round. The API listens on `127.0.0.1` only (inside Docker the published port is limited to it instead). No request from the page or its build may load fonts, scripts or images from another host.
 - **Docs**: every terminal command in its own fenced block with a label line before it (copy-pastable). Every doc has at least one flow diagram (mermaid preferred).
-- **Environment**: the virtualenv is `.venv`, auto-activated on entering the repo in WSL (direnv `.envrc`). `scripts/setup.py` must take a fresh clone to runnable.
-- **CI**: run `python scripts/check.py` until clean before any push; it mirrors GitHub Actions.
-- **Structure**: the repo root is the boundary — never reference or navigate above it. New code goes in an existing `src/` module, or in `apps/` for the web app; no new top-level directories without asking.
+- **Environment**: the virtualenv is `apps/backend-py/.venv`, auto-activated on entering the repo in WSL (direnv `.envrc`). `scripts/setup.py` must take a fresh clone to runnable.
+- **CI**: run `make check` until clean before any push; it mirrors GitHub Actions.
+- **Structure**: the repo root is the boundary — never reference or navigate above it. New Python code goes in an existing `src/` module, or in `api/` for the web API; page code goes in `apps/frontend-ts/`. Open data and model files through `config.resolve_path()`, never relative to the current folder; no new top-level directories without asking.
 - **Principles**: simplest change that works; find root causes, no temporary fixes; touch only what the task needs. For non-trivial changes, ask whether there is a more elegant way before handing off — but don't over-engineer obvious fixes. Failing tests or CI inside your task's scope: fix them without asking; outside scope: note in handoff.md.
 
 ## Roles (tool-agnostic)
@@ -45,7 +45,7 @@ Pipeline: **planner → coder → reviewer → human commits**. Any tool may fil
 |---|---|---|---|
 | Planner | Picks next item; approach, steps, files in scope, checkable acceptance criteria | `tasks/active/<slug>/task.md` | Writes code |
 | Coder | Implements task.md exactly; records what changed and how to verify | `notes.md`, `handoff.md`, code + tests | Commits, or changes scope (→ stop, note in handoff.md, return to planner) |
-| Reviewer | Checks diff against criteria and every handoff claim; runs `python scripts/check.py` | findings → `review.md` (persisted by main agent) | Fixes code |
+| Reviewer | Checks diff against criteria and every handoff claim; runs `make check` | findings → `review.md` (persisted by main agent) | Fixes code |
 | Human | Reads verdict, commits on PASS, archives folder, ticks TODO | git history | — |
 
 **Verdicts:** `PASS` · `CHANGES REQUESTED` (numbered findings, each tied to a criterion or hard rule number) · `BLOCKED` (needs a decision; question logged in `docs/architecture.md` → Open questions).
@@ -67,9 +67,13 @@ Pipeline: **planner → coder → reviewer → human commits**. Any tool may fil
 - **Forbidden**: LangChain, LlamaIndex, OpenAI SDK, Pinecone/Weaviate/any hosted vector DB, any runtime cloud inference client.
 
 ## Layout
+In this file and in `docs/`, `src/`, `config/`, `scripts/`, `tests/`, `examples/`, `notebooks/`, `api/` and `requirements*.txt` mean the folders and files in `apps/backend-py/`. `data/`, `models/` and `.env` are in the repo root.
+
 ```
 apps/             web app, built during sprint-002 (contract: docs/web_api.md)
-  backend/        FastAPI layer over RAGPipeline; no RAG logic
+  backend-py/     the Python project with its own .venv; also has examples/ and notebooks/
+    api/          FastAPI layer over RAGPipeline; no RAG logic
+    src/ config/ scripts/ tests/   listed below
   frontend-ts/    Next.js + TypeScript page, built to static files the API serves
 src/
   llm/            LLM backends behind LocalLLMBase (Ollama, llama.cpp) + embedding client; create_client() factory
@@ -91,10 +95,10 @@ models/           GGUF + cached embedding models — gitignored
 tasks/            sprint system — see tasks/index.md
 ```
 
-## Commands (keep working, from repo root)
+## Commands (keep working, from the repo root unless the label names a folder)
 Set up a fresh clone (creates `.venv`, installs deps, copies `.env`):
 ```bash
-python scripts/setup.py
+python apps/backend-py/scripts/setup.py
 ```
 Launch the app (repairs missing, outdated or corrupted dependencies, starts Ollama, pulls default model, picks a free port); `make dev` does the same:
 ```bash
@@ -104,11 +108,11 @@ Validate the environment without launching:
 ```bash
 ./run.sh --check
 ```
-Format + lint + unit tests, same as CI — exit 0 means push-ready:
+Format + lint + unit tests, same as CI — exit 0 means push-ready; `make check` does the same with the right environment:
 ```bash
-python scripts/check.py
+python apps/backend-py/scripts/check.py
 ```
-Unit tests only (no Ollama needed):
+Unit tests only (no Ollama needed) (run inside `apps/backend-py/`):
 ```bash
 pytest tests/ -m "not integration"
 ```
@@ -134,19 +138,19 @@ pnpm exec playwright install --only-shell chromium
 ```
 Browser tests on the built page, with a fake pipeline (run inside `apps/frontend-ts/`, after `pnpm build`):
 ```bash
-PYTHON="$PWD/../../.venv/bin/python" pnpm e2e
+PYTHON="$PWD/../backend-py/.venv/bin/python" pnpm e2e
 ```
-Integration tests (needs `ollama serve` and the default model):
+Integration tests (needs `ollama serve` and the default model) (run inside `apps/backend-py/`):
 ```bash
 pytest tests/ -m integration
 ```
-Domain evaluation (needs Ollama; judge config in `config/model_config.yaml`):
+Domain evaluation (needs Ollama; judge config in `config/model_config.yaml`) (run inside `apps/backend-py/`):
 ```bash
 python scripts/run_eval.py --domain legal --configs basic,full
 ```
-Start the web app on `http://127.0.0.1:8404` (after `pnpm build`; restart it after every build, because the page's script hashes are read at the start):
+Start the web app on `http://127.0.0.1:8404` (after `pnpm build`; restart it after every build, because the page's script hashes are read at the start) (run inside `apps/backend-py/`):
 ```bash
-python -m apps.backend
+python -m api
 ```
 
 ## Gitignored assets (rebuilt, not in git)

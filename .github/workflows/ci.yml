@@ -19,12 +19,15 @@ jobs:
           python-version: "3.12"
 
       - name: Install ruff
+        working-directory: apps/backend-py
         run: pip install "$(grep '^ruff==' requirements.txt)"
 
       - name: Check formatting
+        working-directory: apps/backend-py
         run: ruff format --check .
 
       - name: Check linting
+        working-directory: apps/backend-py
         run: ruff check .
 
   test:
@@ -54,11 +57,12 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/pip
-          key: ${{ runner.os }}-pip-${{ matrix.python-version }}-${{ hashFiles('requirements.txt') }}
+          key: ${{ runner.os }}-pip-${{ matrix.python-version }}-${{ hashFiles('apps/backend-py/requirements.txt') }}
           restore-keys: |
             ${{ runner.os }}-pip-${{ matrix.python-version }}-
 
       - name: Install dependencies
+        working-directory: apps/backend-py
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
@@ -68,20 +72,22 @@ jobs:
           python -c "from pathlib import Path; [Path(d).mkdir(parents=True, exist_ok=True) for d in ['data/cache', 'data/embeddings', 'data/outputs', 'models']]"
 
       - name: Run tests
+        working-directory: apps/backend-py
         run: |
           pytest tests/ -v --tb=short -m "not integration"
 
       - name: Run tests with coverage
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        working-directory: apps/backend-py
         run: |
-          pytest tests/ -v --tb=short -m "not integration" --cov=src --cov=apps --cov-report=xml --cov-report=term-missing
+          pytest tests/ -v --tb=short -m "not integration" --cov=src --cov=api --cov-report=xml --cov-report=term-missing
 
       - name: Upload coverage
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         uses: actions/upload-artifact@v4
         with:
           name: coverage-report
-          path: coverage.xml
+          path: apps/backend-py/coverage.xml
           retention-days: 7
         continue-on-error: true
 

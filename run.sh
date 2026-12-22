@@ -9,6 +9,7 @@ set -euo pipefail
 
 # ── Locate project root ─────────────────────────────────────────────────────
 PROJECT_ROOT="$(cd "$(dirname "$0")" && pwd)"
+BACKEND_ROOT="$PROJECT_ROOT/apps/backend-py"
 cd "$PROJECT_ROOT"
 
 # ── Parse options ───────────────────────────────────────────────────────────
@@ -56,7 +57,7 @@ if [[ -z "$PYTHON" ]]; then
 fi
 ok "Using $PYTHON ($($PYTHON --version))"
 
-VENV_DIR="$PROJECT_ROOT/.venv"
+VENV_DIR="$BACKEND_ROOT/.venv"
 VENV_PYTHON="$VENV_DIR/bin/python"
 
 # ── Ensure a working virtual environment exists ─────────────────────────────
@@ -86,12 +87,12 @@ fi
 # ── Install everything into a new environment, repair a damaged one ─────────
 if ! "$VENV_PYTHON" -m pip show --quiet streamlit &>/dev/null; then
     info "Installing dependencies from requirements.txt (this can take several minutes)..."
-    "$VENV_PYTHON" -m pip install -r "$PROJECT_ROOT/requirements.txt" \
+    "$VENV_PYTHON" -m pip install -r "$BACKEND_ROOT/requirements.txt" \
         || warn "Some packages did not install. Checking whether the app can run without them..."
 fi
 
 info "Checking dependencies..."
-if ! "$VENV_PYTHON" "$PROJECT_ROOT/scripts/repair_deps.py"; then
+if ! (cd "$BACKEND_ROOT" && "$VENV_PYTHON" scripts/repair_deps.py); then
     exit 1
 fi
 ok "Dependencies work"
@@ -122,7 +123,7 @@ import yaml
 import sys
 
 try:
-    with open("config/model_config.yaml") as f:
+    with open("apps/backend-py/config/model_config.yaml") as f:
         cfg = yaml.safe_load(f)
     print(cfg.get("ollama", {}).get("default_model", "qwen2.5:7b"))
 except Exception:
@@ -236,7 +237,8 @@ fi
 
 # ── Launch Streamlit ────────────────────────────────────────────────────────
 info "Launching RAG-404 at http://localhost:$PORT"
-exec "$VENV_PYTHON" -m streamlit run "$PROJECT_ROOT/src/app/streamlit_app.py" \
+cd "$BACKEND_ROOT"
+exec "$VENV_PYTHON" -m streamlit run "src/app/streamlit_app.py" \
     --browser.gatherUsageStats=false \
     --server.showEmailPrompt=false \
     --server.address=localhost \

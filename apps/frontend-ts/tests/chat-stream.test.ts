@@ -6,7 +6,7 @@ const DONE = { refusal: null, validation: { passed: true, warnings: [] }, latenc
 const SOURCE = { index: 1, filename: "case.pdf", page: 3, score: 0.57, snippet: "s", ocr_backend: null };
 const encode = (text: string) => new TextEncoder().encode(text);
 
-/** Same text as `format_event` in apps/backend/events.py, except that `é` stays unescaped. */
+/** Same text as `format_event` in apps/backend-py/api/events.py, except that `é` stays unescaped. */
 const wire = (name: string, data: unknown) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
 
 /** A reply that records whether it was cancelled. It stays open unless `end` says otherwise. */

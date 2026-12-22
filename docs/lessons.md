@@ -41,10 +41,10 @@ A lesson only counts once it changes a default or a doc — otherwise it is a no
 
 - **No LangChain / LlamaIndex** — built from scratch. Do not introduce these even as optional dependencies.
 - **No relative imports** — always use absolute `from src.xxx import yyy` paths.
-- **`rag-404/` is the project root** — never navigate above it. `parent.parent` in scripts/examples is acceptable only because those files sit exactly one level deep.
+- **`rag-404/` is the project root** — never navigate above it. The Python project is `apps/backend-py/`; `src/`, `config/`, `scripts/`, `tests/`, `examples/` and `notebooks/` are relative to that folder, while `data/` and `models/` are at the repository root. Open data and model files through `config.resolve_path()`: a path relative to the current folder does not fail, it silently creates a second, empty `data/`, and the documents seem to be gone. Evaluation is the exception: its short paths are part of the prompt and the results, so `run_eval.py` changes to the repo root instead.
 - **Service names must match the project** — e.g., Docker Compose service is `rag-404`, not `rag-app`. The compose file is `docker-compose.yaml` (not `.yml`).
 - **Docstring format** — description starts on a new line after the opening `"""`. Never inline on the same line as `"""`.
-- **direnv `.envrc` syntax** — `layout python-venv` is NOT a built-in direnv command. For pre-existing `.venv` dirs, use `export VIRTUAL_ENV="$PWD/.venv"` + `PATH_add "$VIRTUAL_ENV/bin"` instead.
+- **direnv `.envrc` syntax** — `layout python-venv` is NOT a built-in direnv command. For the pre-existing `apps/backend-py/.venv`, use `export VIRTUAL_ENV="$PWD/apps/backend-py/.venv"` + `PATH_add "$VIRTUAL_ENV/bin"` instead.
 
 ## Environment / Infrastructure
 
@@ -448,7 +448,7 @@ Tested against two CDC public domain documents: the 2016 opioid prescribing guid
 
 - **Tests of a format must use what the other side really sends**: the first answer stream reader (`p5-web-base`) passed all its tests but could not read one real answer.
   - **Why:** The tests put the event name inside the JSON data. The server puts it on the `event:` line, so reader and tests agreed with each other and not with the API.
-  - **How to apply:** Copy test input from the sender's code (`format_event` in `apps/backend/events.py`), and run the reader once against the real server before handing off.
+  - **How to apply:** Copy test input from the sender's code (`format_event` in `apps/backend-py/api/events.py`), and run the reader once against the real server before handing off.
 
 - **Test a limit by going past it**: the first chat screen (`p5-web-chat`) would have stopped working after 11 answers.
   - **Why:** The API accepts 20 earlier messages. The page kept 20 question and answer pairs, which is 40 messages, and its unit test expected the same mistake.

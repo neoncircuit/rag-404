@@ -2,7 +2,7 @@
 
 ## Overview
 
-RAG-404 is a fully offline Retrieval-Augmented Generation system. The architecture has four layers:
+RAG-404 is a fully offline Retrieval-Augmented Generation system. The Python layout is under `apps/backend-py/`; paths such as `src/`, `config/` and `scripts/` are relative to that backend folder, while `data/` and `models/` remain at the repository root. The architecture has four layers:
 
 ```mermaid
 graph TB
@@ -253,7 +253,7 @@ mlflow:
   enabled: true
 ```
 
-Verify connectivity:
+Verify connectivity (run inside `apps/backend-py/`):
 
 ```bash
 python scripts/test_mlflow_connection.py

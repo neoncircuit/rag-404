@@ -8,21 +8,21 @@ The Streamlit-based desktop application provides a chat interface for querying d
 
 ### Via Launcher Script (Recommended)
 
-Launch the application using the provided launcher script, which validates the environment and auto-selects an available port (8501-8510):
+Launch the application using the provided launcher script, which validates the environment and auto-selects an available port (8501-8510) (run inside `apps/backend-py/`):
 ```bash
 python examples/streamlit_launcher.py
 ```
 
 ### Direct
 
-Start the application directly using Streamlit:
+Start the application directly using Streamlit (run inside `apps/backend-py/`):
 ```bash
-streamlit run src/app/streamlit_app.py
+python -m streamlit run src/app/streamlit_app.py
 ```
 
-If port 8501 is already occupied, specify an alternative port:
+If port 8501 is already occupied, specify an alternative port (run inside `apps/backend-py/`):
 ```bash
-streamlit run src/app/streamlit_app.py --server.port 8502
+python -m streamlit run src/app/streamlit_app.py --server.port 8502
 ```
 
 ### Via Docker

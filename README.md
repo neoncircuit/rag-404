@@ -62,23 +62,23 @@ All features are config-driven and **disabled by default**. In the [legal baseli
 
 ```
 rag-404/
-├── src/
-│   ├── llm/              # Local LLM backends (Ollama + llama.cpp)
-│   ├── rag/              # RAG pipeline (ingestion, chunking, retrieval)
-│   ├── prompt_engineering/ # RAG prompt templates and chaining
-│   ├── quantization/     # Quantization fundamentals and benchmarks
-│   ├── app/              # Streamlit desktop application
-│   ├── utils/            # Logging, caching, resource monitoring
-│   └── handlers/         # Error handling
-├── config/               # YAML configuration files
+├── apps/
+│   ├── backend-py/       # Python project with its own .venv
+│   │   ├── api/          # FastAPI layer over RAGPipeline
+│   │   ├── src/          # RAG, LLM, Streamlit and utility code
+│   │   ├── config/       # YAML configuration files
+│   │   ├── scripts/      # Setup, checks and helper scripts
+│   │   ├── tests/        # Unit and integration tests
+│   │   ├── examples/     # Runnable example scripts
+│   │   └── notebooks/    # Interactive Jupyter notebooks
+│   └── frontend-ts/      # Next.js static web page
 ├── data/                 # Runtime data (cache, embeddings, outputs)
 ├── models/               # Downloaded model files (gitignored)
 ├── docs/                 # Module documentation
-├── examples/             # Runnable example scripts
-├── notebooks/            # Interactive Jupyter notebooks
-├── tests/                # Unit and integration tests
-└── scripts/              # Helper scripts (model download, setup)
+└── tasks/                # Sprint task system
 ```
+
+Paths such as `src/`, `config/` and `scripts/` in this file and in `docs/` are relative to `apps/backend-py/`. `data/` and `models/` are in the repository root.
 
 ## Learning Modules
 
@@ -112,10 +112,10 @@ Change into the project directory:
 cd rag-404
 ```
 
-Install project dependencies:
+Create the virtual environment and install the dependencies:
 
 ```bash
-pip install -r requirements.txt
+python3 apps/backend-py/scripts/setup.py
 ```
 
 Pull a model with Ollama:
@@ -155,8 +155,8 @@ docker compose up
 Run the same format, lint, and test checks as CI before pushing:
 
 ```bash
-python scripts/check.py           # run all checks
-python scripts/check.py --fix     # auto-fix issues first
+apps/backend-py/.venv/bin/python apps/backend-py/scripts/check.py           # run all checks
+apps/backend-py/.venv/bin/python apps/backend-py/scripts/check.py --fix     # auto-fix issues first
 ```
 
 ## Privacy Posture

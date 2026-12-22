@@ -9,7 +9,7 @@ dev: ## Repair the environment and start the app
 	@./run.sh
 
 check: ## Format check, lint and unit tests, same as CI
-	@PATH="$(CURDIR)/.venv/bin:$$PATH" python scripts/check.py
+	@cd apps/backend-py && .venv/bin/python scripts/check.py
 
 test: ## Unit tests only
-	@.venv/bin/python -m pytest tests/ -m "not integration" -q
+	@cd apps/backend-py && .venv/bin/python -m pytest tests/ -m "not integration" -q

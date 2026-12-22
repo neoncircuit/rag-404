@@ -25,4 +25,4 @@ if [ -z "$PYTHON" ]; then
 fi
 
 echo "Using $PYTHON ($($PYTHON --version))"
-exec "$PYTHON" "$SCRIPT_DIR/scripts/setup.py" --full "$@"
+exec "$PYTHON" "$SCRIPT_DIR/apps/backend-py/scripts/setup.py" --full "$@"

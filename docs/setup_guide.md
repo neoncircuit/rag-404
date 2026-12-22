@@ -13,6 +13,8 @@
 
 ## Installation
 
+Updating a clone from before December 2026: the virtual environment moved to `apps/backend-py/.venv`. After `git pull`, run `direnv allow` once in the repo root, then `./run.sh`, which builds the new environment. Delete the old `.venv` in the repo root once the app runs.
+
 ### One-Command Setup (Recommended for WSL/Linux)
 
 The setup script handles everything: virtual environment, dependencies, Ollama installation, model download, direnv configuration, and GPU setup.
@@ -21,8 +23,8 @@ The setup script handles everything: virtual environment, dependencies, Ollama i
 ./setup.sh
 ```
 
-This runs `python scripts/setup.py --full`, which:
-1. Creates `.venv` and installs all Python dependencies
+This runs `python apps/backend-py/scripts/setup.py --full`, which:
+1. Creates `apps/backend-py/.venv` and installs all Python dependencies
 2. Installs Ollama (Linux/WSL only) if not present
 3. Pulls the default model from `config/model_config.yaml` (currently `qwen2.5:7b`)
 4. Installs and configures direnv for auto-activating `.venv` on `cd`
@@ -36,7 +38,7 @@ After setup completes, restart your shell (for direnv) and launch the app:
 
 ### Minimal Setup (CI or Existing Environment)
 
-If you only need the Python environment (e.g., for CI or if Ollama is already configured):
+If you only need the Python environment (e.g., for CI or if Ollama is already configured) (run inside `apps/backend-py/`):
 
 ```bash
 python scripts/setup.py
@@ -53,12 +55,12 @@ Available flags:
 
 ### Manual Activation (if not using direnv)
 
-Activate on Linux/macOS/WSL:
+Activate on Linux/macOS/WSL (run inside `apps/backend-py/`):
 ```bash
 source .venv/bin/activate
 ```
 
-Activate on Windows:
+Activate on Windows (run inside `apps/backend-py/`):
 ```bash
 .venv\Scripts\activate
 ```
@@ -79,7 +81,7 @@ brew install cmake
 
 Windows requires Visual Studio Build Tools with C++ workload.
 
-Then download a GGUF model:
+Then download a GGUF model (run inside `apps/backend-py/`):
 ```bash
 python scripts/download_models.py
 ```
@@ -91,7 +93,7 @@ backend: "llama_cpp"  # instead of "ollama"
 
 ### Verify Installation
 
-Run the environment check to verify Python, dependencies, and system resources:
+Run the environment check to verify Python, dependencies, and system resources (run inside `apps/backend-py/`):
 
 ```bash
 python scripts/setup_environment.py
@@ -99,7 +101,7 @@ python scripts/setup_environment.py
 
 ### Verify MLflow Connectivity (Optional)
 
-If you have the shared MLflow container running, verify rag-404 can reach it:
+If you have the shared MLflow container running, verify rag-404 can reach it (run inside `apps/backend-py/`):
 
 ```bash
 python scripts/test_mlflow_connection.py
@@ -158,9 +160,9 @@ flowchart TD
 
 Repairs need the internet; a healthy environment starts offline. The optional `llama-cpp-python` backend is not checked.
 
-Or start it directly with Streamlit (requires manual venv activation and Ollama setup):
+Or start it directly with Streamlit (requires manual venv activation and Ollama setup) (run inside `apps/backend-py/`):
 ```bash
-streamlit run src/app/streamlit_app.py
+python -m streamlit run src/app/streamlit_app.py
 ```
 
 Or start it via Docker (auto-selects port in 8501-8510 range):
@@ -172,7 +174,7 @@ docker compose up
 
 ### Download Test Documents (Optional)
 
-Download public domain court opinions and government medical documents for testing the pipeline:
+Download public domain court opinions and government medical documents for testing the pipeline (run inside `apps/backend-py/`):
 
 ```bash
 python scripts/download_test_docs.py
@@ -209,7 +211,7 @@ ollama pull llama3
 
 ### Using GGUF Files Directly
 
-Download quantized models from Hugging Face and place them in the `models/` directory:
+Download quantized models from Hugging Face and place them in the `models/` directory (run inside `apps/backend-py/`):
 
 ```bash
 python scripts/download_models.py
@@ -283,14 +285,14 @@ brew install tesseract
 
 On Windows, install [Tesseract OCR](https://github.com/UB-Mannheim/tesseract/wiki) and ensure `tesseract` is on your `PATH`.
 
-Install the optional Python package into the project venv:
+Install the optional Python package into the project venv (run inside `apps/backend-py/`):
 
 ```bash
 source .venv/bin/activate
 pip install -r requirements-ocr.txt
 ```
 
-Or install via the setuptools extra:
+Or install via the setuptools extra (run inside `apps/backend-py/`):
 
 ```bash
 pip install -e ".[ocr]"

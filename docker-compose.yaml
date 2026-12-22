@@ -10,7 +10,7 @@ services:
     volumes:
       - ./models:/app/models          # Mount models from host
       - ./data:/app/data              # Persist data across restarts
-      - ./config:/app/config          # Allow config changes without rebuild
+      - ./apps/backend-py/config:/app/apps/backend-py/config  # Allow config changes without rebuild
     environment:
       - PYTHONUNBUFFERED=1
     restart: unless-stopped

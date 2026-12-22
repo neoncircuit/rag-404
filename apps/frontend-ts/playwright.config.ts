@@ -9,7 +9,7 @@ export default defineConfig({
   use: { baseURL: ORIGIN, browserName: "chromium" },
   webServer: {
     command: `"${process.env.PYTHON ?? "python"}" -m tests.serve_fake_page`,
-    cwd: "../..",
+    cwd: "../backend-py",
     url: `${ORIGIN}/api/health`,
     reuseExistingServer: false,
   },

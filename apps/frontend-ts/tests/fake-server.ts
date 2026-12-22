@@ -5,7 +5,7 @@ import type { ChatRequest } from "../lib/api-types";
 /** Reply saved from the real API. tests/test_web_fixtures.py keeps it up to date. */
 export const fixture = (name: string) => readFileSync(`tests/fixtures/${name}`, "utf-8");
 
-/** One event in the format of `format_event` in apps/backend/events.py. */
+/** One event in the format of `format_event` in apps/backend-py/api/events.py. */
 export const wire = (name: string, data: unknown) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
 export const token = (text: string) => wire("token", { text });
 export const done = (validation = { passed: true, warnings: [] as string[] }) =>

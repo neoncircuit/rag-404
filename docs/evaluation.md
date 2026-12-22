@@ -193,19 +193,19 @@ MLflow tracking is also disabled by default (`mlflow.enabled: false`); when disa
 
 The unified runner accepts `legal` or `medical`, and `basic` or `full` configurations.
 
-Local Ollama run (default judge):
+Local Ollama run (default judge) (run inside `apps/backend-py/`):
 
 ```bash
 python scripts/run_eval.py --domain legal --configs basic,full
 ```
 
-Limited smoke run:
+Limited smoke run (run inside `apps/backend-py/`):
 
 ```bash
 python scripts/run_eval.py --domain legal --configs basic,full --limit 1
 ```
 
-Opt-in cloud judge run:
+Opt-in cloud judge run (run inside `apps/backend-py/`):
 
 ```bash
 python scripts/run_eval.py --domain legal --configs basic,full --judge-backend gemini

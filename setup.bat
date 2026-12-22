@@ -8,4 +8,4 @@ if %ERRORLEVEL% neq 0 (
     exit /b 1
 )
 
-python scripts\setup.py --full %*
+python apps\backend-py\scripts\setup.py --full %*

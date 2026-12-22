@@ -1,6 +1,6 @@
 # Web app and API contract
 
-What the Next.js page (`apps/frontend-ts/`) and the local API (`apps/backend/`) promise each other. Both sides are built from this file. Endpoints for documents, collections, models and results are still **planned** (`p5-*` tasks); change this file first if the design changes.
+What the Next.js page (`apps/frontend-ts/`) and the local API (`apps/backend-py/api/`, imported as `api`) promise each other. Both sides are built from this file. Endpoints for documents, collections, models and results are still **planned** (`p5-*` tasks); change this file first if the design changes.
 
 ```mermaid
 sequenceDiagram

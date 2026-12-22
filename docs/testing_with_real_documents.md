@@ -18,8 +18,9 @@ ollama pull llama3.2
 
 ### 2. Download public domain test documents
 
+Run inside `apps/backend-py/`:
+
 ```bash
-# From project root
 python scripts/download_test_docs.py
 ```
 
@@ -35,6 +36,8 @@ Files are saved to `data/test_documents/`. The script is idempotent — re-runni
 
 ### Run the full integration test suite
 
+Run inside `apps/backend-py/`:
+
 ```bash
 pytest tests/test_real_documents.py -v -m integration
 ```
@@ -48,11 +51,15 @@ This runs all tests against synthetic fixtures (always available) and downloaded
 
 ### Run with verbose output to see the quality report
 
+Run inside `apps/backend-py/`:
+
 ```bash
 pytest tests/test_real_documents.py -v -m integration -s
 ```
 
 ### Verify existing tests are unaffected
+
+Run inside `apps/backend-py/`:
 
 ```bash
 pytest tests/ -v -k "not integration"
@@ -62,19 +69,19 @@ pytest tests/ -v -k "not integration"
 
 ### Legal evaluation
 
-Run the verified legal golden set with the local Ollama judge:
+Run the verified legal golden set with the local Ollama judge (run inside `apps/backend-py/`):
 
 ```bash
 python scripts/run_eval.py --domain legal --configs basic,full
 ```
 
-For a short smoke run:
+For a short smoke run (run inside `apps/backend-py/`):
 
 ```bash
 python scripts/run_eval.py --domain legal --configs basic,full --limit 1
 ```
 
-Cloud judges are opt-in:
+Cloud judges are opt-in (run inside `apps/backend-py/`):
 
 ```bash
 python scripts/run_eval.py --domain legal --configs basic,full --judge-backend gemini
@@ -90,7 +97,7 @@ flowchart LR
 
 ### Medical evaluation
 
-A medical run requires `data/eval/medical_golden.jsonl`. Until that file exists, the runner exits 1 and names the missing golden file.
+A medical run requires `data/eval/medical_golden.jsonl`. Until that file exists, the runner exits 1 and names the missing golden file. Run inside `apps/backend-py/`:
 
 ```bash
 python scripts/run_eval.py --domain medical --configs basic,full
@@ -193,4 +200,4 @@ In Settings, choose:
 | Slow first query | Embedding model loads lazily; first query is slower |
 | Download script failures | Check network connectivity; tests work fine with just synthetic fixtures |
 | PDF extraction critical/warning | Scanned PDFs need OCR — see [Optional OCR](setup_guide.md#optional-ocr-for-scanned-pdfs) |
-| Empty answers on a court PDF | Run `python scripts/diagnose_rag.py path/to/doc.pdf` and check extraction quality first |
+| Empty answers on a court PDF | Inside `apps/backend-py/`, run `python scripts/diagnose_rag.py path/to/doc.pdf` and check extraction quality first |

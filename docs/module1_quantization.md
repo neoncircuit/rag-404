@@ -95,7 +95,7 @@ Key metrics:
 
 ## Try It
 
-Run the standalone quantization demo:
+Run the standalone quantization demo (run inside `apps/backend-py/`):
 ```bash
 python examples/quantization_demo.py
 ```

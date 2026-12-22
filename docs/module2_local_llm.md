@@ -91,7 +91,7 @@ Install llama-cpp-python:
 pip install llama-cpp-python
 ```
 
-Download GGUF models to the models/ directory:
+Download GGUF models to the models/ directory (run inside `apps/backend-py/`):
 ```bash
 python scripts/download_models.py
 ```
