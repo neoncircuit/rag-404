@@ -443,3 +443,9 @@ Tested against two CDC public domain documents: the 2016 opioid prescribing guid
 - **Injection scoring uses pattern density, not just presence** — a single injection phrase in a 10,000-word legal document shouldn't trigger rejection. The score is normalized as matches per 1000 characters, capped at 1.0.
   - **Why:** Legal documents legitimately contain phrases like "the court ordered" that superficially match injection patterns. Absolute counts produce false positives.
   - **How to apply:** Normalize security scores relative to content length. Set thresholds in config so they can be tuned per domain.
+
+## Web App
+
+- **Tests of a format must use what the other side really sends**: the first answer stream reader (`p5-web-base`) passed all its tests but could not read one real answer.
+  - **Why:** The tests put the event name inside the JSON data. The server puts it on the `event:` line, so reader and tests agreed with each other and not with the API.
+  - **How to apply:** Copy test input from the sender's code (`format_event` in `apps/backend/events.py`), and run the reader once against the real server before handing off.
