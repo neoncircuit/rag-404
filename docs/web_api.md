@@ -1,6 +1,6 @@
 # Web app and API contract
 
-What the Next.js page (`apps/frontend-ts/`) and the local API (`apps/backend/`) promise each other. Both sides are built from this file. **Planned:** none of it exists until the `p5-*` tasks land; change this file first if the design changes.
+What the Next.js page (`apps/frontend-ts/`) and the local API (`apps/backend/`) promise each other. Both sides are built from this file. Endpoints for documents, collections, models and results are still **planned** (`p5-*` tasks); change this file first if the design changes.
 
 ```mermaid
 sequenceDiagram
@@ -38,7 +38,7 @@ sequenceDiagram
 | JSON body | Unknown fields rejected; numbers outside the ranges below rejected | 422 `invalid_request` |
 | Upload | One file; `.pdf`, `.txt`, `.md` or `.docx`; at most `web.max_upload_mb` (50), counted while reading | 415 or 413 |
 
-Every response carries a Content-Security-Policy with `default-src 'self'` and `connect-src 'self'`. The Next.js export contains inline scripts: allow them by hash, not with `'unsafe-inline'`.
+Every response carries a Content-Security-Policy with `default-src 'self'` and `connect-src 'self'`. The Next.js export contains inline scripts: allow them by hash, not with `'unsafe-inline'`. Hashes are read when the API starts, so rebuilding the page requires restarting the API.
 
 ## Answering a question
 
@@ -124,6 +124,7 @@ Known bug to fix in `p5-api-documents`: `BM25Retriever` keeps deleted documents 
 | 422 | `blocked_content` | `SecurityValidationError` or `ContentSanitizationError` from a security layer |
 | 422 | `extraction_failed` | `DocumentIngestionError`, or no text found |
 | 503 | `llm_unavailable` | `OllamaConnectionError`, `ModelLoadError`, `InsufficientMemoryError` |
+| 503 | `page_not_built` | `out/index.html` is missing; run `pnpm build` in `apps/frontend-ts/` |
 | 500 | `internal` | Anything else. Details go to the log, never to the page |
 
 Messages never include file paths, prompts or document text. After a stream has started, the status is already 200, so the same codes arrive as an `error` event.

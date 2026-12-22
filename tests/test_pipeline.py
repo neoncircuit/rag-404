@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from src.rag.output_validator import OutputValidationResult
 from src.rag.pipeline import IngestResult, RAGPipeline, RAGResponse
+from src.rag.refusal import LOW_CONFIDENCE_REFUSAL
 
 
 class TestRAGPipeline:
@@ -113,6 +114,13 @@ class TestRAGPipeline:
         assert stream.sources == []
         assert stream.refusal == "low_confidence"
         assert stream.validation_passed is True
+
+    def test_query_and_query_stream_share_refusal_text(self, pipeline) -> None:
+        """Low-confidence refusal text is identical on both paths."""
+        query_answer = pipeline.query("What is unknown?")
+        stream_answer = pipeline.query_stream("What is unknown?")
+        assert query_answer.answer == LOW_CONFIDENCE_REFUSAL
+        assert "".join(stream_answer) == LOW_CONFIDENCE_REFUSAL
 
     def test_query_stream_surfaces_output_validation_warnings(self, pipeline, mock_llm, tmp_path) -> None:
         """Layer 4 validation on the stream path matches query() side-channel behavior."""

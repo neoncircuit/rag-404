@@ -9,7 +9,6 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from apps.backend.errors import error_body, error_response
 from apps.backend.settings import WebSettings
 
-CSP = "default-src 'self'; connect-src 'self'"
 FOREIGN_SITES = frozenset({"cross-site", "same-site"})
 
 
@@ -18,17 +17,19 @@ class OriginGuard:
     Rejects requests from other sites and adds the Content-Security-Policy to every response.
     """
 
-    def __init__(self, app: ASGIApp, settings: WebSettings) -> None:
+    def __init__(self, app: ASGIApp, settings: WebSettings, policy: str) -> None:
         """
         Wrap an application.
 
         Args:
             app: Application to protect.
             settings: Accepted hosts and origins.
+            policy: Finished Content-Security-Policy for every response.
         """
         self._app = app
         self._hosts = settings.host_headers
         self._origins = settings.origins
+        self._policy = policy
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         """
@@ -49,7 +50,7 @@ class OriginGuard:
             nonlocal started
             if message["type"] == "http.response.start":
                 started = True
-                MutableHeaders(scope=message)["Content-Security-Policy"] = CSP
+                MutableHeaders(scope=message)["Content-Security-Policy"] = self._policy
             await send(message)
 
         if not self._is_allowed(Headers(scope=scope)):

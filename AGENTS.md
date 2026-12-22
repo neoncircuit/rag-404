@@ -128,6 +128,14 @@ Frontend static build (run inside `apps/frontend-ts/`):
 ```bash
 pnpm build
 ```
+Install the browser for the browser tests, once (run inside `apps/frontend-ts/`):
+```bash
+pnpm exec playwright install --only-shell chromium
+```
+Browser tests on the built page, with a fake pipeline (run inside `apps/frontend-ts/`, after `pnpm build`):
+```bash
+PYTHON="$PWD/../../.venv/bin/python" pnpm e2e
+```
 Integration tests (needs `ollama serve` and the default model):
 ```bash
 pytest tests/ -m integration
@@ -136,7 +144,7 @@ Domain evaluation (needs Ollama; judge config in `config/model_config.yaml`):
 ```bash
 python scripts/run_eval.py --domain legal --configs basic,full
 ```
-Start the local web API:
+Start the web app on `http://127.0.0.1:8404` (after `pnpm build`; restart it after every build, because the page's script hashes are read at the start):
 ```bash
 python -m apps.backend
 ```

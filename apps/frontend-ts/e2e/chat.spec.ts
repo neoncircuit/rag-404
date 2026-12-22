@@ -1,0 +1,46 @@
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixture";
+
+async function ask(page: Page, question: string) {
+  await page.getByLabel("Question").fill(question);
+  await page.getByRole("button", { name: "Send" }).click();
+}
+
+async function isBusy(page: Page): Promise<unknown> {
+  return (await (await page.request.get("/api/status")).json()).busy;
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+});
+
+test("shows an answer with its source, and the icon exists", async ({ page }) => {
+  await ask(page, "Why?");
+  await expect(page.getByText("Answer to Why?")).toBeVisible();
+  await expect(page.getByText("[1] case.pdf · page 3 · score 0.57")).toBeVisible();
+  // Headless browsers do not load icons themselves
+  const icon = await page.locator('link[rel="icon"]').getAttribute("href");
+  expect((await page.request.get(icon ?? "/missing")).status()).toBe(200);
+});
+
+test("shows text while it is written, and Stop frees the server", async ({ page }) => {
+  await ask(page, "endless");
+  await expect(page.getByText(/word word/)).toBeVisible();
+  expect(await isBusy(page)).toBe(true);
+  await page.getByRole("button", { name: "Stop" }).click();
+  await expect.poll(() => isBusy(page), { timeout: 2000 }).toBe(false);
+});
+
+test("answers 12 questions in a row", async ({ page }) => {
+  for (let number = 1; number <= 12; number++) {
+    await ask(page, `question ${number}.`);
+    await expect(page.getByText(`Answer to question ${number}.`)).toBeVisible();
+  }
+});
+
+test("shows markup from the model as text", async ({ page }) => {
+  await ask(page, "unsafe");
+  await expect(page.getByText(/<img src=.*<script>/)).toBeVisible();
+  await expect(page.locator("article img, article script")).toHaveCount(0);
+  expect(await page.evaluate(() => "unsafe" in window)).toBe(false);
+});

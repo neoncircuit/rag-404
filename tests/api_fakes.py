@@ -62,7 +62,13 @@ class FakeServices:
         self.warmed_up.set()
 
     def status(self) -> dict:
-        return {"ready": True}
+        return {
+            "ready": True,
+            "backend": "ollama",
+            "model": "qwen2.5:7b",
+            "llm_reachable": True,
+            "chunks": 4,
+        }
 
 
 def make_client(services: FakeServices) -> TestClient:

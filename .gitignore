@@ -66,3 +66,5 @@ apps/frontend-ts/.next/
 apps/frontend-ts/out/
 apps/frontend-ts/next-env.d.ts
 apps/frontend-ts/*.tsbuildinfo
+apps/frontend-ts/playwright-report/
+apps/frontend-ts/test-results/

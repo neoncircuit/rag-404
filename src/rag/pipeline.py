@@ -19,6 +19,7 @@ from src.rag.ingestion import DocumentLoader
 from src.rag.input_sanitizer import InputSanitizer
 from src.rag.output_validator import OutputValidator
 from src.rag.query_rewriter import QueryRewriter
+from src.rag.refusal import LOW_CONFIDENCE_REFUSAL
 from src.rag.reranker import CrossEncoderReranker
 from src.rag.retrieval_filter import RetrievalSecurityFilter
 from src.rag.retriever import RetrievalResult, Retriever
@@ -425,11 +426,7 @@ class RAGPipeline:
 
             if not results:
                 return RAGResponse(
-                    answer=(
-                        "I don't have enough confidence in the retrieved context to answer this question. "
-                        "Try lowering the confidence threshold, or check that the uploaded document's text "
-                        "was extracted correctly (look for the extraction preview in the upload panel)."
-                    ),
+                    answer=LOW_CONFIDENCE_REFUSAL,
                     latency_ms=(time.perf_counter() - start) * 1000,
                 )
 
@@ -627,11 +624,7 @@ class RAGPipeline:
             if not results:
                 stream.set_refusal("low_confidence")
                 stream.set_validation(True, [])
-                yield "I don't have enough confidence in the retrieved context to answer this question. "
-                yield (
-                    "Try lowering the confidence threshold, or check that the uploaded document's text "
-                    "was extracted correctly (look for the extraction preview in the upload panel)."
-                )
+                yield LOW_CONFIDENCE_REFUSAL
                 stream.set_latency((time.perf_counter() - start) * 1000)
                 return
 
