@@ -11,6 +11,7 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException
 
+from api.documents import create_documents_router
 from api.errors import http_error_handler, invalid_request_handler
 from api.guard import OriginGuard
 from api.jobs import JobLock
@@ -52,7 +53,9 @@ def create_app(settings: WebSettings, services: PipelineServices, page_folder: P
 
     # The documentation pages load scripts from an outside server
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, telemetry=TELEMETRY_OFF, lifespan=lifespan)
-    app.include_router(create_router(services, JobLock()))
+    lock = JobLock()
+    app.include_router(create_router(services, lock, settings))
+    app.include_router(create_documents_router(services, lock, settings))
     add_page(app, page_folder)
     app.add_middleware(OriginGuard, settings=settings, policy=page_policy(page_folder))
     app.add_exception_handler(RequestValidationError, invalid_request_handler)

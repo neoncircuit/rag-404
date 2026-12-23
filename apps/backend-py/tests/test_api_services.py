@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from unittest.mock import MagicMock
 
 import pytest
@@ -67,6 +68,44 @@ def test_tracking_follows_the_configuration(factory: MagicMock) -> None:
     """MLflow is not switched off behind the user's back."""
     PipelineServices().get_pipeline()
     assert "mlflow_client" not in services_module.RAGPipeline.call_args.kwargs
+
+
+def test_store_opens_once_without_loading_models(factory: MagicMock, llm: MagicMock) -> None:
+    """Document reads and deletes need the store, not Ollama or the pipeline."""
+    services = PipelineServices()
+    store = services.get_store()
+    assert services.get_store() is store
+    services_module.ChromaVectorStore.assert_called_once_with()
+    factory.assert_not_called()
+    llm.list_models.assert_not_called()
+    services_module.RAGPipeline.assert_not_called()
+
+
+def test_store_does_not_wait_for_the_models(factory: MagicMock, llm: MagicMock) -> None:
+    """Documents can be listed while a slow model is still loading."""
+    loading, finish = threading.Event(), threading.Event()
+    llm.load_model.side_effect = lambda _name: (loading.set(), finish.wait(5))
+    services = PipelineServices()
+    build = threading.Thread(target=services.get_pipeline)
+    build.start()
+    try:
+        assert loading.wait(5)
+        reader = threading.Thread(target=services.get_store, daemon=True)
+        reader.start()
+        reader.join(2)
+        assert not reader.is_alive()
+    finally:
+        finish.set()
+        build.join(5)
+
+
+def test_pipeline_uses_the_store_opened_for_documents(factory: MagicMock) -> None:
+    """The pipeline shares the store that list and delete use."""
+    services = PipelineServices()
+    store = services.get_store()
+    services.get_pipeline()
+    assert services_module.ChromaVectorStore.call_count == 1
+    assert services_module.RAGPipeline.call_args.kwargs["vectorstore"] is store
 
 
 @pytest.mark.parametrize("installed", [[], ["qwen2.5:7b-instruct"], ["other:latest"]])

@@ -132,7 +132,19 @@ def test_settings_match_what_chat_accepts() -> None:
     for name in ("temperature", "max_tokens", "n_results", "min_confidence"):
         assert settings[name]["default"] == options[name]
     assert settings["domain"] == {"default": "default", "options": ["default", "legal", "medical"]}
-    assert settings["limits"] == {"question_chars": 1000, "history_items": 20, "history_item_chars": 20_000}
+    assert settings["limits"] == {
+        "question_chars": 1000,
+        "history_items": 20,
+        "history_item_chars": 20_000,
+        "upload_mb": 50,
+        "upload_types": [".pdf", ".txt", ".md", ".docx"],
+    }
+
+
+def test_settings_report_the_configured_upload_limit() -> None:
+    """The page gets the same size limit the upload checks use."""
+    reply = make_client(FakeServices(), WebSettings(max_upload_mb=12)).get("/api/settings")
+    assert reply.json()["limits"]["upload_mb"] == 12
 
 
 @pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json", "/api/unknown"])

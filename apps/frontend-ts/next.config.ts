@@ -9,7 +9,7 @@ export default function nextConfig(phase: string): NextConfig {
       compress: false,
       images: { unoptimized: true },
       agentRules: false,
-      experimental: { agentUpgrade: false, proxyTimeout: 600_000 },
+      experimental: { agentUpgrade: false, proxyTimeout: 600_000, proxyClientMaxBodySize: "60mb" },
       rewrites: () => [{ source: "/api/:path*", destination: `http://127.0.0.1:${apiPort}/api/:path*` }],
     };
   }

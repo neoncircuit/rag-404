@@ -11,15 +11,17 @@ from api.errors import error_body, error_response
 from api.jobs import AnswerResponse, JobLock
 from api.schemas import ChatRequest, describe_settings
 from api.services import PipelineServices
+from api.settings import WebSettings
 
 
-def create_router(services: PipelineServices, lock: JobLock) -> APIRouter:
+def create_router(services: PipelineServices, lock: JobLock, web: WebSettings) -> APIRouter:
     """
     Build the endpoints.
 
     Args:
         services: Gives access to the pipeline.
         lock: Shared by every long job.
+        web: Web settings with the upload size limit.
 
     Returns:
         Router with all endpoints.
@@ -45,7 +47,7 @@ def create_router(services: PipelineServices, lock: JobLock) -> APIRouter:
         """
         List defaults and limits.
         """
-        return describe_settings()
+        return describe_settings(web.max_upload_mb)
 
     @router.post("/chat")
     async def chat(body: ChatRequest) -> Response:

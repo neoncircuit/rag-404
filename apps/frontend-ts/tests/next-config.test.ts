@@ -16,6 +16,7 @@ describe("next config", () => {
     expect(config.output).toBeUndefined();
     expect(config.compress).toBe(false);
     expect(config.experimental?.proxyTimeout).toBe(600_000);
+    expect(config.experimental?.proxyClientMaxBodySize).toBe("60mb");
     expect(config.agentRules).toBe(false);
     expect(config.experimental?.agentUpgrade).toBe(false);
     const rewrites = typeof config.rewrites === "function" ? await config.rewrites() : await config.rewrites;

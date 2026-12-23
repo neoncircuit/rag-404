@@ -61,7 +61,7 @@ Pipeline: **planner → coder → reviewer → human commits**. Any tool may fil
 - **Runtime** (`requirements.txt`): `ollama`, `llama-cpp-python`, `sentence-transformers`, `chromadb`, `rank-bm25`, `streamlit`, `pypdf`, `python-docx`, `pyyaml`, `psutil`, `numpy`, `mlflow`.
 - **Eval-only, optional**: `google-genai`, `anthropic` (judge backends; lazy-imported).
 - **Optional extras**: `ocrmypdf` (`requirements-ocr.txt`, + Tesseract binary).
-- **Web API runtime** (added to `requirements.txt` by `p5-api-chat` and `p5-api-documents`; already installed through other packages): `fastapi`, `uvicorn`, `python-multipart`.
+- **Web API runtime** (added to `requirements.txt` by `p5-api-chat`; already installed through other packages): `fastapi`, `uvicorn`. `python-multipart` is not used: uploads send the file as the raw body with `X-Filename`.
 - **Frontend** (`apps/frontend-ts/package.json` with a committed `pnpm-lock.yaml`): `next`, `react`, `react-dom`. Dev only: `typescript`, `@types/*`, `tailwindcss`, `@tailwindcss/postcss`, `eslint`, `eslint-config-next`, `vitest`, `jsdom`, `@testing-library/react`, `@playwright/test`. No component library, state library or HTTP client.
 - **Dev/test**: `pytest`, `pytest-cov`, `ruff`; notebooks: `jupyter`, `ipywidgets`, `matplotlib`, `seaborn`.
 - **Forbidden**: LangChain, LlamaIndex, OpenAI SDK, Pinecone/Weaviate/any hosted vector DB, any runtime cloud inference client.

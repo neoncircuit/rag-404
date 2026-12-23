@@ -23,6 +23,19 @@ def format_event(name: str, data: dict) -> str:
     return f"event: {name}\ndata: {json.dumps(data)}\n\n"
 
 
+def base_name(name: str) -> str:
+    """
+    Drop the folders from a stored file name.
+
+    Args:
+        name: File name or path, from any system.
+
+    Returns:
+        Last part of the path.
+    """
+    return name.replace("\\", "/").rsplit("/", 1)[-1]
+
+
 def describe_source(index: int, result: RetrievalResult) -> dict:
     """
     Describe one chunk without the path of its file.
@@ -38,7 +51,7 @@ def describe_source(index: int, result: RetrievalResult) -> dict:
     name = str(metadata.get("filename") or metadata.get("source") or "")
     return {
         "index": index,
-        "filename": name.replace("\\", "/").rsplit("/", 1)[-1],
+        "filename": base_name(name),
         "page": metadata.get("page"),
         "score": float(result.score),
         "snippet": result.chunk.content[:SNIPPET_CHARS],

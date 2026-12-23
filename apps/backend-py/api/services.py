@@ -31,7 +31,22 @@ class PipelineServices:
         Prepare the services without loading anything.
         """
         self._pipeline: RAGPipeline | None = None
+        self._store: ChromaVectorStore | None = None
         self._build_lock = threading.Lock()
+        # Separate, so documents can be listed while the models are still loading
+        self._store_lock = threading.Lock()
+
+    def get_store(self) -> ChromaVectorStore:
+        """
+        Return the vector store, opening it on the first call. Needs no model.
+
+        Returns:
+            The shared vector store.
+        """
+        with self._store_lock:
+            if self._store is None:
+                self._store = ChromaVectorStore()
+            return self._store
 
     def get_pipeline(self) -> RAGPipeline:
         """
@@ -42,7 +57,7 @@ class PipelineServices:
         """
         with self._build_lock:
             if self._pipeline is None:
-                self._pipeline = _build_pipeline()
+                self._pipeline = _build_pipeline(self.get_store())
             return self._pipeline
 
     def warm_up(self) -> None:
@@ -110,9 +125,12 @@ def _ollama_reachable(config: dict) -> bool:
     return _or_none(create_client("ollama", host=config["ollama"]["host"]).list_models) is not None
 
 
-def _build_pipeline() -> RAGPipeline:
+def _build_pipeline(store: ChromaVectorStore) -> RAGPipeline:
     """
-    Load the models and assemble the pipeline.
+    Load the models and assemble the pipeline around the shared store.
+
+    Args:
+        store: Vector store already opened by ``PipelineServices``.
 
     Returns:
         A ready pipeline.
@@ -125,7 +143,7 @@ def _build_pipeline() -> RAGPipeline:
         cache_dir=embedding_config.get("model_cache_dir"),
     )
     embedding.load_model()
-    return RAGPipeline(llm_client=llm, embedding_client=embedding, vectorstore=ChromaVectorStore())
+    return RAGPipeline(llm_client=llm, embedding_client=embedding, vectorstore=store)
 
 
 def _load_llm(config: dict) -> LocalLLMBase:

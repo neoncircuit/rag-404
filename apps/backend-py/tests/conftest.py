@@ -81,3 +81,24 @@ def tmp_data_dir(tmp_path):
     for subdir in ["cache", "embeddings", "outputs", "prompts"]:
         (tmp_path / subdir).mkdir()
     return tmp_path
+
+
+@pytest.fixture
+def temp_paths(monkeypatch):
+    """
+    Record every temporary upload file the API creates.
+    """
+    import tempfile
+
+    from api import uploads
+
+    paths = []
+    real = tempfile.NamedTemporaryFile
+
+    def recording(*args, **kwargs):
+        handle = real(*args, **kwargs)
+        paths.append(handle.name)
+        return handle
+
+    monkeypatch.setattr(uploads, "NamedTemporaryFile", recording)
+    return paths

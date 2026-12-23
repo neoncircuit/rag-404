@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import threading
 from collections.abc import Callable, Generator
+from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
 
@@ -34,15 +35,49 @@ def good_answer(stream: AnswerStream) -> Generator[str, None, None]:
 
 
 class FakePipeline:
-    """Returns real AnswerStream objects driven by a script."""
+    """Returns real AnswerStream objects driven by a script, and fakes ingest."""
 
     def __init__(self, script: Script = good_answer) -> None:
         self.script = script
         self.calls: list[tuple[str, dict]] = []
+        self.ingest_calls: list[tuple[str, str | None]] = []
+        self.ingest_error: Exception | None = None
+        self.ingest_result = SimpleNamespace(chunks_created=3, time_elapsed=0.426)
+        self.ingest_hook: Callable[[str, str | None], None] | None = None
 
     def query_stream(self, question: str, **options: object) -> AnswerStream:
         self.calls.append((question, options))
         return AnswerStream(self.script)
+
+    def ingest(self, file_path: str, original_name: str | None = None) -> object:
+        self.ingest_calls.append((file_path, original_name))
+        if self.ingest_hook:
+            self.ingest_hook(file_path, original_name)
+        if self.ingest_error:
+            raise self.ingest_error
+        return self.ingest_result
+
+
+class FakeStore:
+    """In-memory stand-in for the vector store's document methods."""
+
+    def __init__(self, documents: list[dict] | None = None) -> None:
+        self.documents = [dict(item) for item in (documents or [])]
+        self.deleted: list[str] = []
+        self.error: Exception | None = None
+
+    def list_documents(self) -> list[dict]:
+        if self.error:
+            raise self.error
+        return [dict(item) for item in self.documents]
+
+    def delete_by_document_id(self, document_id: str) -> int:
+        if self.error:
+            raise self.error
+        matches = [item for item in self.documents if item["document_id"] == document_id]
+        self.documents = [item for item in self.documents if item["document_id"] != document_id]
+        self.deleted.append(document_id)
+        return sum(item.get("chunk_count", 1) for item in matches)
 
 
 class FakeServices:
@@ -50,8 +85,12 @@ class FakeServices:
 
     def __init__(self, script: Script = good_answer) -> None:
         self.pipeline = FakePipeline(script)
+        self.store = FakeStore()
         self.error: Exception | None = None
         self.warmed_up = threading.Event()
+
+    def get_store(self) -> FakeStore:
+        return self.store
 
     def get_pipeline(self) -> FakePipeline:
         if self.error:
@@ -71,9 +110,9 @@ class FakeServices:
         }
 
 
-def make_client(services: FakeServices) -> TestClient:
+def make_client(services: FakeServices, settings: WebSettings | None = None) -> TestClient:
     """Client for the app on its normal address. Server errors come back as replies."""
-    return TestClient(create_app(WebSettings(), services), base_url=BASE_URL, raise_server_exceptions=False)
+    return TestClient(create_app(settings or WebSettings(), services), base_url=BASE_URL, raise_server_exceptions=False)
 
 
 def parse_events(text: str) -> list[tuple[str, dict]]:

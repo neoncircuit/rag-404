@@ -13,6 +13,12 @@ graph TB
         Status[System Status]
     end
 
+    subgraph Web["Web app (apps/frontend-ts/ + api/)"]
+        Page[Next.js page]
+        APIDocs[Documents API]
+        APIChat[Chat streams]
+    end
+
     subgraph Pipeline["RAG Pipeline (src/rag/pipeline.py)"]
         Ingestion[Ingestion\nPDF, DOCX, TXT, MD]
         Chunker[Chunker\nRecursive, Semantic, Sentence]
@@ -46,19 +52,27 @@ graph TB
     end
 
     UI --> Pipeline
+    Page --> APIDocs
+    Page --> APIChat
+    APIDocs --> VectorDB
+    APIDocs --> Pipeline
+    APIChat --> Pipeline
     Ingestion --> Chunker --> Retriever --> Prompt
     Pipeline --> Infra
     Pipeline --> Eval
     LLM --> LLMBackends
 ```
 
-A Next.js web app with a local FastAPI layer is being built to replace the Streamlit UI. Its design is in [Web app and API contract](web_api.md).
+A Next.js web app with a local FastAPI layer (`api/`) serves the page and `/api/*` while sharing the same pipeline and store as Streamlit. Its contract is [Web app and API contract](web_api.md).
 
 ## Component Dependencies
 
 ```mermaid
 graph TD
     App[streamlit_app.py] --> RAG[RAGPipeline]
+    API[api/main.py] --> Services[PipelineServices]
+    Services --> RAG
+    Services --> Store
     RAG --> LLM[LLM Client]
     RAG --> Embed[LocalEmbeddingClient]
     RAG --> Store[(ChromaVectorStore)]
@@ -86,6 +100,7 @@ graph TD
     Base --> OC[OllamaClient]
     Base --> LC[LlamaCppClient]
     Ret --> Store
+    BM25 --> Store
     Store --> Chroma[(ChromaDB)]
 ```
 
@@ -97,9 +112,12 @@ flowchart TD
     A[User uploads file] --> B[DocumentLoader\nDetect file type]
     B --> C[Extract text + metadata\nSource, pages, dates]
     C --> D[TextChunker\nSplit into overlapping passages]
-    D --> E[LocalEmbeddingClient\nGenerate vector per chunk]
-    E --> F[(ChromaVectorStore\nStore chunks + embeddings + metadata)]
+    D --> N[One content-based document_id per file\nchunk_index numbered across the whole file]
+    N --> E[LocalEmbeddingClient\nGenerate vector per chunk]
+    E --> F[(ChromaVectorStore\nReplace chunks with the same id)]
 ```
+
+All pages of a file share one `document_id` made from the file's bytes, not its path or name, and `chunk_index` runs through the whole file. New embeddings are generated before chunks with the same id are deleted, so a failed embedding keeps the old copy. Streamlit and the API call the same `pipeline.ingest()`.
 
 ### Query Processing
 ```mermaid
@@ -111,7 +129,7 @@ flowchart TD
     H -->|No| E[Embed the query]
     H2 --> E
     E --> D[Dense Retrieval\nSearch ChromaVectorStore]
-    E --> BM[BM25 Retrieval\nKeyword search]
+    E --> BM[BM25 Retrieval\nRebuilds from store when changed]
     D --> F[RRF Fusion\nMerge dense + sparse results]
     BM --> F
     F --> RR{Re-rank enabled?}
@@ -121,6 +139,30 @@ flowchart TD
     T --> LLM[LLM Client\nGenerate answer - streaming]
     LLM --> OUT[Response with source citations]
 ```
+
+The keyword index follows the vector store. `ChromaVectorStore` bumps a revision on every add, delete, collection switch and collection deletion; `BM25Retriever` checks the collection name, revision and number of chunks on each hybrid search and rebuilds lazily from the store's chunks when it changed (including a restart or a delete made directly by Streamlit). When hybrid search is off, no keyword index is built. `query()` and `query_stream()` use the same retriever.
+
+## Web API
+
+`apps/backend-py/api/` is the FastAPI layer over `RAGPipeline`; it contains no RAG logic. One `JobLock` is shared by chat, preview, upload and delete, so only one long job runs at a time and a second request gets 409 `busy` immediately. `PipelineServices` opens one `ChromaVectorStore` lazily without loading a model and builds the pipeline around that same store, so listing and deleting documents work while Ollama is off or the models are still loading.
+
+```mermaid
+flowchart LR
+    Browser[Next.js page\n127.0.0.1:8404] --> API[FastAPI api/]
+    API --> Guard[Host / Origin guard]
+    Guard --> Routes[Routes: chat, documents, status, settings]
+    Routes --> Lock[JobLock: one long job at a time]
+    Routes --> Services[PipelineServices]
+    Services --> Store[(ChromaVectorStore)]
+    Services --> RAG[RAGPipeline]
+    RAG --> Store
+    API --> Temp[(Temporary upload file)]
+```
+
+- `api/documents.py` serves `GET /api/documents`, `POST /api/documents/preview`, `POST /api/documents` and `DELETE /api/documents/{document_id}`. Uploads are the raw request body; the file name travels only in the percent-encoded UTF-8 `X-Filename` header so URLs and access logs never contain it.
+- `api/uploads.py` cleans names (drops folders and control characters, caps at 255 characters) and streams the body into a temporary file while counting bytes against `web.max_upload_mb`. Preview extracts text with `DocumentLoader` and stores nothing.
+- The worker thread deletes the temporary file and releases the lock in its `finally` block, not the request, so a client disconnect cannot let another job start while an ingest is still running.
+- Responses and logs never include upload paths or names; loader and ingest log lines contain counts only. Unknown document ids return 404; `DocumentIngestionError` or zero chunks return 422 `extraction_failed`.
 
 ## Configuration
 
@@ -139,6 +181,7 @@ Environment variables in `.env` can override config values.
 | Directory | Contents | Persisted in Git |
 |-----------|----------|-----------------|
 | `src/` | All source code | Yes |
+| `api/` | FastAPI layer: routes, job lock, upload handling, services | Yes |
 | `src/eval/` | Evaluation framework (judges, metrics, data models) | Yes |
 | `config/` | YAML configuration | Yes |
 | `docs/` | Module documentation | Yes |

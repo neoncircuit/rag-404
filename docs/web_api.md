@@ -1,6 +1,6 @@
 # Web app and API contract
 
-What the Next.js page (`apps/frontend-ts/`) and the local API (`apps/backend-py/api/`, imported as `api`) promise each other. Both sides are built from this file. Endpoints for documents, collections, models and results are still **planned** (`p5-*` tasks); change this file first if the design changes.
+What the Next.js page (`apps/frontend-ts/`) and the local API (`apps/backend-py/api/`, imported as `api`) promise each other. Both sides are built from this file. Endpoints for documents exist; collections, models and results are still **planned** (`p5-*` tasks). Change this file first if the design changes.
 
 ```mermaid
 sequenceDiagram
@@ -37,7 +37,7 @@ sequenceDiagram
 | `Host` | Must be in `web.allowed_hosts` (default `127.0.0.1` and `localhost` on the app's port). Stops DNS rebinding | 403 `forbidden_origin` |
 | `Origin` | If present, must be the app's own origin (`http://127.0.0.1:8404` or `http://localhost:8404`). With `--dev`, also the live page's origins on `WEB_PORT + 1` (default 8405) for both names; any other origin is refused. If absent and `Sec-Fetch-Site` is `cross-site` or `same-site`, reject | 403 `forbidden_origin` |
 | JSON body | Unknown fields rejected; numbers outside the ranges below rejected | 422 `invalid_request` |
-| Upload | One file; `.pdf`, `.txt`, `.md` or `.docx`; at most `web.max_upload_mb` (50), counted while reading | 415 or 413 |
+| Upload | The file itself is the body (`application/octet-stream`), its name is in the `X-Filename` header, percent-encoded as UTF-8. The name is not in the address, because addresses are written to the server log. `.pdf`, `.txt`, `.md` or `.docx`; at most `web.max_upload_mb` (50), counted while reading | 415 or 413; 422 `invalid_request` for a missing or unusable name |
 
 Every response carries a Content-Security-Policy with `default-src 'self'` and `connect-src 'self'`. The Next.js export contains inline scripts: allow them by hash, not with `'unsafe-inline'`. Hashes are read when the API starts, so rebuilding the page requires restarting the API.
 
@@ -86,9 +86,10 @@ The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page 
 
 ## Long-running work
 
-- **One job at a time**, because the GPU fits one 7B model. Chat, summary, upload, collection switch and model switch share one lock. A second request gets 409 `busy` straight away; it does not queue. Reads such as status and documents still work.
+- **One job at a time**, because the GPU fits one 7B model. Chat, summary, upload, preview, delete, collection switch and model switch share one lock. A second request gets 409 `busy` straight away; it does not queue. Reads such as status and documents still work.
 - **Run each stream from start to finish in one worker thread** and pass events through a queue. Letting the web framework resume the generator on different threads loses the MLflow run, because MLflow tracks it per thread.
 - **If the browser disconnects**, stop generating, close the generator in its own thread, and release the lock.
+- **Adding a document cannot be stopped halfway.** If the browser disconnects, the work goes on and keeps the lock until it ends.
 
 ## Other endpoints
 
@@ -96,20 +97,18 @@ The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page 
 |---|---|---|
 | `GET /api/health` | Server is up; no model call | `{"status": "ok"}` |
 | `GET /api/status` | State of the server; never fails because one part is down | `{"ready", "busy", "backend", "model", "llm_reachable", "collection", "chunks", "ram": {"available_gb", "total_gb"}, "gpu": {"free_mb", "total_mb"} \| null}`; unknown values are `null` |
-| `GET /api/settings` | Defaults and ranges, so the page does not repeat them | `{"domain": {"default", "options"}, "temperature": {"default", "min", "max"}, …, "limits": {"question_chars", "history_items", "history_item_chars"}}` |
+| `GET /api/settings` | Defaults and ranges, so the page does not repeat them | `{"domain": {"default", "options"}, "temperature": {"default", "min", "max"}, …, "limits": {"question_chars", "history_items", "history_item_chars", "upload_mb", "upload_types"}}` |
 | `GET /api/models` | Installed models and the current one | `{"current": "...", "models": [{"name": "...", "size_gb": 4.7}]}` |
 | `PUT /api/models/current` | Load another installed model | the new current model |
 | `GET /api/documents` | Documents in the current collection | `[{"document_id", "filename", "file_type", "chunk_count"}]` |
-| `POST /api/documents/preview` | Extract text without storing it | first 2000 characters, page count, quality message |
-| `POST /api/documents` | Ingest one file | `{"filename", "chunks_created", "seconds"}` |
+| `POST /api/documents/preview` | Extract text without storing it | `{"filename", "text", "characters", "pages", "quality": {"status": "ok" \| "warning" \| "critical", "message"} \| null}`; `text` is the first 2000 characters; `pages` and `quality` are `null` except for PDFs |
+| `POST /api/documents` | Ingest one file. The same content again replaces the earlier copy | `{"filename", "chunks_created", "seconds"}` |
 | `DELETE /api/documents/{document_id}` | Delete it from the vector store **and the keyword index** | 204 |
 | `POST /api/documents/{document_id}/summary` | Summarise | same stream as chat: empty `sources`, then `token`, then `done` |
 | `GET /api/collections`, `POST /api/collections` | List; create | names and the current one |
 | `PUT /api/collections/current` | Switch | the new current collection |
 | `DELETE /api/collections/{name}` | Delete; the current one is refused with 409 `in_use` | 204 |
 | `GET /api/evals`, `GET /api/evals/{name}` | List and read `data/outputs/eval/*.json`; `name` must match a listed file | results JSON |
-
-Known bug to fix in `p5-api-documents`: `BM25Retriever` keeps deleted documents in memory, so hybrid search can still quote them until a restart. The same index is also empty after a restart and is not separated by collection.
 
 ## Errors
 
@@ -137,7 +136,7 @@ The task that builds each part adds it to `AGENTS.md`, `.env.example` and `confi
 - `config/model_config.yaml` → `web:` with `host: 127.0.0.1`, `port: 8404`, `allowed_hosts`, `max_upload_mb: 50`. The old `dev_origin` setting is removed; the live page's origins are added only by `--dev` (`p5-api-chat`, `p5-dev-commands`).
 - `.env` → `WEB_PORT=8404` (`p5-api-chat`).
 - `python -m api` serves the built page on 8404. `python -m api --dev` reloads on Python/YAML changes in `api/`, `src/` and `config/` and accepts the live page's origins; open answers are given 2 seconds to finish before reload. `python -m api --container` listens on `0.0.0.0` for Docker and is the only way to do so (`p5-dev-commands`).
-- `./run.sh` builds the page if its inputs changed, then serves it on 8404. `make dev`, `pnpm dev` (`apps/frontend-ts/`) and `./run.sh --dev` run the API on 8404 plus the Next.js live page on 8405, with `/api` forwarded to the API; `next.config.ts` disables compression and raises the proxy timeout to 600,000 ms so answers stream token by token. `./run.sh --streamlit` runs Streamlit as before (`p5-dev-commands`).
+- `./run.sh` builds the page if its inputs changed, then serves it on 8404. `make dev`, `pnpm dev` (`apps/frontend-ts/`) and `./run.sh --dev` run the API on 8404 plus the Next.js live page on 8405, with `/api` forwarded to the API; `next.config.ts` disables compression, raises the proxy timeout to 600,000 ms so answers stream token by token, and raises the proxied request body limit to 60 MB so 50 MB uploads reach the API (`p5-api-documents`). `./run.sh --streamlit` runs Streamlit as before (`p5-dev-commands`).
 - Docker builds the page in a `node:24-slim` stage, copies only `out/` into the Python image, runs `python -m api --container`, and checks `/api/health`. Compose publishes `127.0.0.1:${WEB_PORT:-8404}:${WEB_PORT:-8404}`, sets `OLLAMA_HOST=http://host.docker.internal:11434` with `extra_hosts`, and puts Streamlit under the `streamlit` profile on `127.0.0.1:8501` only (`p5-dev-commands`).
 
 ## Test rules

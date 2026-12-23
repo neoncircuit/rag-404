@@ -1,5 +1,5 @@
 """
-Request models and limits for the chat endpoint.
+Request models and limits for the API.
 """
 
 from typing import Any, Literal, get_args
@@ -11,6 +11,7 @@ Domain = Literal["default", "legal", "medical"]
 MAX_QUESTION_CHARS = 1000
 MAX_HISTORY_ITEMS = 20
 MAX_HISTORY_ITEM_CHARS = 20_000
+UPLOAD_TYPES = (".pdf", ".txt", ".md", ".docx")
 
 # Default, lowest and highest value of each number setting
 RANGES: dict[str, dict[str, float]] = {
@@ -75,9 +76,12 @@ class ChatRequest(StrictModel):
     settings: ChatSettings = Field(default_factory=ChatSettings)
 
 
-def describe_settings() -> dict:
+def describe_settings(upload_mb: int) -> dict:
     """
     List defaults and limits, so the page does not repeat them.
+
+    Args:
+        upload_mb: Largest accepted upload in megabytes.
 
     Returns:
         Body of ``GET /api/settings``.
@@ -89,5 +93,7 @@ def describe_settings() -> dict:
             "question_chars": MAX_QUESTION_CHARS,
             "history_items": MAX_HISTORY_ITEMS,
             "history_item_chars": MAX_HISTORY_ITEM_CHARS,
+            "upload_mb": upload_mb,
+            "upload_types": list(UPLOAD_TYPES),
         },
     }
