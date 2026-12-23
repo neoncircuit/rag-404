@@ -14,7 +14,7 @@ setup(
     },
     entry_points={
         "console_scripts": [
-            "rag-app=src.app.streamlit_app:main",
+            "rag-app=api.__main__:main",
         ],
     },
 )

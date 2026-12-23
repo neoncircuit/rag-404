@@ -52,7 +52,7 @@ For environments requiring complete network isolation:
 
 ### Docker
 
-The `rag-404` service listens on `0.0.0.0` inside the container only because it starts with `--container`; Compose publishes it on loopback only (`127.0.0.1:${WEB_PORT:-8404}:${WEB_PORT:-8404}`). The container reaches host Ollama at `http://host.docker.internal:11434` via `extra_hosts: ["host.docker.internal:host-gateway"]`, which overrides `OLLAMA_HOST=http://localhost:11434` from the root `.env`. Streamlit is a separate service under the `streamlit` profile, published on `127.0.0.1:8501` only. The image contains neither `.env`, `.venv` nor `node_modules`.
+The `rag-404` service listens on `0.0.0.0` inside the container only because it starts with `--container`; Compose publishes it on loopback only (`127.0.0.1:${WEB_PORT:-8404}:${WEB_PORT:-8404}`). The container reaches host Ollama at `http://host.docker.internal:11434` via `extra_hosts: ["host.docker.internal:host-gateway"]`, which overrides `OLLAMA_HOST=http://localhost:11434` from the root `.env`. The image contains neither `.env`, `.venv` nor `node_modules`.
 
 ### Option 1: Docker with network_mode: none
 

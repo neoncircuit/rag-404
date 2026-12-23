@@ -21,12 +21,12 @@ Read `README.md` (scope) and `docs/architecture.md` (technical) before any task.
 10. Tests never need network or a real LLM. Use fakes.
 11. No new dependencies beyond Allowed dependencies without justification in handoff.md.
 12. Not covered by the docs? Don't guess. Most conservative option, `TODO(question): …` marker, log the question in `docs/architecture.md` → Open questions.
-13. One task per TODO item. Files under ~200 lines (generated files exempt). Legacy files already over (`src/rag/pipeline.py`, `src/app/components.py`) must not grow — extract instead.
+13. One task per TODO item. Files under ~200 lines (generated files exempt). The legacy file already over (`src/rag/pipeline.py`) must not grow — extract instead.
 14. The human commits. An agent commits only when the human invokes `/commit` after a reviewer `PASS`.
 15. Never read, print, or commit `.env` or real secrets. `.env.example` only.
 16. Layout, Commands and Env are updated in the same diff that changes them.
 17. Permanent lessons go to `docs/` (`docs/lessons.md`), never left in task notes.
-18. Out of scope: Unlimited-OCR / any GPU OCR backend, vLLM/SGLang in the stack, hosted vector DBs, any UI other than the Next.js app in `apps/` (Streamlit stays until `p5-retire-streamlit`), cloud deploy as the default story.
+18. Out of scope: Unlimited-OCR / any GPU OCR backend, vLLM/SGLang in the stack, hosted vector DBs, any UI other than the Next.js app in `apps/`, cloud deploy as the default story.
 
 ### Project conventions
 - **Code**: docstring description on a new line after `"""`, then `Args:` / `Returns:`. Absolute imports from root (`from src.rag.chunker import TextChunker`), no relative imports. stdlib → third-party → local. Raise custom exceptions from `src/handlers/error_handler.py`, never bare `Exception`; chain with `raise ... from err`.
@@ -58,7 +58,7 @@ Pipeline: **planner → coder → reviewer → human commits**. Any tool may fil
 - Hard rules apply to every role.
 
 ## Allowed dependencies
-- **Runtime** (`requirements.txt`): `ollama`, `llama-cpp-python`, `sentence-transformers`, `chromadb`, `rank-bm25`, `streamlit`, `pypdf`, `python-docx`, `pyyaml`, `psutil`, `numpy`, `mlflow`.
+- **Runtime** (`requirements.txt`): `ollama`, `llama-cpp-python`, `sentence-transformers`, `chromadb`, `rank-bm25`, `pypdf`, `python-docx`, `pyyaml`, `psutil`, `numpy`, `mlflow`.
 - **Eval-only, optional**: `google-genai`, `anthropic` (judge backends; lazy-imported).
 - **Optional extras**: `ocrmypdf` (`requirements-ocr.txt`, + Tesseract binary).
 - **Web API runtime** (added to `requirements.txt` by `p5-api-chat`; already installed through other packages): `fastapi`, `uvicorn`. `python-multipart` is not used: uploads send the file as the raw body with `X-Filename`.
@@ -83,7 +83,6 @@ src/
   eval/           judge backends (JudgeBase: ollama, gemini, anthropic) + retrieval/refusal metrics + judge retry
   prompt_engineering/  templates, few-shot, chaining
   quantization/   quantization fundamentals + benchmarks (learning module 1)
-  app/            Streamlit UI: streamlit_app (entry), components, state
   utils/          logger, SQLite cache, MLflow client (degrades gracefully), security audit logger, token counter
   handlers/       custom exceptions — the only exceptions code may raise
 config/           model_config.yaml (backends, features, security, MLflow) · prompt_templates.yaml · logging_config.yaml
@@ -107,10 +106,6 @@ Launch the finished web app on `http://127.0.0.1:8404` (repairs missing, outdate
 Start the API on 8404 and the live page on `http://127.0.0.1:8405` with reload (same environment checks; always needs Node 24 and pnpm); `make dev` and `pnpm dev` (run inside `apps/frontend-ts/`) do the same:
 ```bash
 ./run.sh --dev
-```
-Start the Streamlit app (needs neither Node nor pnpm; the older app, kept until `p5-retire-streamlit`); `make streamlit` does the same:
-```bash
-./run.sh --streamlit
 ```
 Validate and repair the environment without launching (also checks frontend packages, does not build):
 ```bash
@@ -176,7 +171,7 @@ python -m api
 - `.env` — copied from `.env.example` by `scripts/setup.py`
 
 ## Env (`.env.example`)
-- `MODELS_DIR=models/`, `DATA_DIR=data/`, `LOG_LEVEL=INFO`, `STREAMLIT_PORT=8501`, `WEB_PORT=8404`
+- `MODELS_DIR=models/`, `DATA_DIR=data/`, `LOG_LEVEL=INFO`, `WEB_PORT=8404`
 - `ANONYMIZED_TELEMETRY=False` — Chroma telemetry off (also enforced in code)
 - `OLLAMA_HOST=http://localhost:11434`, `OLLAMA_NUM_GPU=99` (force GPU layers in WSL2)
 - Docker Compose publishes the web app on `127.0.0.1:${WEB_PORT:-8404}` and sets `OLLAMA_HOST=http://host.docker.internal:11434` for the container (overrides the root `.env` value)

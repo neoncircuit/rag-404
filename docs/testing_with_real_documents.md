@@ -1,6 +1,6 @@
 # Testing with Real Documents
 
-Guide for testing the RAG-404 pipeline with real court and medical documents, both via the automated test suite and manually through the Streamlit app.
+Guide for testing the RAG-404 pipeline with real court and medical documents, both via the automated test suite and manually through the web page.
 
 ---
 
@@ -107,7 +107,7 @@ The output is the same JSON structure as a Legal run, written under `data/output
 
 ---
 
-## Manual Testing via Streamlit
+## Manual Testing in the Web Page
 
 ### 1. Start the app
 
@@ -123,18 +123,18 @@ To validate and repair the environment without launching:
 
 ### 2. Upload documents
 
-In the sidebar:
-1. Expand "Upload Documents"
-2. Select files from:
+On `http://127.0.0.1:8404`:
+1. Open **Documents** at the top of the page
+2. Choose files from:
    - `tests/fixtures/documents/` — synthetic mock documents
    - `data/test_documents/` — downloaded public domain documents
-3. Click "Ingest Documents"
+3. Click **Add**
 
-If a PDF shows a **critical** or **warning** extraction status in **Preview extraction**, the file may be scanned or image-based. See [Optional OCR for scanned PDFs](setup_guide.md#optional-ocr-for-scanned-pdfs) before indexing.
+If a PDF shows a warning about missing or sparse text in **Preview**, the file may be scanned or image-based. See [Optional OCR for scanned PDFs](setup_guide.md#optional-ocr-for-scanned-pdfs) before indexing.
 
 ### 3. Select a domain prompt
 
-In Settings, choose:
+In **Domain** at the top of the page, choose:
 - **Legal** — for court/contract queries
 - **Medical** — for clinical/guideline queries
 

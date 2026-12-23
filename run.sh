@@ -2,10 +2,9 @@
 # RAG-404 launcher: validates/repairs the environment and starts the app.
 #
 # Usage:
-#   ./run.sh              # build the page if changed and serve it on 127.0.0.1:8404
-#   ./run.sh --dev        # API on 8404 and live page on http://127.0.0.1:8405
-#   ./run.sh --streamlit  # the Streamlit app
-#   ./run.sh --check      # validate/repair only, do not launch
+#   ./run.sh          # build the page if changed and serve it on 127.0.0.1:8404
+#   ./run.sh --dev    # API on 8404 and live page on http://127.0.0.1:8405
+#   ./run.sh --check  # validate/repair only, do not launch
 
 set -euo pipefail
 
@@ -19,25 +18,23 @@ case "${1:-}" in
     "") ;;
     --check) MODE="check" ;;
     --dev) MODE="dev" ;;
-    --streamlit) MODE="streamlit" ;;
     -h|--help)
         cat <<'TEXT'
-Usage: ./run.sh [--dev | --streamlit | --check]
+Usage: ./run.sh [--dev | --check]
 
   (no option)  Build the page if changed and serve the web app on http://127.0.0.1:8404
   --dev        Start the API on 8404 and the live page on http://127.0.0.1:8405
-  --streamlit  Start the Streamlit app
   --check      Repair and check the environment only, without starting a server
 TEXT
         exit 0 ;;
     *)
         echo "Unknown option: $1" >&2
-        echo "Usage: ./run.sh [--dev | --streamlit | --check]" >&2
+        echo "Usage: ./run.sh [--dev | --check]" >&2
         exit 2 ;;
 esac
 if [[ $# -gt 1 ]]; then
     echo "Too many arguments." >&2
-    echo "Usage: ./run.sh [--dev | --streamlit | --check]" >&2
+    echo "Usage: ./run.sh [--dev | --check]" >&2
     exit 2
 fi
 
@@ -83,7 +80,7 @@ if ! "$VENV_PYTHON" -m pip --version &>/dev/null; then
 fi
 
 # ── Install everything into a new environment, repair a damaged one ─────────
-if ! "$VENV_PYTHON" -m pip show --quiet streamlit &>/dev/null; then
+if ! "$VENV_PYTHON" -m pip show --quiet fastapi &>/dev/null; then
     info "Installing dependencies from requirements.txt (this can take several minutes)..."
     "$VENV_PYTHON" -m pip install -r "$BACKEND_ROOT/requirements.txt" \
         || warn "Some packages did not install. Checking whether the app can run without them..."
@@ -181,35 +178,7 @@ else
     ok "Model available: $DEFAULT_MODEL"
 fi
 
-# ── Streamlit keeps its port search ─────────────────────────────────────────
-find_streamlit_port() {
-    if [[ -n "${STREAMLIT_PORT:-}" ]]; then echo "$STREAMLIT_PORT"; return; fi
-    "$VENV_PYTHON" - <<'PY'
-import socket
-for port in range(8501, 8511):
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        try:
-            s.bind(("localhost", port))
-            print(port)
-            break
-        except OSError:
-            continue
-PY
-}
-
-if [[ "$MODE" == "streamlit" ]]; then
-    PORT=$(find_streamlit_port)
-    if [[ -z "$PORT" ]]; then error "No available port found in range 8501-8510"; exit 1; fi
-    ok "Available port: $PORT"
-    info "Launching Streamlit at http://localhost:$PORT"
-    cd "$BACKEND_ROOT"
-    exec "$VENV_PYTHON" -m streamlit run "src/app/streamlit_app.py" \
-        --browser.gatherUsageStats=false --server.showEmailPrompt=false \
-        --server.address=localhost --server.port="$PORT"
-fi
-
-# ── Web modes: validate WEB_PORT, then check ports/frontend and launch ──────
+# ── Validate WEB_PORT, then check ports/frontend and launch ─────────────────
 if ! [[ "$WEB_PORT" =~ ^[0-9]+$ ]] || (( 10#$WEB_PORT < 1 || 10#$WEB_PORT > 65535 )); then
     error "WEB_PORT must be a whole number between 1 and 65535."
     exit 1

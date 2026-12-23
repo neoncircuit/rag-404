@@ -84,7 +84,7 @@ class ChromaVectorStore:
 
         Returns:
             Collection name, a counter bumped by every change here, and the number of chunks, which also
-            shows changes by another program such as Streamlit.
+            shows changes by another program with the same folder open.
         """
         return (self._collection_name, self._revision, self._collection.count())
 

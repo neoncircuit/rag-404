@@ -127,7 +127,7 @@ class TestChromaVectorStore:
         assert store.list_documents() == []
 
     def test_keyword_index_version_sees_another_program(self, store, tmp_path, sample_chunks, sample_embeddings):
-        """Streamlit and the API may have the same folder open."""
+        """A script and the API may have the same folder open."""
         before = store.keyword_index_version
         other = ChromaVectorStore(persist_directory=str(tmp_path / "chroma"), collection_name="test")
         other.add_documents(sample_chunks, sample_embeddings)
@@ -141,7 +141,7 @@ class TestChromaVectorStore:
 
 def test_store_opens_from_several_threads_at_once(tmp_path):
     """
-    Several Streamlit tabs open the same store at the same moment after a start.
+    Several requests open the same store at the same moment after a start.
     """
     threads = 4
     for attempt in range(5):

@@ -234,10 +234,6 @@ The JSON top level contains `schema_version`, `domain`, `started_at`, `git_commi
 
 **Results** at the top of the web page shows the files in `data/outputs/eval/`: the measures of each category with one column per configuration, how many questions a value is based on, the judge and the code version. It warns about runs that should not be quoted, for example a short test run or one that is not in MLflow. It cannot start a run.
 
-## Streamlit Evaluation Panel
-
-The sidebar Settings panel has an evaluation toggle that writes to `st.session_state.settings["evaluation"]`, so users can enable scoring at runtime without editing YAML. When enabled, the panel shows the judge model and its health status. This is a manual, per-query score display — not a batch runner.
-
 ## RAGAS: The Academic Framework
 
 RAGAS (Retrieval Augmented Generation Assessment) is the standard academic framework for RAG evaluation, providing metrics like context precision, context recall, faithfulness, and answer relevance. This project uses a simpler local approach because:
@@ -248,7 +244,7 @@ RAGAS (Retrieval Augmented Generation Assessment) is the standard academic frame
 
 ## Current Status and Next Steps
 
-Implemented: precision, recall, reciprocal rank, NDCG@K, hit rate@K, a deterministic refusal metric, judge retry with backoff, three judge backends, the `RAGEvaluator` orchestrator with MLflow logging, the unified runner, and the Streamlit panel.
+Implemented: precision, recall, reciprocal rank, NDCG@K, hit rate@K, a deterministic refusal metric, judge retry with backoff, three judge backends, the `RAGEvaluator` orchestrator with MLflow logging, the unified runner, and the results view in the web page.
 
 The legal golden set is verified. The medical golden set is planned for a later sprint (`p2-medical-golden` in `tasks/todo.md`); the runner handles a missing medical golden file with an exit-1 error naming the file.
 

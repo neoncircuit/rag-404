@@ -3,19 +3,15 @@
 from __future__ import annotations
 
 from collections.abc import Generator
-from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.app.streamlit_app import validation_notice
-from src.rag.answer_stream import AnswerStream
 from src.rag.chunker import Chunk
 from src.rag.output_validator import OutputValidationResult
 from src.rag.pipeline import RAGPipeline
 from src.rag.retriever import RetrievalResult
 
-APP_PATH = Path(__file__).resolve().parents[1] / "src/app/streamlit_app.py"
 TOKENS = ["one ", "two ", "three"]
 
 
@@ -189,42 +185,3 @@ def test_returned_lists_are_copies(pipeline: RAGPipeline) -> None:
 
     assert len(stream.sources) == 1
     assert stream.validation_warnings == ["flagged"]
-
-
-@pytest.mark.parametrize(
-    ("passed", "warnings", "expected"),
-    [
-        (True, [], None),
-        (False, ["flagged"], "Output validation flags: flagged"),
-        (False, [], "Output validation flags: no details given"),
-        (None, [], "The final safety check did not run on this answer."),
-    ],
-)
-def test_validation_notice(passed: bool | None, warnings: list[str], expected: str | None) -> None:
-    assert validation_notice(passed, warnings) == expected
-
-
-@pytest.mark.parametrize(
-    ("passed", "expected"),
-    [(True, []), (False, ["Output validation flags: flagged"]), (None, [validation_notice(None, [])])],
-)
-def test_streamlit_page_shows_answer_sources_and_warning(passed: bool | None, expected: list[str]) -> None:
-    from streamlit.testing.v1 import AppTest
-
-    def start(stream: AnswerStream) -> Generator[str, None, None]:
-        stream.set_sources([_result(7)])
-        yield "The answer."
-        if passed is not None:
-            stream.set_validation(passed, [] if passed else ["flagged"])
-
-    rag = MagicMock()
-    rag.query_stream.side_effect = lambda *args, **kwargs: AnswerStream(start)
-    with patch("src.app.state.get_pipeline", return_value=rag):
-        app = AppTest.from_file(str(APP_PATH), default_timeout=30).run()
-        before = len(app.main.warning)
-        app.chat_input[0].set_value("Question?").run()
-
-    assert not app.exception
-    assert any("The answer." in item.value for item in app.markdown)
-    assert any("doc-7.pdf" in item.value and "p. 7" in item.value for item in app.markdown)
-    assert [item.value for item in app.main.warning][before:] == expected

@@ -1,15 +1,12 @@
 # Shortcuts for the usual commands. See AGENTS.md -> Commands.
 .DEFAULT_GOAL := help
-.PHONY: help dev streamlit check test
+.PHONY: help dev check test
 
 help: ## List the available commands
 	@grep -E '^[a-z]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
 
 dev: ## Start the API and the live page (8404 and 8405)
 	@./run.sh --dev
-
-streamlit: ## Start the Streamlit app
-	@./run.sh --streamlit
 
 check: ## Python checks and the same frontend checks as CI
 	@cd apps/backend-py && .venv/bin/python scripts/check.py

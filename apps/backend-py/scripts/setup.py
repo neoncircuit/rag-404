@@ -816,7 +816,7 @@ def print_activation_instructions(system: dict):
      See: https://direnv.net/docs/installation.html""")
 
     print(f"""
-  Run steps 2 to 5 inside apps/backend-py.
+  Run steps 2 to 4 inside apps/backend-py, and step 5 in the repo root.
 
   2. Verify with:
      {colored("python scripts/setup_environment.py", "cyan")}
@@ -827,8 +827,8 @@ def print_activation_instructions(system: dict):
   4. (Optional) Download a model via Ollama:
      {colored("ollama pull llama3.2:1b", "cyan")}
 
-  5. Launch the app:
-     {colored("python -m streamlit run src/app/streamlit_app.py", "cyan")}
+  5. Launch the web app (Linux, macOS or WSL; needs Node 24 and pnpm to build the page):
+     {colored("./run.sh", "cyan")}
 """)
 
 

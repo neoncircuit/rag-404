@@ -143,11 +143,6 @@ Start the API on 8404 and the live page on `http://127.0.0.1:8405` with reload (
 ./run.sh --dev
 ```
 
-Start the Streamlit app (the older app; needs neither Node nor pnpm):
-```bash
-./run.sh --streamlit
-```
-
 Validate/repair the environment without launching (also checks frontend packages, does not build):
 ```bash
 ./run.sh --check
@@ -171,11 +166,11 @@ flowchart TD
 
 Repairs need the internet; a healthy environment starts offline. The optional `llama-cpp-python` backend is not checked.
 
-For the web page, `run.sh` also restores `apps/frontend-ts/node_modules` from the lockfile when the folder is missing or its lock differs, and runs `next --version`; if Next still fails it repeats the install once with `--force`. When everything works, no network is used. The page is rebuilt only when a hash of its sources, config and lockfile (not tests) differs from the last successful build or `out/index.html` is missing. Without Node or pnpm, an existing built page is still served with a warning; otherwise the launcher stops and says what to install. A port already in use stops web or dev start with a message naming the port and `WEB_PORT`; Streamlit keeps its port search. In `--dev`, stopping either server or pressing Ctrl+C stops both.
+For the web page, `run.sh` also restores `apps/frontend-ts/node_modules` from the lockfile when the folder is missing or its lock differs, and runs `next --version`; if Next still fails it repeats the install once with `--force`. When everything works, no network is used. The page is rebuilt only when a hash of its sources, config and lockfile (not tests) differs from the last successful build or `out/index.html` is missing. Without Node or pnpm, an existing built page is still served with a warning; otherwise the launcher stops and says what to install. A port already in use stops web or dev start with a message naming the port and `WEB_PORT`. In `--dev`, stopping either server or pressing Ctrl+C stops both.
 
-Or start it directly with Streamlit (requires manual venv activation and Ollama setup) (run inside `apps/backend-py/`):
+Or start the server directly (needs the active virtual environment, a running Ollama and a built page) (run inside `apps/backend-py/`):
 ```bash
-python -m streamlit run src/app/streamlit_app.py
+python -m api
 ```
 
 Or start the web app with Docker Compose on `http://127.0.0.1:8404` (the image contains the built page, starts `python -m api --container` and checks `/api/health`):
@@ -183,7 +178,7 @@ Or start the web app with Docker Compose on `http://127.0.0.1:8404` (the image c
 docker compose up
 ```
 
-Compose publishes only `127.0.0.1`; inside the container the API listens on `0.0.0.0` via `--container`, and reaches Ollama on the host at `http://host.docker.internal:11434`. Streamlit is a second service under the `streamlit` profile on `127.0.0.1:8501`; set `COMPOSE_PROFILES=streamlit` to include it.
+Compose publishes only `127.0.0.1`; inside the container the API listens on `0.0.0.0` via `--container`, and reaches Ollama on the host at `http://host.docker.internal:11434`.
 
 ## Model Downloads
 
@@ -195,7 +190,7 @@ Download public domain court opinions and government medical documents for testi
 python scripts/download_test_docs.py
 ```
 
-Files are saved to `data/test_documents/` and skipped if already present. See `docs/testing_with_real_documents.md` for the full testing guide including automated tests and manual Streamlit queries.
+Files are saved to `data/test_documents/` and skipped if already present. See `docs/testing_with_real_documents.md` for the full testing guide including automated tests and manual questions in the web page.
 
 ### Using Ollama
 
@@ -282,7 +277,7 @@ flowchart TD
 | `warning` (partial pages) | Some pages are images | OCR or replace those pages with text PDFs |
 | `ok` | Dense digital text | No OCR needed |
 
-**Preview** under Documents in the web page, Streamlit's **Preview extraction** panel and `scripts/diagnose_rag.py` show the same signals.
+**Preview** under Documents in the web page and `scripts/diagnose_rag.py` show the same signals.
 
 ### Install the optional Tesseract path (CPU-friendly)
 

@@ -117,3 +117,8 @@ def test_broken_module_on_disk_is_reported(tmp_path: Path, monkeypatch) -> None:
 def test_every_required_package_is_in_requirements() -> None:
     listed = repair_deps.requirement_lines()
     assert set(repair_deps.REQUIRED.values()) <= set(listed)
+
+
+def test_the_web_server_is_checked() -> None:
+    """Without these the app does not start."""
+    assert {"fastapi", "uvicorn"} <= set(repair_deps.REQUIRED)

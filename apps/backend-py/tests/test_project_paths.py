@@ -22,7 +22,6 @@ LIGHT_SCRIPTS = [
     "scripts/download_models.py",
     "scripts/download_test_docs.py",
     "scripts/setup_environment.py",
-    "examples/streamlit_launcher.py",
 ]
 
 

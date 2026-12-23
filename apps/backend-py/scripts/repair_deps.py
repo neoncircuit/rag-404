@@ -23,7 +23,8 @@ from pathlib import Path
 REQUIREMENTS = Path(__file__).resolve().parents[1] / "requirements.txt"
 # Import name -> distribution name, for what the app needs with the default Ollama backend
 REQUIRED = {
-    "streamlit": "streamlit",
+    "fastapi": "fastapi",
+    "uvicorn": "uvicorn",
     "ollama": "ollama",
     "yaml": "pyyaml",
     "numpy": "numpy",

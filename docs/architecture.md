@@ -6,13 +6,6 @@ RAG-404 is a fully offline Retrieval-Augmented Generation system. The Python lay
 
 ```mermaid
 graph TB
-    subgraph UI["Streamlit UI (src/app/)"]
-        Chat[Chat Interface]
-        Upload[Document Upload]
-        Settings[Settings Panel]
-        Status[System Status]
-    end
-
     subgraph Web["Web app (apps/frontend-ts/ + api/)"]
         Page[Next.js page]
         APIDocs[Documents API]
@@ -51,7 +44,6 @@ graph TB
         LlamaCpp[llama.cpp Client\nDirect GGUF loading]
     end
 
-    UI --> Pipeline
     Page --> APIDocs
     Page --> APIChat
     APIDocs --> VectorDB
@@ -63,15 +55,14 @@ graph TB
     LLM --> LLMBackends
 ```
 
-A Next.js web app with a local FastAPI layer (`api/`) serves the page and `/api/*` while sharing the same pipeline and store as Streamlit. Its contract is [Web app and API contract](web_api.md).
+A Next.js web app with a local FastAPI layer (`api/`) serves the page and `/api/*`. It is the only user interface. Its contract is [Web app and API contract](web_api.md).
 
 ## Component Dependencies
 
 ```mermaid
 graph TD
-    App[streamlit_app.py] --> RAG[RAGPipeline]
     API[api/main.py] --> Services[PipelineServices]
-    Services --> RAG
+    Services --> RAG[RAGPipeline]
     Services --> Store
     RAG --> LLM[LLM Client]
     RAG --> Embed[LocalEmbeddingClient]
@@ -117,7 +108,7 @@ flowchart TD
     E --> F[(ChromaVectorStore\nReplace chunks with the same id)]
 ```
 
-All pages of a file share one `document_id` made from the file's bytes, not its path or name, and `chunk_index` runs through the whole file. New embeddings are generated before chunks with the same id are deleted, so a failed embedding keeps the old copy. Streamlit and the API call the same `pipeline.ingest()`.
+All pages of a file share one `document_id` made from the file's bytes, not its path or name, and `chunk_index` runs through the whole file. New embeddings are generated before chunks with the same id are deleted, so a failed embedding keeps the old copy. The API and the scripts call the same `pipeline.ingest()`.
 
 ### Query Processing
 ```mermaid
@@ -140,7 +131,7 @@ flowchart TD
     LLM --> OUT[Response with source citations]
 ```
 
-The keyword index follows the vector store. `ChromaVectorStore` bumps a revision on every add, delete, collection switch and collection deletion; `BM25Retriever` checks the collection name, revision and number of chunks on each hybrid search and rebuilds lazily from the store's chunks when it changed (including a restart or a delete made directly by Streamlit). When hybrid search is off, no keyword index is built. `query()` and `query_stream()` use the same retriever.
+The keyword index follows the vector store. `ChromaVectorStore` bumps a revision on every add, delete, collection switch and collection deletion; `BM25Retriever` checks the collection name, revision and number of chunks on each hybrid search and rebuilds lazily from the store's chunks when it changed (including a restart or a delete made by another program with the same folder open). When hybrid search is off, no keyword index is built. `query()` and `query_stream()` use the same retriever.
 
 ## Web API
 
@@ -279,7 +270,7 @@ All judge backends share a `JudgeBase` abstract interface with `score()` and `he
 
 ### Configuration
 
-Evaluation is disabled by default. Enable in `config/model_config.yaml`:
+The app never evaluates answers. `scripts/run_eval.py` does, and reads its judge from `config/model_config.yaml`; `enabled` matters only for code that creates a `RAGEvaluator` without its own settings:
 
 ```yaml
 advanced_rag:
@@ -299,7 +290,7 @@ advanced_rag:
         model: "claude-sonnet-4-20250514"
 ```
 
-Or toggle from the Streamlit sidebar Settings panel.
+The web page only shows finished runs.
 
 ### Evaluation Logged Data
 
@@ -483,5 +474,6 @@ flowchart TD
 - **llama.cpp** - [Official Repository](https://github.com/ggml-org/llama.cpp)
 - **ChromaDB** - [Official Docs](https://docs.trychroma.com/) | [GitHub](https://github.com/chroma-core/chroma)
 - **Sentence Transformers** - [Official Docs (SBERT.net)](https://sbert.net/) | [GitHub](https://github.com/huggingface/sentence-transformers)
-- **Streamlit** - [Official Docs](https://docs.streamlit.io/) | [GitHub](https://github.com/streamlit/streamlit)
+- **FastAPI** - [Official Docs](https://fastapi.tiangolo.com/) | [GitHub](https://github.com/fastapi/fastapi)
+- **Next.js** - [Static Exports](https://nextjs.org/docs/app/guides/static-exports) | [GitHub](https://github.com/vercel/next.js)
 - **MLflow** - [Official Docs](https://mlflow.org/docs/latest/index.html) | [GitHub](https://github.com/mlflow/mlflow)

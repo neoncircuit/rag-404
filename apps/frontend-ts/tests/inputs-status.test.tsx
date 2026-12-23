@@ -44,6 +44,8 @@ describe("status line", () => {
     [null, "Server unreachable"],
     [{ ...STATUS, ready: false }, "Model is loading…"],
     [{ ...STATUS, llm_reachable: false }, "The language model is not reachable. Is Ollama running?"],
+    [{ ...STATUS, ready: false, llm_reachable: false }, "The language model is not reachable. Is Ollama running?"],
+    [{ ...STATUS, ready: false, llm_reachable: false, backend: "llama_cpp" }, "Model is loading…"],
     [{ ...STATUS, chunks: 0 }, "No documents yet. Add one under Documents."],
     [{ ...STATUS, chunks: null }, "qwen2.5:7b"],
     [STATUS, "qwen2.5:7b · 4 chunks"],

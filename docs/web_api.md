@@ -28,7 +28,7 @@ sequenceDiagram
 4. **Loopback only, except in a container.** `web.host` must be `127.0.0.1` or `localhost`; a config with `host: 0.0.0.0` is refused. Only the `--container` flag listens on `0.0.0.0`, and Compose publishes the container port on `127.0.0.1` only.
 5. **Conversations stay in browser memory; only the look is stored.** The page sends history with each question. After another collection is opened, earlier messages stay on the screen but are not sent any more, so text from one collection does not reach questions about another. The server never stores it. The page stores only the chosen colour scheme and mode in `localStorage` under `rag-404-look`; no question, answer or cookie is stored.
 6. **The API never downloads a model.** `OllamaClient.load_model()` pulls a missing model, so the API checks the installed list first and answers 503 `llm_unavailable` instead.
-7. **Cloud judges are not offered in the web app.** The Streamlit evaluation panel is deliberately not carried over; evaluation stays in `scripts/run_eval.py`.
+7. **Cloud judges are not offered in the web app.** Evaluation stays in `scripts/run_eval.py`; the page only shows its results.
 
 ## Request checks
 
@@ -78,7 +78,7 @@ The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page 
 
 - `Source` = `{"index": 1, "filename": "case.pdf", "page": 3, "score": 0.57, "snippet": "first 500 characters", "ocr_backend": null}`. `index` matches the `[1]` in the answer. File paths on disk are never sent.
 - `refusal` covers only the pipeline's own confidence check. When the model itself says the context has no answer, that is normal answer text.
-- **Layer 4 runs after the text has been shown**, as it does in Streamlit today. If `validation.passed` is false, the page must show the warning on that answer.
+- **Layer 4 runs after the text has been shown**. If `validation.passed` is false, the page must show the warning on that answer.
 - If the check did not run, `passed` is false and a warning says so. It is never reported as passed.
 - The server is free again before `done` or `error` is sent, so the page can ask the next question at once.
 - A stream that ends without `done` or `error` counts as failed.
@@ -139,8 +139,8 @@ The task that builds each part adds it to `AGENTS.md`, `.env.example` and `confi
 - `config/model_config.yaml` → `web:` with `host: 127.0.0.1`, `port: 8404`, `allowed_hosts`, `max_upload_mb: 50`. The old `dev_origin` setting is removed; the live page's origins are added only by `--dev` (`p5-api-chat`, `p5-dev-commands`).
 - `.env` → `WEB_PORT=8404` (`p5-api-chat`).
 - `python -m api` serves the built page on 8404. `python -m api --dev` reloads on Python/YAML changes in `api/`, `src/` and `config/` and accepts the live page's origins; open answers are given 2 seconds to finish before reload. `python -m api --container` listens on `0.0.0.0` for Docker and is the only way to do so (`p5-dev-commands`).
-- `./run.sh` builds the page if its inputs changed, then serves it on 8404. `make dev`, `pnpm dev` (`apps/frontend-ts/`) and `./run.sh --dev` run the API on 8404 plus the Next.js live page on 8405, with `/api` forwarded to the API; `next.config.ts` disables compression, raises the proxy timeout to 600,000 ms so answers stream token by token, and raises the proxied request body limit to 60 MB so 50 MB uploads reach the API (`p5-api-documents`). `./run.sh --streamlit` runs Streamlit as before (`p5-dev-commands`).
-- Docker builds the page in a `node:24-slim` stage, copies only `out/` into the Python image, runs `python -m api --container`, and checks `/api/health`. Compose publishes `127.0.0.1:${WEB_PORT:-8404}:${WEB_PORT:-8404}`, sets `OLLAMA_HOST=http://host.docker.internal:11434` with `extra_hosts`, and puts Streamlit under the `streamlit` profile on `127.0.0.1:8501` only (`p5-dev-commands`).
+- `./run.sh` builds the page if its inputs changed, then serves it on 8404. `make dev`, `pnpm dev` (`apps/frontend-ts/`) and `./run.sh --dev` run the API on 8404 plus the Next.js live page on 8405, with `/api` forwarded to the API; `next.config.ts` disables compression, raises the proxy timeout to 600,000 ms so answers stream token by token, and raises the proxied request body limit to 60 MB so 50 MB uploads reach the API (`p5-api-documents`). (`p5-dev-commands`).
+- Docker builds the page in a `node:24-slim` stage, copies only `out/` into the Python image, runs `python -m api --container`, and checks `/api/health`. Compose publishes `127.0.0.1:${WEB_PORT:-8404}:${WEB_PORT:-8404}`, sets `OLLAMA_HOST=http://host.docker.internal:11434` with `extra_hosts` (`p5-dev-commands`).
 
 ## Test rules
 

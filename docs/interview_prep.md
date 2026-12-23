@@ -75,9 +75,9 @@ flowchart LR
 
 **In this project** — exact code path:
 
-1. **Ingestion**: `streamlit_app.py` calls `RAGPipeline.ingest()` which orchestrates `DocumentLoader.load()` → `TextChunker.chunk_by_sentences()` → `LocalEmbeddingClient.embed_documents()` → `ChromaVectorStore.add_documents()`
+1. **Ingestion**: `POST /api/documents` calls `RAGPipeline.ingest()` which orchestrates `DocumentLoader.load()` → `TextChunker.chunk_by_sentences()` → `LocalEmbeddingClient.embed_documents()` → `ChromaVectorStore.add_documents()`
 2. **Query**: `RAGPipeline.query()` calls `LocalEmbeddingClient.embed_query()` → `Retriever.retrieve()` → `RAGPromptTemplate.format_rag_prompt()` → `OllamaClient.generate_stream()` or `LlamaCppClient.generate_stream()`
-3. **Streaming**: `RAGPipeline.query_stream()` returns a lazy `AnswerStream` that yields tokens to the Streamlit UI via `stream_to_chat()`
+3. **Streaming**: `RAGPipeline.query_stream()` returns a lazy `AnswerStream` that yields tokens; `POST /api/chat` sends them to the web page as server-sent events
 
 Key file references: `src/rag/pipeline.py:RAGPipeline`, `src/rag/ingestion.py:DocumentLoader`, `src/rag/chunker.py:TextChunker`, `src/rag/retriever.py:Retriever`
 

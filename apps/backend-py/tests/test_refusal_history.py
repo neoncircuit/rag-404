@@ -28,7 +28,7 @@ CURRENT = [{"role": "user", "content": "Who appealed?"}]
         (COURT + WHY, COURT + WHY),
         (COURT + REFUSED + WHY, COURT + WHY),
         (REFUSED + REFUSED, []),
-        # Streamlit also sends the current question
+        # A caller may also send the current question
         (COURT + REFUSED + CURRENT, COURT + CURRENT),
         (REFUSED[1:] + COURT, COURT),
     ],

@@ -1,99 +1,69 @@
-# Module 5: Desktop App & Deployment
+# Module 5: Web App & Deployment
 
 ## Overview
 
-The Streamlit-based desktop application provides a chat interface for querying documents offline, with document upload, collection management, and generation settings.
+RAG-404 runs as a local web app: a Next.js page in the browser and a small FastAPI server on `127.0.0.1`, both on your own machine. The page is built to static files, so one Python process serves everything and Node is needed only to build.
+
+Earlier versions used Streamlit. The web page replaced it on 2026-12-24.
 
 ## Running the App
 
-The main app is now the Next.js web page started by `./run.sh` on `http://127.0.0.1:8404` (see `README.md` and `docs/setup_guide.md`). Streamlit remains for this module until `p5-retire-streamlit`.
-
-### Via Launcher Script (Recommended)
-
-Start the Streamlit app with the repo launcher, which validates the environment and keeps the 8501-8510 port search:
+Start the finished app on `http://127.0.0.1:8404` (repairs the environment, starts Ollama, builds the page if it changed):
 ```bash
-./run.sh --streamlit
+./run.sh
 ```
 
-Or use the Make shortcut for the same launch:
+Develop with live reload, with the API on 8404 and the live page on `http://127.0.0.1:8405`:
 ```bash
-make streamlit
+make dev
 ```
 
-### Via Launcher Script Directly (run inside `apps/backend-py/`)
-
-Launch the application using the Streamlit launcher script, which auto-selects an available port (8501-8510):
+Or start the app in Docker on `http://127.0.0.1:8404`:
 ```bash
-python examples/streamlit_launcher.py
-```
-
-### Direct
-
-Start the application directly using Streamlit (run inside `apps/backend-py/`):
-```bash
-python -m streamlit run src/app/streamlit_app.py
-```
-
-If port 8501 is already occupied, specify an alternative port (run inside `apps/backend-py/`):
-```bash
-python -m streamlit run src/app/streamlit_app.py --server.port 8502
-```
-
-### Via Docker
-
-Build and start both Compose services (web app on `127.0.0.1:8404`, Streamlit on `127.0.0.1:8501`):
-```bash
-docker compose --profile streamlit up
+docker compose up
 ```
 
 ## Application Architecture
 
 ```mermaid
 graph TD
-    App["streamlit_app.py\nMain entry point, chat loop"]
-    State["state.py\nSession state management"]
-    Components["components.py\nReusable UI widgets"]
-    Pipeline["RAGPipeline\nLazily initialized, cached"]
+    Page["Next.js page\napps/frontend-ts/"]
+    API["FastAPI routes\napi/"]
+    Services["PipelineServices\nLoads the models once, in the background"]
+    Lock["JobLock\nOne job at a time"]
+    Pipeline["RAGPipeline\nsrc/rag/pipeline.py"]
+    LLM["Ollama or llama.cpp"]
+    Store[("ChromaDB")]
 
-    App --> State
-    App --> Components
-    State --> Pipeline
-
-    subgraph Widgets["UI Components"]
-        Sidebar["Sidebar\nModel selector, resource monitor,\ncollections, settings"]
-        DocUpload["Document Upload\nIngest + Summarize buttons"]
-        ChatMsg["Chat Messages\nStreaming chat display"]
-    end
-
-    subgraph PipelineMethods["Pipeline Methods"]
-        QueryStream["query_stream()\nRAG retrieval + generation"]
-        SummarizeDoc["summarize_document()\nMap-reduce full-doc summary"]
-    end
-
-    Components --> Widgets
-    Pipeline --> PipelineMethods
+    Page -->|"question, document, setting"| API
+    API -->|"token by token (server-sent events)"| Page
+    API --> Lock
+    API --> Services --> Pipeline
+    Pipeline --> LLM
+    Pipeline --> Store
 ```
 
-### Session State
+The full contract, with every endpoint and event, is in [Web app and API contract](web_api.md).
 
-Streamlit reruns the entire script on every user interaction. To avoid reloading the LLM (which takes 10-30 seconds), the pipeline is initialized once and stored in `st.session_state`.
+### Why It Is Built This Way
 
-```python
-# state.py manages this automatically
-pipeline = get_pipeline()  # Creates on first call, reuses after
-```
+- **Models load once.** Loading a model takes much longer than answering, so the server keeps one pipeline for all requests and starts loading it when the server starts.
+- **One job at a time.** A normal graphics card fits one 7B model. A second request gets "busy" at once instead of waiting without a sign of life.
+- **Answers are streamed.** The first words appear while the rest is still being written.
+- **No RAG logic in the API.** It checks input and calls the pipeline, so the scripts and the page get the same answers and the same four security layers.
+- **The server forgets conversations.** They live in the browser's memory and are gone when the page is closed.
 
 ## Features
 
-- **Chat Interface**: Ask questions about uploaded documents
-- **Streaming Responses**: Token-by-token output for responsive UX
-- **Document Upload**: Support for PDF, TXT, DOCX, and Markdown files
-- **Document Summarization**: Map-reduce full-document summary (covers all chunks, not just top-N)
-- **Model Selector**: Switch between any installed Ollama model without restarting
-- **Collection Management**: Organize documents into separate collections
-- **Generation Settings**: Adjust temperature (default `0.2` for factual retrieval), max tokens, and retrieval count
-- **Domain Presets**: Legal, medical, and general-purpose system prompts loaded from `config/prompt_templates.yaml`
-- **Resource Monitor**: Live CPU%, RAM used/free, and VRAM usage
+- **Chat** with answers word by word, sources with page and score, and a warning when the final safety check finds something
+- **Refusal** ("404: answer not found") when the documents hold too little evidence
+- **Documents**: preview, add, list and delete PDF, TXT, DOCX and Markdown files
+- **Summaries** of a whole document, with progress
+- **Collections** that keep documents apart, for example one per client
+- **Settings**: model, temperature, answer length, number of text parts and least match, with free memory and graphics memory
+- **Domain presets**: general, legal and medical, from `config/prompt_templates.yaml`
+- **Results** of evaluation runs, basic and full side by side
+- **Five colour schemes**, each light and dark
 
 ## Docker Deployment
 
@@ -108,7 +78,7 @@ FROM python:3.11-slim
 # Starts `python -m api --container`; health check calls /api/health
 ```
 
-The final image has no Node, `node_modules`, `.venv` or `.env`. Compose publishes the web app only on `127.0.0.1:${WEB_PORT:-8404}` and passes `WEB_PORT` into the container; the container listens on `0.0.0.0` only because of `--container`. It reaches Ollama on the host at `http://host.docker.internal:11434` through `extra_hosts`. Streamlit is a second service using the same image under the `streamlit` profile, published only on `127.0.0.1:8501`.
+The final image has no Node, `node_modules`, `.venv` or `.env`. Compose publishes the web app only on `127.0.0.1:${WEB_PORT:-8404}` and passes `WEB_PORT` into the container; the container listens on `0.0.0.0` only because of `--container`. It reaches Ollama on the host at `http://host.docker.internal:11434` through `extra_hosts`.
 
 ### Volume Mounts
 
@@ -137,15 +107,18 @@ Edit `config/model_config.yaml` to change the LLM backend, model, or default set
 
 ## Code Reference
 
-- `src/app/streamlit_app.py` - Main application
-- `src/app/components.py` - UI components
-- `src/app/state.py` - Session state management
+- `api/main.py` - Creates the FastAPI app
+- `api/__main__.py` - Starts it with `python -m api`
+- `api/services.py` - Pipeline and models shared by all requests
+- `apps/frontend-ts/app/page.tsx` - The page
+- `apps/frontend-ts/lib/chat-stream.ts` - Reads the streamed answer
+- `apps/frontend-ts/scripts/` - Dev supervisor and frontend repair/build helpers used by `run.sh`
 - `dockerfile` - Multi-stage container build (Node page build + Python API)
-- `docker-compose.yaml` - Orchestration (`rag-404` web app, `streamlit` profile)
-- `apps/frontend-ts/scripts/` - dev supervisor and frontend repair/build helpers used by `run.sh`
+- `docker-compose.yaml` - The `rag-404` service
 
 ## References
 
-- **Streamlit** - [Official Docs](https://docs.streamlit.io/) | [Session State](https://docs.streamlit.io/develop/api-reference/caching-and-state/st.session_state) | [GitHub](https://github.com/streamlit/streamlit)
+- **FastAPI** - [Official Docs](https://fastapi.tiangolo.com/) | [GitHub](https://github.com/fastapi/fastapi)
+- **Next.js** - [Static Exports](https://nextjs.org/docs/app/guides/static-exports) | [GitHub](https://github.com/vercel/next.js)
 - **Docker Compose** - [Compose File Reference](https://docs.docker.com/reference/compose-file/) | [Services (ports)](https://docs.docker.com/reference/compose-file/services/) | [Networking](https://docs.docker.com/compose/how-tos/networking/)
 - **Docker Volumes** - [Bind Mounts](https://docs.docker.com/engine/storage/bind-mounts/) | [Volumes](https://docs.docker.com/engine/storage/volumes/)

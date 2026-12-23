@@ -9,9 +9,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from src.app import streamlit_app
 from src.handlers.error_handler import ModelLoadError, SecurityValidationError
-from src.rag.answer_stream import AnswerStream, Progress
+from src.rag.answer_stream import Progress
 from src.rag.chunker import Chunk
 from src.rag.pipeline import RAGPipeline
 from src.rag.vectorstore import ChromaVectorStore
@@ -194,25 +193,3 @@ def test_only_the_chosen_document_is_read(tmp_path: Path) -> None:
     assert "Other" not in llm.prompts[0]
     list(pipeline.summarize_document())
     assert re.findall(r"Other \d|Clause \d{4}", llm.prompts[1]) == ["Other 0", "Other 1", "Clause 0000", "Clause 0001"]
-
-
-def test_streamlit_shows_progress_until_the_text_starts(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Otherwise the old app looks frozen for minutes."""
-
-    def script(stream: AnswerStream) -> Generator[str, None, None]:
-        stream.set_progress("read", 1, 2)
-        yield ""
-        yield ""
-        stream.set_progress("combine", 1, 1)
-        yield ""
-        yield "Text"
-
-    ui = MagicMock()
-    monkeypatch.setattr(streamlit_app, "st", ui)
-    assert list(streamlit_app.show_progress(AnswerStream(script))) == ["Text"]
-    line = ui.empty.return_value
-    assert [call.args[0] for call in line.caption.call_args_list] == [
-        "Reading section 1 of 2...",
-        "Combining part 1 of 1...",
-    ]
-    line.empty.assert_called_once()

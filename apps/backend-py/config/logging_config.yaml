@@ -26,8 +26,6 @@ loggers:
     level: INFO
   src.rag:
     level: DEBUG
-  src.app:
-    level: INFO
   src.quantization:
     level: INFO
 

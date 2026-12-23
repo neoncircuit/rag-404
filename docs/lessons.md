@@ -55,8 +55,8 @@ A lesson only counts once it changes a default or a doc — otherwise it is a no
 - **Avoid duplicate model stores** — Windows and WSL Ollama use separate model directories. Pick one install and remove the other to avoid doubling disk usage (~78 GB for 7 models).
 - **Ollama in WSL2 does not use GPU by default** — even with CUDA libraries present, Ollama may load entirely on CPU (`size_vram: 0`). Always start with `OLLAMA_NUM_GPU=99` to force all layers onto the GPU. The launcher auto-passes this env var when it starts Ollama.
 - **`size_vram: 0` in `/api/ps` = CPU-only inference** — use this endpoint to diagnose whether a model is actually using the GPU. Check immediately after sending a query while the model is still loaded.
-- **Streamlit pipeline must initialize before sidebar renders** — `get_pipeline()` sets `llm_client` in session state. If `render_sidebar()` runs first, the model selector sees no client and shows "Model not loaded". Always call `get_pipeline()` before `render_sidebar()` in `streamlit_app.py`.
 - **Shared MLflow container across projects** — a single MLflow container (managed in a separate docker-services repo) serves all projects. Each project points `MLFLOW_TRACKING_URI` to it and isolates experiments by name (e.g., `rag-404`, `job-raider`). Avoids duplicating the MLflow image per project.
+- **Removing a dependency also removes what it brought along** — Streamlit was the only package that installed `httptools`, which uvicorn uses when it finds it. Without it uvicorn uses `h11`, so an old environment and a fresh install run different HTTP parsers. Compare the dependency trees before removing a package, and test with the extra packages blocked (`p5-retire-streamlit`).
 - **MLflow env var overrides config file** — `MLFLOW_TRACKING_URI` env var takes precedence over `config/model_config.yaml` via `os.getenv()` in both `MLflowClient.__init__()` and `config/__init__.get_model_config()`. This follows the same pattern as `OLLAMA_HOST`.
 - **MLflow client must degrade gracefully** — `MLflowClient` should never crash the pipeline if MLflow is not installed or the server is unreachable. All methods return no-ops when disabled. The `enabled` property requires both `_enabled=True` (config) AND `_connected=True` (server reachable).
 
@@ -65,7 +65,7 @@ A lesson only counts once it changes a default or a doc — otherwise it is a no
 - **MLflow disabled by default, enabled for tracking sessions** — set `mlflow.enabled: true` in config when you want to compare runs, then set back to `false` for normal development. Tracking adds overhead (network round-trips to the MLflow server per run).
 - **A streamed MLflow run must stay on one thread** — `query_stream()` wraps its generator body in `with start_run(...)`, which stays open between tokens and ends when the stream finishes or is closed. MLflow tracks the active run per thread, so read a stream from start to finish on the same thread, or later metrics are logged outside the run.
 - **Log retrieval scores as separate metrics** — `avg_retrieval_score`, `min_retrieval_score`, `max_retrieval_score` are logged after retrieval but before generation. This lets you diagnose retrieval quality independently from generation quality in the MLflow UI.
-- **`create_client()` returns an unloaded client** — `create_client()` from `src/llm/utils.py` returns an `OllamaClient` without loading a model. You must call `load_model(model_name)` before calling `generate()`. The Streamlit app handles this in its init flow, but standalone scripts need to do it explicitly.
+- **`create_client()` returns an unloaded client** — `create_client()` from `src/llm/utils.py` returns an `OllamaClient` without loading a model. You must call `load_model(model_name)` before calling `generate()`. The API handles this in `api/services.py`, but standalone scripts need to do it explicitly.
 
 ## RAG Architecture (from domain discussions)
 
@@ -210,7 +210,6 @@ An emerging pattern that adds a grading step after retrieval. The grader checks 
 - **RAG retrieval fails for "summarize this document" questions** — semantic search finds chunks similar to the query, not the most important parts of the document. Use map-reduce summarization (process ALL chunks in batches) for full-document tasks.
 - **`RAGChain` in `chainer.py` is orphaned** — it exists but is not wired into the pipeline or UI. Do not add new chain strategies there; extend `RAGPipeline` directly.
 - **Mutable dataclass defaults** — use `field(default_factory=list)` instead of `None` default + `__post_init__` workaround.
-- **Streaming helpers reduce duplication** — the `stream_to_chat()` pattern in `streamlit_app.py` should be reused for any new streaming feature added to the UI.
 - **Combine partial summaries in rounds instead of capping them** — too many in the final prompt overflow the context, and Ollama cuts the prompt without an error. The earlier cap of 20 batches avoided that by leaving out everything after chunk 200, also without telling anyone (fixed in `p5-api-library`).
 - **A `limit` on a Chroma `.get()` cuts before you can sort** — so it drops arbitrary chunks. Filter by document instead.
 - **Ollama lists models that must not be offered** — embedding models cannot answer, and `-cloud` models run on Ollama's servers, so document text would leave the computer. `OllamaClient` leaves cloud models out.
@@ -253,7 +252,6 @@ An emerging pattern that adds a grading step after retrieval. The grader checks 
 - **Cloud SDK imports must be lazy** — `google-generativeai` and `anthropic` may not be installed. Import inside method bodies (like `MLflowClient` does for `mlflow`), not at module level. Return `None` from `_get_client()` on `ImportError` and `False` from `health_check()`.
 - **Score parsing needs regex fallback** — LLMs don't always follow "N - reason" format. Parse with `re.match(r"([1-5])\s*[-–—:.]?\s*(.*)")` first, then fall back to `re.search(r"[1-5]")` for embedded digits. Always preserve `raw_response` for debugging.
 - **`from config import get_model_config` not `from src.config`** — existing modules (`reranker.py`, `pipeline.py`) use bare `from config import`. The `src.config` path fails at import time. Follow the established convention.
-- **Streamlit evaluation panel reads session state, not config** — the evaluator is initialized from config once, but the sidebar toggle writes to `st.session_state.settings["evaluation"]`. This lets users toggle evaluation at runtime without editing YAML.
 - **Evaluation disabled by default** — evaluation adds latency (judge LLM calls per criterion per query). Default `enabled: false` in config, same pattern as MLflow, reranker, HyDE.
 
 ## Vertex AI Express Mode / Gemini Judge
@@ -264,7 +262,7 @@ An emerging pattern that adds a grading step after retrieval. The grader checks 
 - **GCP project region is locked at creation** — the region used by Vertex AI API calls comes from project metadata (App Engine/Firestore default location), not Compute Engine settings. Changing Compute Engine default region does NOT affect Vertex AI routing. If the region doesn't support your model, use `http_options` to override.
 - **Model availability varies by region** — `gemini-2.0-flash` is NOT available in `asia-southeast1`. Use `gemini-2.5-flash` instead. Always verify model availability in your project's region via the Vertex AI docs or a test request.
 - **`gemini-2.5-flash` uses thinking tokens** — it allocates output tokens to internal reasoning before generating visible text. Set `max_output_tokens=256` minimum (not 128) to avoid empty responses caused by `MAX_TOKENS` finish reason consuming all tokens on thinking.
-- **`.env` file is not auto-loaded by plain Python** — `python -c "..."` scripts don't load `.env` unless `load_dotenv()` is called explicitly. Streamlit auto-loads `.env`, but CLI scripts and tests need explicit loading. Consider adding `load_dotenv()` to the judge `__init__` if needed outside the app.
+- **`.env` file is not auto-loaded by plain Python** — `python -c "..."` scripts don't load `.env` unless `load_dotenv()` is called explicitly. `python -m api` and `scripts/run_eval.py` call it; a new entry point must do the same.
 
 ## Legal Baseline (2026-12-22)
 

@@ -41,7 +41,7 @@ All processing happens on your machine. After initial model download, the system
 | Vector Store | ChromaDB | Store and search document embeddings (telemetry disabled) |
 | Sparse Retrieval | BM25 (rank-bm25) | Keyword matching for exact terms |
 | Re-ranking | Cross-Encoder (sentence-transformers) | Re-score candidates for precision |
-| UI | Next.js + TypeScript (web app), Streamlit (older app) | Everything on 8404; Streamlit remains until `p5-retire-streamlit` |
+| UI | Next.js + TypeScript page, served by FastAPI | Everything on `http://127.0.0.1:8404` |
 | Language | Python 3.10+ | Core application logic |
 
 ## Advanced RAG Features
@@ -68,7 +68,7 @@ rag-404/
 ├── apps/
 │   ├── backend-py/       # Python project with its own .venv
 │   │   ├── api/          # FastAPI layer over RAGPipeline
-│   │   ├── src/          # RAG, LLM, Streamlit and utility code
+│   │   ├── src/          # RAG, LLM, evaluation and utility code
 │   │   ├── config/       # YAML configuration files
 │   │   ├── scripts/      # Setup, checks and helper scripts
 │   │   ├── tests/        # Unit and integration tests
@@ -91,7 +91,7 @@ This repository is organized into **5 learning modules**, each with code, docume
 2. **Running LLMs Locally** — Load and run quantized models with Ollama and llama.cpp
 3. **RAG Pipeline Basics** — Document ingestion, chunking, embedding, and retrieval
 4. **Building the Retrieval System** — ChromaDB, pipeline orchestration, hybrid/HyDE/re-ranking
-5. **Desktop App Deployment** — Streamlit UI with Docker deployment
+5. **App and Deployment** — Local web app over FastAPI, with Docker deployment
 
 ## Getting Started
 
@@ -100,7 +100,7 @@ This repository is organized into **5 learning modules**, each with code, docume
 - Python 3.10+
 - [Ollama](https://ollama.ai) installed (recommended backend)
 - 8GB+ RAM (16GB recommended)
-- Node.js 24 and pnpm 10.28 (`package.json` pins `pnpm@10.28.0`) to build or repair the web page and for `--dev`; a built page can still be served without them and `--streamlit` never needs them
+- Node.js 24 and pnpm 10.28 (`package.json` pins `pnpm@10.28.0`) to build or repair the web page and for `--dev`; a built page can still be served without them
 
 ### Quick Start
 
@@ -142,12 +142,6 @@ Develop with live reload: the API runs on 8404 and the live page on `http://127.
 make dev
 ```
 
-Start the older Streamlit app; the web page has all its features except the evaluation panel:
-
-```bash
-make streamlit
-```
-
 Validate/repair the environment without launching (also checks frontend packages, does not build):
 
 ```bash
@@ -162,7 +156,7 @@ Start the web app with Docker Compose on `http://127.0.0.1:8404`:
 docker compose up
 ```
 
-Streamlit is a separate Compose service under the `streamlit` profile on `127.0.0.1:8501`; set `COMPOSE_PROFILES=streamlit` to include it. The container reaches Ollama on the host at `http://host.docker.internal:11434`.
+The container reaches Ollama on the host at `http://host.docker.internal:11434`.
 
 ### Pre-Push Checks
 
