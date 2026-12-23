@@ -26,10 +26,10 @@ Each entry maps to a folder in `tasks/active/`.
 - [x] Add, preview, list and delete documents through the API (`sprints/sprint-002/tasks/p5-api-documents/`)
 - [x] Add, preview, list and delete documents in the page (`sprints/sprint-002/tasks/p5-web-documents/`). Streamlit is now only needed for summaries, collections and model choice
 - [x] Evaluation results in the page: basic and full per category (`sprints/sprint-002/tasks/p5-web-results/`)
+- [x] Summaries, collections and models through the API (`sprints/sprint-002/tasks/p5-api-library/`)
 
 Next, in this order. A task has no folder until the planner creates it with `new-task.sh`; the planner then replaces its line here.
 
-- [ ] `p5-api-library` — endpoints for document summaries, collections and models. Summaries do not pass safety layers 2 to 4 today and cover only the first 200 chunks; the planner decides how to handle both
 - [ ] `p5-web-library` — summarise, collections, model and settings in the page, matching the Streamlit app except its evaluation panel
 - [ ] `p5-retire-streamlit` — only after a feature checklist against Streamlit passes: remove `src/app/`, the dependency and its docs
 
