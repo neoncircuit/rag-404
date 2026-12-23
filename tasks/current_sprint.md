@@ -21,10 +21,10 @@ Each entry maps to a folder in `tasks/active/`.
 - [x] Serve the page (`sprints/sprint-002/tasks/p5-web-serve/`) **Demo checkpoint**
 - [x] Keep chatting after a refused question (`sprints/sprint-002/tasks/p5-refusal-history/`)
 - [x] Move the Python code to apps/backend-py (`sprints/sprint-002/tasks/p5-backend-move/`)
+- [x] Start, build and ship the web app with one command (`sprints/sprint-002/tasks/p5-dev-commands/`)
 
 Next, in this order. A task has no folder until the planner creates it with `new-task.sh`; the planner then replaces its line here.
 
-- [ ] `p5-dev-commands` — `make dev` and `pnpm dev` start API + frontend with live reload; `run.sh` builds the frontend when needed and repairs `node_modules` from the lockfile; CI job for frontend lint, types, tests and build; Docker image builds both
 - [ ] `p5-web-results` — results page reading `data/outputs/eval/*.json`: basic vs full per category, sample counts, judge and commit shown; no typed-in numbers (rule 7); adds `GET /api/evals` and `GET /api/evals/{name}`
 - [ ] `p5-api-documents` — endpoints for documents, preview, summaries, collections and models, with upload type and size limits; deleting a document also removes it from the keyword index, with a test that hybrid search no longer finds it
 - [ ] `p5-web-documents` — upload, extraction preview, summarise, delete, collections, model and settings, matching the Streamlit app except its evaluation panel
@@ -53,6 +53,7 @@ Anything preventing progress. Add an entry the moment a task is blocked.
 
 Mid-sprint calls worth remembering. One line each.
 
+- 2026-12-23: `./run.sh` starts the finished web app, `make dev` and `pnpm dev` the live one, `make streamlit` the old one. The live page uses port 8405, because 3000 is common in other projects (planner, open to change).
 - 2026-12-23: The Python project moves into `apps/backend-py/` right after the demo checkpoint and before `p5-dev-commands`, so its paths change only once (James).
 - 2026-12-22: `p5-web-chat` split in three smaller tasks, run one at a time in a new coder session each, to keep coder usage down.
 - 2026-12-22: `p5-api` split in two so the chat page comes first; documents are added through Streamlit until `p5-web-documents`.
