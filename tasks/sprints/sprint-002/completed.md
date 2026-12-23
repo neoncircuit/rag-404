@@ -20,6 +20,7 @@ live in `tasks/` beside this file.
 | 2026-12-23 | p5-web-documents | Documents can be previewed, added, listed and deleted in the web page; Streamlit is only needed for summaries, collections and model choice | `check.py` exits 0 (707 passed), `pnpm test` (172 passed), `pnpm e2e` (10 passed); run in Chromium with qwen2.5:7b and the 1994 judgment on a temporary store; PASS, built and reviewed in the same session |
 | 2026-12-23 | p5-web-results | Results view in the web page: basic and full per category, with sample counts, judge, code version and warnings about weak runs | `check.py` exits 0 (722 passed), `pnpm test` (183 passed), `pnpm e2e` (12 passed); all 102 values of the four real runs recalculated and equal; PASS, built and reviewed in the same session |
 | 2026-12-24 | p5-api-library | Whole-document summaries through all four safety layers, with progress; collections and model choice through the API; Ollama cloud models blocked | `check.py` exits 0 (768 passed), `pnpm test` (183 passed), `pnpm e2e` (12 passed); real trial with `qwen2.5:7b` on 251 chunks; PASS, built and reviewed in the same session |
+| 2026-12-24 | p5-web-library | Summaries with progress, collections, model choice and answer settings in the web page; only the evaluation panel stays out, on purpose | `check.py` exits 0 (774 passed), `pnpm test` (201 passed), `pnpm e2e` (15 passed); real trial in Chromium with `qwen2.5:7b` and `llama3.2:3b` on 118 chunks in a temporary store; PASS, built and reviewed in the same session |
 
 ## Not Completed
 
