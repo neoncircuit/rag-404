@@ -23,12 +23,14 @@ Each entry maps to a folder in `tasks/active/`.
 - [x] Move the Python code to apps/backend-py (`sprints/sprint-002/tasks/p5-backend-move/`)
 - [x] Start, build and ship the web app with one command (`sprints/sprint-002/tasks/p5-dev-commands/`)
 - [x] Night shift look, with five colour schemes in light and dark (`sprints/sprint-002/tasks/p5-web-theme/`)
+- [ ] Add, preview, list and delete documents through the API (`active/p5-api-documents/`)
+- [ ] Add, preview, list and delete documents in the page (`active/p5-web-documents/`). Starts after `p5-api-documents` is committed. From here Streamlit is no longer needed to use the project
 
 Next, in this order. A task has no folder until the planner creates it with `new-task.sh`; the planner then replaces its line here.
 
 - [ ] `p5-web-results` — results page reading `data/outputs/eval/*.json`: basic vs full per category, sample counts, judge and commit shown; no typed-in numbers (rule 7); adds `GET /api/evals` and `GET /api/evals/{name}`
-- [ ] `p5-api-documents` — endpoints for documents, preview, summaries, collections and models, with upload type and size limits; deleting a document also removes it from the keyword index, with a test that hybrid search no longer finds it
-- [ ] `p5-web-documents` — upload, extraction preview, summarise, delete, collections, model and settings, matching the Streamlit app except its evaluation panel
+- [ ] `p5-api-library` — endpoints for document summaries, collections and models. Summaries do not pass safety layers 2 to 4 today and cover only the first 200 chunks; the planner decides how to handle both
+- [ ] `p5-web-library` — summarise, collections, model and settings in the page, matching the Streamlit app except its evaluation panel
 - [ ] `p5-retire-streamlit` — only after a feature checklist against Streamlit passes: remove `src/app/`, the dependency and its docs
 
 Demo-ready after `p5-web-serve`. If time runs short, drop from the bottom: Streamlit already covers those features.
@@ -54,6 +56,7 @@ Anything preventing progress. Add an entry the moment a task is blocked.
 
 Mid-sprint calls worth remembering. One line each.
 
+- 2026-12-23: Documents come before `p5-web-results`, so Streamlit is needed for less time (James). The two document tasks are each split in two, documents first, then summaries, collections and models (planner, open to change). Order after the documents: results, library, retire, because results matter more for the demo. Aim: finished work pushed by 2026-12-25 16:00 GMT+8 (James).
 - 2026-12-23: The page gets the Night shift look before `p5-web-results`, so later pages start with it, plus more colour schemes with light and dark modes (James). The page may store the chosen look in `localStorage`, nothing else (planner).
 - 2026-12-23: `./run.sh` starts the finished web app, `make dev` and `pnpm dev` the live one, `make streamlit` the old one. The live page uses port 8405, because 3000 is common in other projects (planner, open to change).
 - 2026-12-23: The Python project moves into `apps/backend-py/` right after the demo checkpoint and before `p5-dev-commands`, so its paths change only once (James).
