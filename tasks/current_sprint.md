@@ -23,7 +23,7 @@ Each entry maps to a folder in `tasks/active/`.
 - [x] Move the Python code to apps/backend-py (`sprints/sprint-002/tasks/p5-backend-move/`)
 - [x] Start, build and ship the web app with one command (`sprints/sprint-002/tasks/p5-dev-commands/`)
 - [x] Night shift look, with five colour schemes in light and dark (`sprints/sprint-002/tasks/p5-web-theme/`)
-- [ ] Add, preview, list and delete documents through the API (`active/p5-api-documents/`)
+- [x] Add, preview, list and delete documents through the API (`sprints/sprint-002/tasks/p5-api-documents/`)
 - [ ] Add, preview, list and delete documents in the page (`active/p5-web-documents/`). Starts after `p5-api-documents` is committed. From here Streamlit is no longer needed to use the project
 
 Next, in this order. A task has no folder until the planner creates it with `new-task.sh`; the planner then replaces its line here.

@@ -16,6 +16,7 @@ live in `tasks/` beside this file.
 | 2026-12-23 | p5-backend-move | All Python code in `apps/backend-py/` with its own `.venv`; also fixed Streamlit failing when several tabs open at once | `make check` exits 0 (636 passed), `pnpm e2e` (4 passed), healthy Docker container; run with qwen2.5:7b and the 1994 judgment; reviewer PASS after fixes |
 | 2026-12-23 | p5-dev-commands | `./run.sh`, `make dev` and Docker start the web app, CI checks the frontend; also stopped model loading from contacting Hugging Face | `check.py` exits 0 (650 passed), `pnpm test` (59 passed), `pnpm e2e` (4 passed), healthy Docker container; connection log shows only Ollama; reviewer PASS after fixes |
 | 2026-12-23 | p5-web-theme | Night shift look and four more colour schemes, each in light, dark and system mode; the browser remembers only the look | `make check` exits 0 (650 Python and 139 frontend tests), `pnpm e2e` (6 passed); all ten looks viewed at two widths in Chromium; reviewer PASS after fixes |
+| 2026-12-23 | p5-api-documents | The API can preview, add, list and delete documents; one file is one document, and hybrid search no longer finds deleted ones | `check.py` exits 0 (707 passed), `pnpm test` (139 passed), `pnpm e2e` (6 passed); run with qwen2.5:7b and the 1994 judgment on a temporary store; reviewer PASS after fixes |
 
 ## Not Completed
 
