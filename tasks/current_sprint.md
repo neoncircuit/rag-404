@@ -22,6 +22,7 @@ Each entry maps to a folder in `tasks/active/`.
 - [x] Keep chatting after a refused question (`sprints/sprint-002/tasks/p5-refusal-history/`)
 - [x] Move the Python code to apps/backend-py (`sprints/sprint-002/tasks/p5-backend-move/`)
 - [x] Start, build and ship the web app with one command (`sprints/sprint-002/tasks/p5-dev-commands/`)
+- [x] Night shift look, with five colour schemes in light and dark (`sprints/sprint-002/tasks/p5-web-theme/`)
 
 Next, in this order. A task has no folder until the planner creates it with `new-task.sh`; the planner then replaces its line here.
 
@@ -53,6 +54,7 @@ Anything preventing progress. Add an entry the moment a task is blocked.
 
 Mid-sprint calls worth remembering. One line each.
 
+- 2026-12-23: The page gets the Night shift look before `p5-web-results`, so later pages start with it, plus more colour schemes with light and dark modes (James). The page may store the chosen look in `localStorage`, nothing else (planner).
 - 2026-12-23: `./run.sh` starts the finished web app, `make dev` and `pnpm dev` the live one, `make streamlit` the old one. The live page uses port 8405, because 3000 is common in other projects (planner, open to change).
 - 2026-12-23: The Python project moves into `apps/backend-py/` right after the demo checkpoint and before `p5-dev-commands`, so its paths change only once (James).
 - 2026-12-22: `p5-web-chat` split in three smaller tasks, run one at a time in a new coder session each, to keep coder usage down.
