@@ -51,19 +51,19 @@ A user can add documents, look at the extracted text first, see what is stored a
 
 Write tests first.
 
-- [ ] Unit tests: reply checks; damaged or missing replies give an error text, never a crash or an empty list
-- [ ] Unit tests for the queue: files are sent one at a time and in order; one failure does not stop the rest; wrong type and size are never sent; try again and take off the list work
-- [ ] Unit tests: names with umlauts, Chinese characters, `%` and `#` arrive unchanged after decoding; file names and previews with markup are shown as text
-- [ ] Unit tests: chat and document jobs block each other as described; 409 keeps the file; delete needs the second click and can be cancelled
-- [ ] Nothing about documents is in `localStorage` or `sessionStorage`
-- [ ] Browser test with the real API and a fake store: preview, add two files, see both in the list, ask a question, delete one with the keyboard only. The existing check for outside requests, console errors and policy violations passes
-- [ ] Browser test: with an empty store, the section is open and the status line names it
-- [ ] At 360 px, with a very long file name, nothing overlaps or scrolls sideways in all five schemes. Screenshots of the section with every file state in Night shift dark and Case file light were looked at; the folder is named in `notes.md`
-- [ ] Screen readers get each file's state change (a `status` region), and focus is not lost after add, take off, delete and cancel
-- [ ] Real run with a temporary store and the real models, on the built page: preview and add the sample judgment, ask a question about it, see its sources, delete it, ask again and get "404: answer not found"
-- [ ] The same add in `make dev` with a file of more than 10 MB (made for the test, in a temporary folder)
-- [ ] `README.md`, `AGENTS.md` and `docs/setup_guide.md` no longer say that Streamlit is needed to add documents; they say what it is still used for (summaries, collections, model choice)
-- [ ] `make check` and `pnpm e2e` exit 0
+- [x] Unit tests: reply checks; damaged or missing replies give an error text, never a crash or an empty list
+- [x] Unit tests for the queue: files are sent one at a time and in order; one failure does not stop the rest; wrong type and size are never sent; try again and take off the list work
+- [x] Unit tests: names with umlauts, Chinese characters, `%` and `#` arrive unchanged after decoding; file names and previews with markup are shown as text
+- [x] Unit tests: chat and document jobs block each other as described; 409 keeps the file; delete needs the second click and can be cancelled
+- [x] Nothing about documents is in `localStorage` or `sessionStorage`
+- [x] Browser test with the real API and a fake store: preview, add two files, see both in the list, ask a question, delete one with the keyboard only. The existing check for outside requests, console errors and policy violations passes
+- [x] Browser test: with an empty store, the section is open and the status line names it
+- [x] At 360 px, with a very long file name, nothing overlaps or scrolls sideways in all five schemes. Screenshots of the section with every file state in Night shift dark and Case file light were looked at; the folder is named in `notes.md`
+- [x] Screen readers get each file's state change (a `status` region), and focus is not lost after add, take off, delete and cancel
+- [x] Real run with a temporary store and the real models, on the built page: preview and add the sample judgment, ask a question about it, see its sources, delete it, ask again and get "404: answer not found"
+- [x] The same add in `make dev` with a file of more than 10 MB (made for the test, in a temporary folder)
+- [x] `README.md`, `AGENTS.md` and `docs/setup_guide.md` no longer say that Streamlit is needed to add documents; they say what it is still used for (summaries, collections, model choice)
+- [x] `make check` and `pnpm e2e` exit 0
 
 ## Plan
 
@@ -76,8 +76,8 @@ If something does not work as described here, stop and write it in `handoff.md` 
 
 ## Status
 
-`todo`
+`done`
 
 ## Outcome
 
-Fill in when the task closes.
+Documents can be previewed, added, listed and deleted in the web page. Streamlit is only needed for summaries, collections and model choice. Built and reviewed in one Claude Code session at the request of James, not by a separate coder.
