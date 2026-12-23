@@ -47,7 +47,7 @@ export function Answer({ exchange, canAsk, onAskAgain }: AnswerProps) {
       )}
       {error && (
         <div role="alert" className={`${WARNING} flex flex-wrap items-center justify-between gap-3`}>
-          <p>{error.code === "busy" ? "Another answer is still being written. Please wait a moment." : error.message}</p>
+          <p>{error.code === "busy" ? "The app is busy with another answer or a document. Please wait a moment." : error.message}</p>
           <button
             type="button"
             disabled={!canAsk}

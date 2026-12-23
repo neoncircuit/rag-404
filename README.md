@@ -38,7 +38,7 @@ All processing happens on your machine. After initial model download, the system
 | Vector Store | ChromaDB | Store and search document embeddings (telemetry disabled) |
 | Sparse Retrieval | BM25 (rank-bm25) | Keyword matching for exact terms |
 | Re-ranking | Cross-Encoder (sentence-transformers) | Re-score candidates for precision |
-| UI | Next.js + TypeScript (web app), Streamlit (document upload for now) | Chat page on 8404; Streamlit remains until `p5-web-documents` |
+| UI | Next.js + TypeScript (web app), Streamlit (summaries, collections and model choice for now) | Chat and documents on 8404; Streamlit remains until `p5-retire-streamlit` |
 | Language | Python 3.10+ | Core application logic |
 
 ## Advanced RAG Features
@@ -131,7 +131,7 @@ Launch the finished web app on `http://127.0.0.1:8404` (repairs the environment,
 ./run.sh
 ```
 
-The page has five colour schemes and a light, dark or system mode; the header remembers the choice in the browser.
+The page has five colour schemes and a light, dark or system mode; the header remembers the choice in the browser. Add, preview and delete documents under **Documents** at the top of the page.
 
 Develop with live reload: the API runs on 8404 and the live page on `http://127.0.0.1:8405` (`pnpm dev`, run inside `apps/frontend-ts/`, does the same):
 
@@ -139,7 +139,7 @@ Develop with live reload: the API runs on 8404 and the live page on `http://127.
 make dev
 ```
 
-Add documents in Streamlit for now (until `p5-web-documents` adds upload to the web page):
+Start Streamlit, still needed for document summaries, collections and model choice until the web page has them:
 
 ```bash
 make streamlit
@@ -159,7 +159,7 @@ Start the web app with Docker Compose on `http://127.0.0.1:8404`:
 docker compose up
 ```
 
-Streamlit is a separate Compose service under the `streamlit` profile on `127.0.0.1:8501`; set `COMPOSE_PROFILES=streamlit` to include it (needed to add documents until `p5-web-documents`). The container reaches Ollama on the host at `http://host.docker.internal:11434`.
+Streamlit is a separate Compose service under the `streamlit` profile on `127.0.0.1:8501`; set `COMPOSE_PROFILES=streamlit` to include it (still needed for summaries, collections and model choice). The container reaches Ollama on the host at `http://host.docker.internal:11434`.
 
 ### Pre-Push Checks
 

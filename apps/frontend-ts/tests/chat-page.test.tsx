@@ -120,7 +120,7 @@ describe("chat page", () => {
     fireEvent.change(select, { target: { value: "legal" } });
     await act(async () => deliver(Response.json({
       domain: { default: "default", options: ["default", "legal"] },
-      limits: { question_chars: 5, history_items: 20, history_item_chars: 9 },
+      limits: { question_chars: 5, history_items: 20, history_item_chars: 9, upload_mb: 50, upload_types: [".pdf"] },
     })));
     await screen.findByText("0 of 5 characters");
     expect(screen.getByRole("note").textContent).toMatch(/not legal advice/);

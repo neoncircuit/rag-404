@@ -143,7 +143,7 @@ Start the API on 8404 and the live page on `http://127.0.0.1:8405` with reload (
 ./run.sh --dev
 ```
 
-Start the Streamlit app (used to add documents until `p5-web-documents`; needs neither Node nor pnpm):
+Start the Streamlit app (still used for document summaries, collections and model choice until the web page has them; needs neither Node nor pnpm):
 ```bash
 ./run.sh --streamlit
 ```
@@ -282,7 +282,7 @@ flowchart TD
 | `warning` (partial pages) | Some pages are images | OCR or replace those pages with text PDFs |
 | `ok` | Dense digital text | No OCR needed |
 
-Streamlit's **Preview extraction** panel and `scripts/diagnose_rag.py` show the same signals.
+**Preview** under Documents in the web page, Streamlit's **Preview extraction** panel and `scripts/diagnose_rag.py` show the same signals.
 
 ### Install the optional Tesseract path (CPU-friendly)
 

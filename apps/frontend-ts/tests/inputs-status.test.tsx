@@ -8,7 +8,7 @@ afterEach(cleanup);
 
 function openBox(text: string) {
   const onAsk = vi.fn();
-  render(<QuestionBox limit={1000} answering={false} onAsk={onAsk} onStop={() => undefined} />);
+  render(<QuestionBox limit={1000} answering={false} blockedReason={null} onAsk={onAsk} onStop={() => undefined} />);
   const box = screen.getByLabelText("Question");
   fireEvent.change(box, { target: { value: text } });
   return { box, onAsk };
@@ -44,7 +44,7 @@ describe("status line", () => {
     [null, "Server unreachable"],
     [{ ...STATUS, ready: false }, "Model is loading…"],
     [{ ...STATUS, llm_reachable: false }, "The language model is not reachable. Is Ollama running?"],
-    [{ ...STATUS, chunks: 0 }, "No documents yet. Add them in Streamlit for now."],
+    [{ ...STATUS, chunks: 0 }, "No documents yet. Add one under Documents."],
     [{ ...STATUS, chunks: null }, "qwen2.5:7b"],
     [STATUS, "qwen2.5:7b · 4 chunks"],
   ])("describes %j", (status, text) => {

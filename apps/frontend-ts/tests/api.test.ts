@@ -15,9 +15,14 @@ describe("API readers", () => {
     const original = globalThis.fetch;
     globalThis.fetch = async () => Response.json({
       domain: { default: "legal", options: ["default", "legal", "medical"] },
-      limits: { question_chars: 1000, history_items: 20, history_item_chars: 20000 },
+      limits: { question_chars: 1000, history_items: 20, history_item_chars: 20000, upload_mb: 50, upload_types: [".pdf"] },
     });
     expect(await getSettings()).toMatchObject({ domain: { default: "legal" }, limits: { question_chars: 1000 } });
+    globalThis.fetch = async () => Response.json({
+      domain: { default: "legal", options: ["legal"] },
+      limits: { question_chars: 1000, history_items: 20, history_item_chars: 20000, upload_mb: 50, upload_types: [1] },
+    });
+    expect(await getSettings()).toBeNull();
     globalThis.fetch = async () => Response.json({ domain: { default: "other", options: ["other"] }, limits: {} });
     expect(await getSettings()).toBeNull();
     globalThis.fetch = original;

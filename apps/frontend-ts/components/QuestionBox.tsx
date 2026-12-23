@@ -4,15 +4,17 @@ import { useState, type KeyboardEvent } from "react";
 export interface QuestionBoxProps {
   limit: number;
   answering: boolean;
+  /** Why a question cannot be sent now. Typing stays possible. */
+  blockedReason: string | null;
   onAsk: (question: string) => void;
   onStop: () => void;
 }
 
 /** Question entry that handles Enter, Shift+Enter and IME composition. */
-export function QuestionBox({ limit, answering, onAsk, onStop }: QuestionBoxProps) {
+export function QuestionBox({ limit, answering, blockedReason, onAsk, onStop }: QuestionBoxProps) {
   const [value, setValue] = useState("");
   const count = Array.from(value).length;
-  const canSend = !answering && value.trim().length > 0 && count <= limit;
+  const canSend = !answering && blockedReason === null && value.trim().length > 0 && count <= limit;
 
   const send = (): void => {
     if (!canSend) return;
@@ -40,6 +42,7 @@ export function QuestionBox({ limit, answering, onAsk, onStop }: QuestionBoxProp
         aria-describedby="question-count"
         className="block w-full resize-y rounded-look border border-control bg-surface px-3 py-2 text-text"
       />
+      {blockedReason && <p className="mt-2 text-sm text-muted">{blockedReason}</p>}
       <div className="mt-2 flex items-center justify-between gap-4">
         <p id="question-count" className={`text-sm ${count > limit ? "font-semibold text-error" : "text-muted"}`}>
           {count > limit ? `Too long: ${count} of ${limit} characters` : `${count} of ${limit} characters`}

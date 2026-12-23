@@ -11,7 +11,7 @@ function describe(status: ApiStatus | null | undefined): string {
   if (status === null) return "Server unreachable";
   if (status.ready === false) return "Model is loading…";
   if (status.llm_reachable === false) return "The language model is not reachable. Is Ollama running?";
-  if (status.chunks === 0) return "No documents yet. Add them in Streamlit for now.";
+  if (status.chunks === 0) return "No documents yet. Add one under Documents.";
   const chunks = status.chunks === null ? "" : ` · ${status.chunks} chunks`;
   return `${status.model ?? "Unknown model"}${chunks}`;
 }

@@ -6,17 +6,17 @@ const RETRY_MS = 5000;
 /**
  * Follow the state of the server.
  *
- * Reads it at the start and after each answer, and keeps asking only while something is wrong.
+ * Reads it at the start and after each answer or document job, and keeps asking only while something is wrong.
  *
- * @param isAnswering - Whether an answer is being written.
+ * @param isBusy - Whether an answer is being written or a document job runs.
  * @returns The status, null when the server is unreachable, or undefined before the first reply.
  */
-export function useStatus(isAnswering: boolean): ApiStatus | null | undefined {
+export function useStatus(isBusy: boolean): ApiStatus | null | undefined {
   const [status, setStatus] = useState<ApiStatus | null | undefined>(undefined);
   const shouldRetry = status === null || status?.ready === false;
 
   useEffect(() => {
-    if (isAnswering) return;
+    if (isBusy) return;
     const controller = new AbortController();
     const read = async () => {
       const next = await getStatus(controller.signal);
@@ -28,7 +28,7 @@ export function useStatus(isAnswering: boolean): ApiStatus | null | undefined {
       controller.abort();
       clearInterval(timer);
     };
-  }, [isAnswering, shouldRetry]);
+  }, [isBusy, shouldRetry]);
 
   return status;
 }

@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+import hashlib
 import time
 from collections.abc import Generator
+from pathlib import Path
 
 import uvicorn
 
 from api.main import create_app
 from api.settings import WebSettings
 from src.rag.answer_stream import AnswerStream
-from tests.api_fakes import FakePipeline, FakeServices, Script, result
+from tests.api_fakes import FakePipeline, FakeServices, FakeStore, Script, result
 
 PORT = 8415  # Also in apps/frontend-ts/playwright.config.ts
 
@@ -42,7 +44,20 @@ def echo(question: str) -> Script:
 
 
 class BrowserPipeline(FakePipeline):
-    """Picks the script by question."""
+    """Picks the script by question, and stores documents in memory."""
+
+    def __init__(self, store: FakeStore) -> None:
+        super().__init__()
+        self.store = store
+
+    def ingest(self, file_path: str, original_name: str | None = None) -> object:
+        """Store one entry per content, like the real pipeline."""
+        document_id = hashlib.md5(Path(file_path).read_bytes()).hexdigest()
+        self.store.delete_by_document_id(document_id)
+        name = original_name or Path(file_path).name
+        entry = {"document_id": document_id, "filename": name, "file_type": Path(name).suffix[1:], "chunk_count": 3}
+        self.store.documents.append(entry)
+        return super().ingest(file_path, original_name)
 
     def query_stream(self, question: str, **options: object) -> AnswerStream:
         self.script = {"endless": endless, "unsafe": unsafe}.get(question) or echo(question)
@@ -52,7 +67,7 @@ class BrowserPipeline(FakePipeline):
 def main() -> None:
     """Serve until stopped."""
     services = FakeServices()
-    services.pipeline = BrowserPipeline()
+    services.pipeline = BrowserPipeline(services.store)
     settings = WebSettings(port=PORT)
     uvicorn.run(create_app(settings, services), host=settings.host, port=PORT, log_level="warning")
 

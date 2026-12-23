@@ -1,4 +1,5 @@
 import type { ChatDomain } from "./api-types";
+import type { UploadLimits } from "./chosen-files";
 
 /** The parts of `GET /api/status` that the page shows. Unknown values are null. */
 export interface ApiStatus {
@@ -13,10 +14,11 @@ export interface ApiStatus {
 /** The parts of `GET /api/settings` that the page uses. */
 export interface ApiSettings {
   domain: { default: ChatDomain; options: ChatDomain[] };
-  limits: { question_chars: number; history_items: number; history_item_chars: number };
+  limits: { question_chars: number; history_items: number; history_item_chars: number } & UploadLimits;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+/** Whether a value is an object with named fields. */
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -64,15 +66,19 @@ export async function getSettings(signal?: AbortSignal): Promise<ApiSettings | n
       if (option === "default" || option === "legal" || option === "medical") options.push(option);
       else return null;
     }
-    const { question_chars, history_items, history_item_chars } = value.limits;
+    const { question_chars, history_items, history_item_chars, upload_mb, upload_types } = value.limits;
     if (typeof question_chars !== "number" || typeof history_items !== "number" || typeof history_item_chars !== "number") return null;
-    if (![question_chars, history_items, history_item_chars].every((item) => Number.isFinite(item))) return null;
+    if (typeof upload_mb !== "number" || !Array.isArray(upload_types)) return null;
+    if (![question_chars, history_items, history_item_chars, upload_mb].every((item) => Number.isFinite(item))) return null;
+    if (!upload_types.every((type): type is string => typeof type === "string")) return null;
     return {
       domain: { default: defaultDomain, options },
       limits: {
         question_chars,
         history_items,
         history_item_chars,
+        upload_mb,
+        upload_types,
       },
     };
   } catch {

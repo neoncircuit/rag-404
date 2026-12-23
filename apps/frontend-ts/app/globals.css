@@ -67,6 +67,11 @@
   --look-radius: 0px;
 }
 
+/* Keeps the focused element out from under the question box */
+html {
+  scroll-padding-bottom: 14rem;
+}
+
 body {
   font-family: var(--font-sans);
   color: var(--text);

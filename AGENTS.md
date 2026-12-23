@@ -108,7 +108,7 @@ Start the API on 8404 and the live page on `http://127.0.0.1:8405` with reload (
 ```bash
 ./run.sh --dev
 ```
-Start the Streamlit app (needs neither Node nor pnpm; still used to add documents until `p5-web-documents`); `make streamlit` does the same:
+Start the Streamlit app (needs neither Node nor pnpm; still used for summaries, collections and model choice until `p5-web-library`); `make streamlit` does the same:
 ```bash
 ./run.sh --streamlit
 ```

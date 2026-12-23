@@ -25,13 +25,17 @@ export function openReply() {
 export const STATUS = { ready: true, busy: false, backend: "ollama", model: "qwen2.5:7b", llm_reachable: true, chunks: 4 };
 const SETTINGS = {
   domain: { default: "default", options: ["default", "legal", "medical"] },
-  limits: { question_chars: 1000, history_items: 20, history_item_chars: 20000 },
+  limits: { question_chars: 1000, history_items: 20, history_item_chars: 20000, upload_mb: 50, upload_types: [".pdf", ".txt", ".md", ".docx"] },
 };
+export const STORED = { document_id: "id-1", filename: "case.pdf", file_type: "pdf", chunk_count: 4 };
 
 type Reply = string | Response | Promise<Response>;
 
+/** Answers a documents request. The default server has one stored document. */
+export type Documents = (method: string, url: string, init?: RequestInit) => Response | Promise<Response>;
+
 /** Replace `fetch`. Each chat request takes the next reply. `status: null` means unreachable. */
-export function fakeServer(replies: Reply[], options: { status?: object | null; settings?: Promise<Response> } = {}) {
+export function fakeServer(replies: Reply[], options: { status?: object | null; settings?: Promise<Response>; documents?: Documents } = {}) {
   const requests: { body: ChatRequest; signal: AbortSignal | null | undefined }[] = [];
   const state = { status: options.status === undefined ? STATUS : options.status, statusReads: 0 };
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit): Promise<Response> => {
@@ -41,6 +45,7 @@ export function fakeServer(replies: Reply[], options: { status?: object | null; 
       if (state.status === null) throw new TypeError("offline");
       return Response.json(state.status);
     }
+    if (url.startsWith("/api/documents")) return (options.documents ?? (() => Response.json([STORED])))(init?.method ?? "GET", url, init);
     requests.push({ body: JSON.parse(String(init?.body)), signal: init?.signal });
     const reply = replies.shift();
     if (reply === undefined) throw new TypeError("offline");
