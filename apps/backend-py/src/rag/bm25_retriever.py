@@ -5,11 +5,17 @@ Provides keyword-based retrieval using BM25 (Best Matching 25) algorithm
 and Reciprocal Rank Fusion (RRF) to combine dense and sparse retrieval results.
 """
 
+from __future__ import annotations
+
 import re
+from typing import TYPE_CHECKING
 
 from src.rag.chunker import Chunk
 from src.rag.retriever import RetrievalResult
 from src.utils.logger import get_logger
+
+if TYPE_CHECKING:
+    from src.rag.vectorstore import ChromaVectorStore
 
 logger = get_logger(__name__)
 
@@ -78,10 +84,15 @@ class BM25Retriever:
     matching of identifiers, names, and technical terms.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, vectorstore: ChromaVectorStore | None = None) -> None:
         """
         Initialize the BM25 retriever with an empty index.
+
+        Args:
+            vectorstore: Store whose current collection is followed when set.
         """
+        self._vectorstore = vectorstore
+        self._index_version: tuple[str, int, int] | None = None
         self._chunks: list[Chunk] = []
         self._tokenized_corpus: list[list[str]] = []
         self._bm25 = None
@@ -98,6 +109,20 @@ class BM25Retriever:
         self._chunks.extend(chunks)
         self._tokenized_corpus = [self._tokenize(c.content) for c in self._chunks]
         self._build_index()
+
+    def _sync_with_store(self) -> None:
+        """
+        Rebuild the index from the current collection when it changed since the last build.
+        """
+        if self._vectorstore is None:
+            return
+        version = self._vectorstore.keyword_index_version
+        if version == self._index_version:
+            return
+        self._chunks = self._vectorstore.get_index_chunks()
+        self._tokenized_corpus = [self._tokenize(c.content) for c in self._chunks]
+        self._build_index()
+        self._index_version = version
 
     def _build_index(self) -> None:
         """
@@ -127,6 +152,7 @@ class BM25Retriever:
         Returns:
             List of RetrievalResult sorted by BM25 score descending.
         """
+        self._sync_with_store()
         if not self._bm25 or not self._chunks:
             return []
 

@@ -67,7 +67,19 @@ class ChromaVectorStore:
             name=collection_name,
             metadata={"hnsw:space": "cosine"},
         )
+        self._revision = 0
         logger.info(f"ChromaDB initialized: {persist_directory} (collection: {collection_name})")
+
+    @property
+    def keyword_index_version(self) -> tuple[str, int, int]:
+        """
+        Identify the current collection contents for a cached keyword index.
+
+        Returns:
+            Collection name, a counter bumped by every change here, and the number of chunks, which also
+            shows changes by another program such as Streamlit.
+        """
+        return (self._collection_name, self._revision, self._collection.count())
 
     def create_collection(self, name: str) -> None:
         """
@@ -97,6 +109,7 @@ class ChromaVectorStore:
             metadata={"hnsw:space": "cosine"},
         )
         self._collection_name = name
+        self._revision += 1
         logger.info(f"Switched to collection: {name}")
 
     def list_collections(self) -> list[str]:
@@ -126,6 +139,7 @@ class ChromaVectorStore:
                     metadata={"hnsw:space": "cosine"},
                 )
                 self._collection_name = "default"
+            self._revision += 1
         except Exception as e:
             raise VectorStoreError("delete_collection", str(e)) from e
 
@@ -162,12 +176,17 @@ class ChromaVectorStore:
             metadatas.append({k: v for k, v in meta.items() if isinstance(v, (str, int, float, bool))})
 
         try:
-            self._collection.upsert(
-                ids=ids,
-                documents=documents,
-                embeddings=embeddings,
-                metadatas=metadatas,
-            )
+            self._revision += 1
+            # Chroma refuses more than a few thousand chunks in one call
+            size = self._client.get_max_batch_size()
+            for start in range(0, len(ids), size):
+                part = slice(start, start + size)
+                self._collection.upsert(
+                    ids=ids[part],
+                    documents=documents[part],
+                    embeddings=embeddings[part],
+                    metadatas=metadatas[part],
+                )
             logger.info(f"Added {len(chunks)} chunks to collection '{self._collection_name}'")
         except Exception as e:
             raise VectorStoreError("add_documents", str(e)) from e
@@ -269,6 +288,7 @@ class ChromaVectorStore:
             ids = result["ids"]
             if ids:
                 self._collection.delete(ids=ids)
+                self._revision += 1
                 logger.info(f"Deleted {len(ids)} chunks for document {document_id}")
             return len(ids)
         except Exception as e:
@@ -312,6 +332,38 @@ class ChromaVectorStore:
         """
         try:
             self._collection.delete(ids=doc_ids)
+            self._revision += 1
             logger.info(f"Deleted {len(doc_ids)} documents")
         except Exception as e:
             raise VectorStoreError("delete_documents", str(e)) from e
+
+    def get_index_chunks(self) -> list[Chunk]:
+        """
+        Read every chunk of the current collection for the keyword index.
+
+        Returns:
+            Chunks with their stored document metadata.
+        """
+        try:
+            result = self._collection.get(include=["documents", "metadatas"])
+        except Exception as e:
+            raise VectorStoreError("get_index_chunks", str(e)) from e
+
+        chunks: list[Chunk] = []
+        for chroma_id, content, metadata in zip(
+            result.get("ids") or [],
+            result.get("documents") or [],
+            result.get("metadatas") or [],
+            strict=True,
+        ):
+            meta = dict(metadata or {})
+            chunks.append(
+                Chunk(
+                    content=content or "",
+                    metadata=meta,
+                    document_id=str(meta.get("document_id", "")),
+                    chunk_id=str(meta.get("chunk_id") or chroma_id),
+                    chunk_index=int(meta.get("chunk_index", 0)),
+                )
+            )
+        return chunks

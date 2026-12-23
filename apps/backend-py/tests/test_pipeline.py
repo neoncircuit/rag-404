@@ -78,6 +78,61 @@ class TestRAGPipeline:
         result = pipeline.ingest(str(tmp_path / "docs"))
         assert result.documents_loaded == 2
 
+    def test_multi_page_pdf_is_one_document_and_keeps_page_numbers(self, pipeline, tmp_path, monkeypatch):
+        pdf = tmp_path / "case.pdf"
+        pdf.write_bytes(b"%PDF-1.4 multi page")
+        header = "IN THE COURT OF APPEAL FOR THE DISTRICT OF COLUMBIA " * 4
+        page_one = header + " ".join(f"Page one sentence {i} states a fact." for i in range(1, 40))
+        page_two = header + " ".join(f"Page two sentence {i} states another fact." for i in range(1, 40))
+        monkeypatch.setattr(
+            "src.rag.ingestion.extract_pages_from_pdf",
+            lambda _path: ([(page_one, 1), (page_two, 2)], 2),
+        )
+
+        result = pipeline.ingest(str(pdf), original_name="case.pdf")
+        documents = pipeline._vectorstore.list_documents()
+        chunks = pipeline._vectorstore.get_index_chunks()
+
+        assert len(documents) == 1
+        assert documents[0]["filename"] == "case.pdf"
+        assert documents[0]["chunk_count"] == result.chunks_created
+        assert {chunk.metadata["page"] for chunk in chunks} == {1, 2}
+        assert [chunk.chunk_index for chunk in chunks] == list(range(result.chunks_created))
+        assert len({chunk.chunk_id for chunk in chunks}) == len(chunks)
+
+    def test_same_content_twice_under_another_name_replaces_the_copy(self, pipeline, tmp_path):
+        first = tmp_path / "first.txt"
+        second = tmp_path / "renamed-copy.txt"
+        text = " ".join(f"Clause {i} protects confidential records." for i in range(1, 80))
+        first.write_text(text)
+        second.write_text(text)
+
+        first_result = pipeline.ingest(str(first), original_name="first.txt", chunk_size=200)
+        second_result = pipeline.ingest(str(second), original_name="renamed-copy.txt", chunk_size=200)
+
+        documents = pipeline._vectorstore.list_documents()
+        assert len(documents) == 1
+        assert documents[0]["filename"] == "renamed-copy.txt"
+        assert documents[0]["chunk_count"] == first_result.chunks_created == second_result.chunks_created
+        assert pipeline._vectorstore.get_collection_stats()["document_count"] == second_result.chunks_created
+
+    def test_failed_embedding_keeps_the_old_copy(self, pipeline, tmp_path, mock_embedding):
+        first = tmp_path / "first.txt"
+        second = tmp_path / "second.txt"
+        text = " ".join(f"Clause {i} protects confidential records." for i in range(1, 80))
+        first.write_text(text)
+        second.write_text(text)  # Same content, so this would replace the first copy
+        first_result = pipeline.ingest(str(first), original_name="first.txt", chunk_size=200)
+        before = pipeline._vectorstore.list_documents()
+
+        mock_embedding.embed_documents.side_effect = RuntimeError("embedding failed")
+        with pytest.raises(RuntimeError, match="embedding failed"):
+            pipeline.ingest(str(second), original_name="second.txt", chunk_size=200)
+
+        after = pipeline._vectorstore.list_documents()
+        assert after == before
+        assert after[0]["chunk_count"] == first_result.chunks_created
+
     def test_query_after_ingest(self, pipeline, tmp_path):
         doc = tmp_path / "test.txt"
         doc.write_text(
@@ -280,20 +335,103 @@ class TestRAGPipeline:
         doc.write_text("HIPAA privacy rules protect patient data. Error code PROD-SKU-7842X is documented here.")
         pipeline.ingest(str(doc))
 
-        assert len(pipeline._bm25._chunks) > 0
-
         response = pipeline.query("PROD-SKU-7842X", use_hybrid=True)
         assert isinstance(response, RAGResponse)
         assert len(response.answer) > 0
+        assert len(pipeline._bm25._chunks) > 0
 
-    def test_ingest_populates_bm25(self, pipeline, tmp_path) -> None:
-        """Ingestion adds chunks to BM25 index."""
+    def test_hybrid_search_builds_bm25_from_the_store(self, pipeline, tmp_path) -> None:
+        """The keyword index is built from the vector store, not during ingest()."""
         doc = tmp_path / "test.txt"
         doc.write_text("Test document about machine learning algorithms.")
         pipeline.ingest(str(doc))
+        assert pipeline._bm25._chunks == []
 
         results = pipeline._bm25.retrieve("machine learning", n_results=3)
         assert len(results) > 0
+
+    @pytest.mark.parametrize("path", ["query", "query_stream"])
+    def test_hybrid_search_follows_add_restart_and_delete(self, pipeline, mock_llm, mock_embedding, tmp_path, path):
+        """Keyword search sees an added document, survives a restart, and drops a deleted one."""
+        from src.rag.vectorstore import ChromaVectorStore
+
+        doc = tmp_path / "test.txt"
+        doc.write_text("Error code PROD-SKU-7842X is documented here for the court.")
+        pipeline.ingest(str(doc))
+
+        if path == "query":
+            with patch.object(pipeline._retriever, "retrieve_with_threshold", return_value=[]):
+                assert pipeline.query("PROD-SKU-7842X", use_hybrid=True).sources
+        else:
+            with patch.object(pipeline._retriever, "retrieve_with_threshold", return_value=[]):
+                stream = pipeline.query_stream("PROD-SKU-7842X", use_hybrid=True)
+                list(stream)
+                assert stream.sources
+
+        restarted = RAGPipeline(
+            llm_client=mock_llm,
+            embedding_client=mock_embedding,
+            vectorstore=ChromaVectorStore(
+                persist_directory=str(tmp_path / "chroma"),
+                collection_name="test",
+            ),
+        )
+        with patch.object(restarted._retriever, "retrieve_with_threshold", return_value=[]):
+            if path == "query":
+                assert restarted.query("PROD-SKU-7842X", use_hybrid=True).sources
+            else:
+                stream = restarted.query_stream("PROD-SKU-7842X", use_hybrid=True)
+                list(stream)
+                assert stream.sources
+
+        for document in restarted._vectorstore.list_documents():
+            restarted._vectorstore.delete_by_document_id(document["document_id"])
+        with patch.object(restarted._retriever, "retrieve_with_threshold", return_value=[]):
+            if path == "query":
+                assert restarted.query("PROD-SKU-7842X", use_hybrid=True).sources == []
+            else:
+                stream = restarted.query_stream("PROD-SKU-7842X", use_hybrid=True)
+                list(stream)
+                assert stream.sources == []
+
+    def test_hybrid_search_does_not_mix_collections(self, pipeline, tmp_path) -> None:
+        """Switching collections rebuilds the keyword index for the current one."""
+        doc = tmp_path / "test.txt"
+        doc.write_text("Error code PROD-SKU-7842X is documented here.")
+        pipeline.ingest(str(doc))
+        pipeline._vectorstore.create_collection("other")
+
+        with patch.object(pipeline._retriever, "retrieve_with_threshold", return_value=[]):
+            pipeline._vectorstore.switch_collection("other")
+            assert pipeline.query("PROD-SKU-7842X", use_hybrid=True).sources == []
+            stream = pipeline.query_stream("PROD-SKU-7842X", use_hybrid=True)
+            list(stream)
+            assert stream.sources == []
+
+            pipeline._vectorstore.switch_collection("test")
+            assert pipeline.query("PROD-SKU-7842X", use_hybrid=True).sources
+
+    def test_hybrid_off_builds_no_keyword_index(self, pipeline, tmp_path, monkeypatch) -> None:
+        """No keyword index work is done while hybrid search is off."""
+        calls: list[int] = []
+        original = pipeline._vectorstore.get_index_chunks
+
+        def tracked():
+            calls.append(1)
+            return original()
+
+        monkeypatch.setattr(pipeline._vectorstore, "get_index_chunks", tracked)
+        doc = tmp_path / "test.txt"
+        doc.write_text("Test document about machine learning algorithms.")
+        pipeline.ingest(str(doc))
+        pipeline.query("What does it say?")
+        list(pipeline.query_stream("What does it say?"))
+        pipeline.query("What does it say?", use_hybrid=False)
+        list(pipeline.query_stream("What does it say?", use_hybrid=False))
+
+        assert calls == []
+        assert pipeline._bm25._chunks == []
+        assert pipeline._bm25._bm25 is None
 
     def test_query_with_hyde_enabled(self, pipeline, mock_llm, tmp_path) -> None:
         """use_hyde=True transforms dense retrieval query via HyDE."""

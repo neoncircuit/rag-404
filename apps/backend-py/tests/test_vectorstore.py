@@ -113,6 +113,26 @@ class TestChromaVectorStore:
         with pytest.raises(VectorStoreError):
             store.add_documents(sample_chunks, [[0.1, 0.2]])  # Wrong count
 
+    def test_more_chunks_than_one_chroma_call_allows(self, store, monkeypatch):
+        """A long document is stored and deleted completely."""
+        monkeypatch.setattr(store._client, "get_max_batch_size", lambda: 4)
+        chunks = [Chunk(content=f"Clause {i}", document_id="long", chunk_index=i) for i in range(10)]
+        calls = []
+        original = store._collection.upsert
+        monkeypatch.setattr(store._collection, "upsert", lambda **kw: (calls.append(len(kw["ids"])), original(**kw)))
+        store.add_documents(chunks, [[0.1, float(i), 0.3] for i in range(10)])
+        assert calls == [4, 4, 2]
+        assert store.list_documents()[0]["chunk_count"] == 10
+        assert store.delete_by_document_id("long") == 10
+        assert store.list_documents() == []
+
+    def test_keyword_index_version_sees_another_program(self, store, tmp_path, sample_chunks, sample_embeddings):
+        """Streamlit and the API may have the same folder open."""
+        before = store.keyword_index_version
+        other = ChromaVectorStore(persist_directory=str(tmp_path / "chroma"), collection_name="test")
+        other.add_documents(sample_chunks, sample_embeddings)
+        assert store.keyword_index_version != before
+
     def test_upsert_idempotent(self, store, sample_chunks, sample_embeddings):
         store.add_documents(sample_chunks, sample_embeddings)
         store.add_documents(sample_chunks, sample_embeddings)  # Upsert same IDs

@@ -26,6 +26,23 @@ _OCR_DOCS_HINT = (
 )
 
 
+def _content_document_id(file_path: str) -> str:
+    """
+    Build a document id from the file's bytes only, not its path or name.
+
+    Args:
+        file_path: Path to the file to hash.
+
+    Returns:
+        Hex digest shared by every Document loaded from this file.
+    """
+    digest = hashlib.md5()
+    with Path(file_path).open("rb") as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
 @dataclass
 class Document:
     """
@@ -139,7 +156,7 @@ class DocumentLoader:
             ):
                 backend = str(ocr_cfg.get("backend", "none"))
                 language = str(ocr_cfg.get("language", "eng"))
-                logger.info(f"OCR trigger matched for {file_path} (status={quality['status']}, backend={backend})")
+                logger.info(f"OCR trigger matched (status={quality['status']}, backend={backend})")
                 documents = self._load_pdf_via_ocr(
                     file_path,
                     backend=backend,
@@ -150,8 +167,8 @@ class DocumentLoader:
                     documents[0].metadata.get("total_pages", total_pages) if documents else total_pages,
                 )
 
-            self._warn_pdf_quality(file_path, quality)
-            logger.info(f"Loaded PDF: {file_path} ({len(documents)} pages with text)")
+            self._warn_pdf_quality(quality)
+            logger.info(f"Loaded PDF ({len(documents)} pages with text)")
             return documents
         except DocumentIngestionError:
             raise
@@ -214,6 +231,7 @@ class DocumentLoader:
             List of Document objects with citation metadata.
         """
         documents: list[Document] = []
+        document_id = _content_document_id(file_path)
         for text, page_number in pages:
             metadata: dict[str, Any] = {
                 "source": str(file_path),
@@ -223,7 +241,7 @@ class DocumentLoader:
             }
             if ocr_backend:
                 metadata["ocr_backend"] = ocr_backend
-            documents.append(Document(content=text, metadata=metadata))
+            documents.append(Document(content=text, metadata=metadata, document_id=document_id))
         return documents
 
     @staticmethod
@@ -299,16 +317,15 @@ class DocumentLoader:
         }
 
     @staticmethod
-    def _warn_pdf_quality(file_path: str, report: dict) -> None:
+    def _warn_pdf_quality(report: dict) -> None:
         """
         Log warnings when PDF text extraction looks poor or empty.
 
         Args:
-            file_path: Path to the PDF file.
             report: Quality report from ``assess_pdf_quality``.
         """
         if report["status"] in ("critical", "warning"):
-            logger.warning(f"PDF {file_path}: {report['message']}")
+            logger.warning(f"PDF text quality: {report['message']}")
 
     def load_text(self, file_path: str) -> list[Document]:
         """
@@ -330,7 +347,7 @@ class DocumentLoader:
             if not content.strip():
                 raise DocumentIngestionError(file_path, "File is empty")
 
-            logger.info(f"Loaded text: {file_path} ({len(content)} chars)")
+            logger.info(f"Loaded text ({len(content)} chars)")
             return [
                 Document(
                     content=content,
@@ -339,6 +356,7 @@ class DocumentLoader:
                         "file_type": "txt",
                         "char_count": len(content),
                     },
+                    document_id=_content_document_id(file_path),
                 )
             ]
         except DocumentIngestionError:
@@ -361,7 +379,7 @@ class DocumentLoader:
             if not content.strip():
                 raise DocumentIngestionError(file_path, "File is empty")
 
-            logger.info(f"Loaded markdown: {file_path} ({len(content)} chars)")
+            logger.info(f"Loaded markdown ({len(content)} chars)")
             return [
                 Document(
                     content=content,
@@ -370,6 +388,7 @@ class DocumentLoader:
                         "file_type": "markdown",
                         "char_count": len(content),
                     },
+                    document_id=_content_document_id(file_path),
                 )
             ]
         except DocumentIngestionError:
@@ -400,7 +419,7 @@ class DocumentLoader:
             if not content.strip():
                 raise DocumentIngestionError(file_path, "Document has no text content")
 
-            logger.info(f"Loaded DOCX: {file_path} ({len(paragraphs)} paragraphs)")
+            logger.info(f"Loaded DOCX ({len(paragraphs)} paragraphs)")
             return [
                 Document(
                     content=content,
@@ -409,6 +428,7 @@ class DocumentLoader:
                         "file_type": "docx",
                         "paragraph_count": len(paragraphs),
                     },
+                    document_id=_content_document_id(file_path),
                 )
             ]
         except DocumentIngestionError:

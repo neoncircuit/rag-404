@@ -11,7 +11,7 @@ from src.llm.embedding_client import LocalEmbeddingClient
 from src.prompt_engineering.templates import RAGPromptTemplate
 from src.rag.answer_stream import AnswerStream
 from src.rag.bm25_retriever import BM25Retriever, fuse_rrf
-from src.rag.chunker import TextChunker
+from src.rag.chunker import TextChunker, renumber_chunks
 from src.rag.content_validator import ContentValidator
 from src.rag.context_assembler import ContextAssembler
 from src.rag.hyde import HyDETransformer
@@ -109,7 +109,7 @@ class RAGPipeline:
         self._hyde = HyDETransformer(llm_client)
         self._sanitizer = InputSanitizer()
         self._reranker = CrossEncoderReranker()
-        self._bm25 = BM25Retriever()
+        self._bm25 = BM25Retriever(self._vectorstore)
         self._security_logger = SecurityAuditLogger()
         self._content_validator = ContentValidator(audit_logger=self._security_logger)
         self._retrieval_filter = RetrievalSecurityFilter(self._sanitizer, audit_logger=self._security_logger)
@@ -273,7 +273,7 @@ class RAGPipeline:
                     document_id=doc.document_id,
                     metadata=doc.metadata,
                 )
-                all_chunks.extend(chunks)
+                all_chunks.extend(renumber_chunks(chunks, len(all_chunks)))
 
             if not all_chunks:
                 result = IngestResult(
@@ -292,14 +292,13 @@ class RAGPipeline:
             texts = [chunk.content for chunk in all_chunks]
             embeddings = self._embedding.embed_documents(texts)
 
-            # Store in vector store
+            # Store only after new embeddings succeeded, replacing earlier copies
+            for document_id in {chunk.document_id for chunk in all_chunks}:
+                self._vectorstore.delete_by_document_id(document_id)
             self._vectorstore.add_documents(all_chunks, embeddings)
 
-            # Index in BM25 for hybrid search
-            self._bm25.add_documents(all_chunks)
-
             elapsed = time.perf_counter() - start
-            logger.info(f"Ingested {file_path}: {len(documents)} docs, {len(all_chunks)} chunks in {elapsed:.2f}s")
+            logger.info(f"Ingested {len(documents)} docs, {len(all_chunks)} chunks in {elapsed:.2f}s")
 
             result = IngestResult(
                 documents_loaded=len(documents),

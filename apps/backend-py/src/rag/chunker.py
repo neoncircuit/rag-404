@@ -35,6 +35,28 @@ class Chunk:
             ).hexdigest()
 
 
+def renumber_chunks(chunks: list[Chunk], start_index: int = 0) -> list[Chunk]:
+    """
+    Give chunks consecutive indexes across a whole file and fresh ids.
+
+    Args:
+        chunks: Chunks from one page or part of a file.
+        start_index: Index for the first chunk.
+
+    Returns:
+        New Chunk objects numbered from start_index.
+    """
+    return [
+        Chunk(
+            content=chunk.content,
+            metadata=chunk.metadata,
+            document_id=chunk.document_id,
+            chunk_index=start_index + offset,
+        )
+        for offset, chunk in enumerate(chunks)
+    ]
+
+
 class TextChunker:
     """
     Split text into overlapping chunks using various strategies.

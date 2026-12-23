@@ -84,6 +84,39 @@ class TestDocumentLoader:
         with pytest.raises(DocumentIngestionError, match="Not a directory"):
             loader.load_directory("/nonexistent/dir")
 
+    def test_loader_logs_do_not_contain_the_file_path(self, loader, tmp_path, monkeypatch, caplog):
+        text = tmp_path / "secret-case.txt"
+        text.write_text("Some text to load.")
+        pdf = tmp_path / "secret-case.pdf"
+        pdf.write_bytes(b"%PDF-1.4")
+        monkeypatch.setattr("src.rag.ingestion.extract_pages_from_pdf", lambda _path: ([("Page text.", 1)], 1))
+
+        with caplog.at_level("DEBUG"):
+            loader.load(str(text))
+            loader.load(str(pdf))
+
+        assert str(tmp_path) not in caplog.text
+        assert "secret-case" not in caplog.text
+
+    def test_pdf_pages_share_content_id_independent_of_path_and_name(self, loader, tmp_path, monkeypatch):
+        first = tmp_path / "first.pdf"
+        second = tmp_path / "second.pdf"
+        other = tmp_path / "other.pdf"
+        first.write_bytes(b"%PDF-1.4 same content")
+        second.write_bytes(b"%PDF-1.4 same content")
+        other.write_bytes(b"%PDF-1.4 different content")
+        pages = [("Same header. Page one.", 1), ("Same header. Page two.", 2)]
+        monkeypatch.setattr("src.rag.ingestion.extract_pages_from_pdf", lambda _path: (pages, 2))
+
+        first_docs = loader.load(str(first))
+        second_docs = loader.load(str(second))
+        other_docs = loader.load(str(other))
+
+        assert len(first_docs) == 2
+        assert len({doc.document_id for doc in first_docs}) == 1
+        assert first_docs[0].document_id == second_docs[0].document_id
+        assert first_docs[0].document_id != other_docs[0].document_id
+
 
 class TestPDFQuality:
     def test_assess_empty_pdf(self):
