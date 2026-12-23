@@ -81,6 +81,7 @@ Block all outbound traffic for the application process.
 
 - ChromaDB anonymous telemetry is **disabled** in `ChromaVectorStore` via `Settings(anonymized_telemetry=False)`.
 - Next.js telemetry, update checks and agent rules are **off** in `next.config.ts` and `scripts/next.mjs`; the build and dev server point the npm registry at an unreachable loopback address.
+- Hugging Face usage reporting is **off** (`HF_HUB_DISABLE_TELEMETRY`, set in `config/__init__.py`). Embedding and reranker models load from disk first and are downloaded only when missing.
 - The application itself does not implement usage analytics or phone-home checks.
 - Third-party packages may still behave differently if you bypass the project wrappers; prefer the provided `ChromaVectorStore` and air-gap options above.
 

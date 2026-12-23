@@ -465,3 +465,7 @@ Tested against two CDC public domain documents: the 2016 opioid prescribing guid
 - **Next.js phones home even with telemetry off**: `next dev` and `next build` still connected to `registry.npmjs.org` with telemetry disabled.
   - **Why:** Next's telemetry switch does not cover its update/agent checks or the package-manager registry lookup. `pnpm` also exports its own registry, so it has to be overwritten for the child process.
   - **How to apply:** Set `agentRules: false` and `experimental.agentUpgrade: false` in `next.config.ts`, and set `npm_config_registry=http://127.0.0.1:9/` in `scripts/next.mjs` after pnpm's environment. Verify with `strace` connect logging that both build and dev only touch loopback.
+
+- **A model on disk does not mean offline**: `huggingface_hub` asked `huggingface.co` for a list of AI agents once a day, and the reranker looked its model up online at every load.
+  - **Why:** Both requests only appear in the log of a fresh machine or go unnoticed, because everything still works with internet. A 24-hour cache file in `~/.cache/huggingface` hides the first one.
+  - **How to apply:** Load every Hugging Face model with `local_files_only=True` first. After adding or updating a model library, start the app with an empty `HF_HOME` and log its connections with `strace -f -e trace=connect`.

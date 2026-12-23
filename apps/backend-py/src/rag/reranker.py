@@ -55,7 +55,12 @@ class CrossEncoderReranker:
         try:
             from sentence_transformers import CrossEncoder
 
-            self._model = CrossEncoder(self._model_name, cache_folder=self._cache_dir)
+            # Without local_files_only, every load asks huggingface.co about the model
+            try:
+                self._model = CrossEncoder(self._model_name, cache_folder=self._cache_dir, local_files_only=True)
+            except OSError:
+                logger.info(f"Reranker not cached locally, downloading: {self._model_name}")
+                self._model = CrossEncoder(self._model_name, cache_folder=self._cache_dir)
             logger.info(f"Loaded cross-encoder reranker: {self._model_name}")
         except Exception as e:
             logger.warning(f"Failed to load cross-encoder model: {e}")

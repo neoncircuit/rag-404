@@ -10,6 +10,9 @@ import yaml
 CONFIG_DIR = Path(__file__).parent
 PROJECT_ROOT = CONFIG_DIR.resolve().parents[2]
 
+# Read when huggingface_hub is first imported. Without it, loading a model contacts huggingface.co once a day
+os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
+
 
 def resolve_path(path: str | Path) -> Path:
     """
