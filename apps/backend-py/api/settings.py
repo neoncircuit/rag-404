@@ -18,17 +18,17 @@ class WebSettings:
     Address of the local server and what it accepts.
 
     Args:
-        host: Loopback address to listen on.
+        host: Address to listen on. Loopback, except 0.0.0.0 in container mode.
         port: Port to listen on.
         allowed_hosts: Host names accepted in the ``Host`` header, without a port.
-        dev_origin: Extra origin accepted while the frontend runs on its own dev server.
+        dev: Accept the live Next.js page on ``port + 1`` for both local names.
         max_upload_mb: Largest accepted upload, used by the document endpoints.
     """
 
     host: str = "127.0.0.1"
     port: int = 8404
     allowed_hosts: tuple[str, ...] = ("127.0.0.1", "localhost")
-    dev_origin: str | None = None
+    dev: bool = False
     max_upload_mb: int = 50
 
     @property
@@ -44,16 +44,25 @@ class WebSettings:
         ``Origin`` header values of the app's own pages.
         """
         own = {f"http://{value}" for value in self.host_headers}
-        return frozenset(own | {self.dev_origin} if self.dev_origin else own)
+        if self.dev:
+            own |= {f"http://127.0.0.1:{self.port + 1}", f"http://localhost:{self.port + 1}"}
+        return frozenset(own)
 
 
-def load_web_settings() -> WebSettings:
+def load_web_settings(*, dev: bool = False, container: bool = False) -> WebSettings:
     """
     Load the ``web:`` section, with ``WEB_PORT`` on top.
+
+    Args:
+        dev: Accept the live page's origins.
+        container: Listen on ``0.0.0.0`` inside a container.
 
     Returns:
         Validated settings.
     """
+    if dev and container:
+        raise InvalidArgumentError("--dev/--container", "cannot be used together")
+
     web = get_model_config().get("web", {})
     defaults = WebSettings()
 
@@ -70,9 +79,9 @@ def load_web_settings() -> WebSettings:
         raise InvalidArgumentError("WEB_PORT", f"must be between 1 and {MAX_PORT}")
 
     return WebSettings(
-        host=host,
+        host="0.0.0.0" if container else host,
         port=port,
         allowed_hosts=tuple(web.get("allowed_hosts", defaults.allowed_hosts)),
-        dev_origin=web.get("dev_origin"),
+        dev=dev,
         max_upload_mb=web.get("max_upload_mb", defaults.max_upload_mb),
     )

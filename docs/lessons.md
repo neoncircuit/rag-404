@@ -457,3 +457,11 @@ Tested against two CDC public domain documents: the 2016 opioid prescribing guid
 - **Try a whole conversation with the real model**: every test passed, but after one refused question the chat could refuse normal questions too (found in `p5-web-serve`, fixed in `p5-refusal-history`).
   - **Why:** The query rewriter sometimes turned new questions back into the refused one. Fake pipelines have no rewriter, and single questions never reach it.
   - **How to apply:** Before a demo, ask at least four questions in one chat, with a refusal in the middle and a normal question after it.
+
+- **Streaming through Next's dev proxy needs `compress: false`**: with the default compressor the forwarded answer arrived in one piece at the end; disabling compression made it arrive token by token, and Stop reached the API (`busy` returned to `false`).
+  - **Why:** Next's development proxy compressed the `text/event-stream` response, buffering the whole answer. The proxy also gave up after 30 s of silence by default, which a slow local model can exceed.
+  - **How to apply:** In `next.config.ts` development mode keep `compress: false` and `experimental.proxyTimeout: 600_000`; re-test streaming through 8405 after changing the Next config.
+
+- **Next.js phones home even with telemetry off**: `next dev` and `next build` still connected to `registry.npmjs.org` with telemetry disabled.
+  - **Why:** Next's telemetry switch does not cover its update/agent checks or the package-manager registry lookup. `pnpm` also exports its own registry, so it has to be overwritten for the child process.
+  - **How to apply:** Set `agentRules: false` and `experimental.agentUpgrade: false` in `next.config.ts`, and set `npm_config_registry=http://127.0.0.1:9/` in `scripts/next.mjs` after pnpm's environment. Verify with `strace` connect logging that both build and dev only touch loopback.

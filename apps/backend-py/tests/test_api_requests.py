@@ -46,10 +46,46 @@ def test_own_pages_are_accepted(name: str) -> None:
     assert client.post("/api/chat", json={"question": "Why?"}, headers=headers).status_code == 200
 
 
-def test_dev_origin_is_added_to_the_apps_own() -> None:
-    """The dev server's origin does not replace the normal one."""
-    origins = WebSettings(dev_origin="http://localhost:3000").origins
-    assert origins == {"http://localhost:3000", "http://localhost:8404", "http://127.0.0.1:8404"}
+def test_dev_origins_are_added_only_in_dev_mode() -> None:
+    """The live page's two origins are accepted only when dev mode sets dev."""
+    assert WebSettings().origins == {"http://localhost:8404", "http://127.0.0.1:8404"}
+    assert WebSettings(dev=True).origins == {
+        "http://localhost:8404",
+        "http://127.0.0.1:8404",
+        "http://localhost:8405",
+        "http://127.0.0.1:8405",
+    }
+
+
+@pytest.mark.parametrize("name", ["127.0.0.1", "localhost"])
+def test_dev_page_origins_are_accepted_in_dev_mode(name: str) -> None:
+    """Both names of the live page can call the API while it runs with dev mode."""
+    from fastapi.testclient import TestClient
+
+    app = create_app(WebSettings(dev=True), FakeServices())
+    client = TestClient(app, base_url=BASE_URL)
+    headers = {"origin": f"http://{name}:8405", "sec-fetch-site": "same-site"}
+    assert client.get("/api/health", headers=headers).json() == {"status": "ok"}
+    assert client.post("/api/chat", json={"question": "Why?"}, headers=headers).status_code == 200
+
+
+@pytest.mark.parametrize("name", ["127.0.0.1", "localhost"])
+def test_dev_page_origins_are_refused_without_dev_mode(name: str) -> None:
+    """Without dev mode the live page is foreign."""
+    client = make_client(FakeServices())
+    reply = client.get("/api/health", headers={"origin": f"http://{name}:8405"})
+    assert reply.status_code == 403
+    assert reply.json()["error"]["code"] == "forbidden_origin"
+
+
+@pytest.mark.parametrize("origin", ["http://evil.example:8405", "http://127.0.0.1:3000", "http://127.0.0.1:8406"])
+def test_dev_mode_refuses_other_origins(origin: str) -> None:
+    """Only the live page's two origins are added in dev mode."""
+    from fastapi.testclient import TestClient
+
+    app = create_app(WebSettings(dev=True), FakeServices())
+    client = TestClient(app, base_url=BASE_URL)
+    assert client.get("/api/health", headers={"origin": origin}).status_code == 403
 
 
 LIMITS = [

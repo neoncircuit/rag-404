@@ -1,3 +1,12 @@
+FROM node:24-slim AS frontend
+
+WORKDIR /app/apps/frontend-ts
+RUN npm install -g pnpm@10.28.0
+COPY apps/frontend-ts/package.json apps/frontend-ts/pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY apps/frontend-ts/ ./
+RUN node scripts/next.mjs build
+
 FROM python:3.11-slim
 
 WORKDIR /app
@@ -12,16 +21,15 @@ COPY apps/backend-py/requirements.txt /app/apps/backend-py/requirements.txt
 RUN pip install --no-cache-dir -r /app/apps/backend-py/requirements.txt
 
 COPY apps/backend-py/ /app/apps/backend-py/
+COPY --from=frontend /app/apps/frontend-ts/out /app/apps/frontend-ts/out
 
 # Create necessary directories at the repository root.
 RUN mkdir -p /app/models /app/data/cache /app/data/embeddings /app/data/outputs /app/data/prompts
 
 WORKDIR /app/apps/backend-py
-EXPOSE 8501
+ENV PYTHONUNBUFFERED=1
+EXPOSE 8404
 
-HEALTHCHECK CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health')" || exit 1
+HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=12 CMD python -c "import os, urllib.request; port = os.environ.get('WEB_PORT', '8404'); urllib.request.urlopen(f'http://127.0.0.1:{port}/api/health')" || exit 1
 
-ENTRYPOINT ["python", "-m", "streamlit", "run", "src/app/streamlit_app.py", \
-             "--server.port=8501", \
-             "--server.address=0.0.0.0", \
-             "--browser.gatherUsageStats=false"]
+ENTRYPOINT ["python", "-m", "api", "--container"]

@@ -146,3 +146,28 @@ def test_server_never_listens_on_the_network(monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setattr("api.settings.get_model_config", lambda: {"web": {"host": "0.0.0.0"}})
     with pytest.raises(InvalidArgumentError):
         load_web_settings()
+
+
+def test_container_listens_on_all_interfaces(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Container mode sets 0.0.0.0 without allowing it in the config."""
+    monkeypatch.delenv("WEB_PORT", raising=False)
+    assert load_web_settings().host == "127.0.0.1"
+    assert load_web_settings(container=True).host == "0.0.0.0"
+    monkeypatch.setattr("api.settings.get_model_config", lambda: {"web": {"host": "0.0.0.0"}})
+    with pytest.raises(InvalidArgumentError):
+        load_web_settings(container=True)
+
+
+def test_dev_and_container_cannot_be_combined() -> None:
+    """The two options are mutually exclusive."""
+    with pytest.raises(InvalidArgumentError):
+        load_web_settings(dev=True, container=True)
+
+
+@pytest.mark.parametrize("argv", [["--dev", "--container"], ["--container", "--dev"]])
+def test_cli_rejects_both_options(argv: list[str]) -> None:
+    """argparse stops before loading anything."""
+    from api.__main__ import parse_args
+
+    with pytest.raises(SystemExit):
+        parse_args(argv)

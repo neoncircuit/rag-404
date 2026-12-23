@@ -6,9 +6,23 @@ The Streamlit-based desktop application provides a chat interface for querying d
 
 ## Running the App
 
+The main app is now the Next.js web page started by `./run.sh` on `http://127.0.0.1:8404` (see `README.md` and `docs/setup_guide.md`). Streamlit remains for this module and for adding documents until `p5-web-documents`.
+
 ### Via Launcher Script (Recommended)
 
-Launch the application using the provided launcher script, which validates the environment and auto-selects an available port (8501-8510) (run inside `apps/backend-py/`):
+Start the Streamlit app with the repo launcher, which validates the environment and keeps the 8501-8510 port search:
+```bash
+./run.sh --streamlit
+```
+
+Or use the Make shortcut for the same launch:
+```bash
+make streamlit
+```
+
+### Via Launcher Script Directly (run inside `apps/backend-py/`)
+
+Launch the application using the Streamlit launcher script, which auto-selects an available port (8501-8510):
 ```bash
 python examples/streamlit_launcher.py
 ```
@@ -27,9 +41,9 @@ python -m streamlit run src/app/streamlit_app.py --server.port 8502
 
 ### Via Docker
 
-Build and start the application container using Docker Compose (auto-selects port in 8501-8510 range):
+Build and start both Compose services (web app on `127.0.0.1:8404`, Streamlit on `127.0.0.1:8501`):
 ```bash
-docker compose up
+docker compose --profile streamlit up
 ```
 
 ## Application Architecture
@@ -83,22 +97,26 @@ pipeline = get_pipeline()  # Creates on first call, reuses after
 
 ## Docker Deployment
 
-The Dockerfile builds a self-contained image:
+The Dockerfile builds the web page in a Node stage and copies only its static output into the Python image:
 
 ```dockerfile
+FROM node:24-slim AS frontend
+# Installs pinned pnpm, installs from pnpm-lock.yaml, builds `out/`
 FROM python:3.11-slim
-# Installs build tools for llama-cpp-python
-# Copies app code
-# Exposes port 8501
+# Installs build tools for llama-cpp-python and Python requirements
+# Copies the backend and only `out/` from the frontend stage
+# Starts `python -m api --container`; health check calls /api/health
 ```
+
+The final image has no Node, `node_modules`, `.venv` or `.env`. Compose publishes the web app only on `127.0.0.1:${WEB_PORT:-8404}` and passes `WEB_PORT` into the container; the container listens on `0.0.0.0` only because of `--container`. It reaches Ollama on the host at `http://host.docker.internal:11434` through `extra_hosts`. Streamlit is a second service using the same image under the `streamlit` profile, published only on `127.0.0.1:8501`.
 
 ### Volume Mounts
 
 ```yaml
 volumes:
-  - ./models:/app/models     # Pre-downloaded models
-  - ./data:/app/data         # Persistent vector store & cache
-  - ./config:/app/config     # Configuration files
+  - ./models:/app/models                            # Pre-downloaded models
+  - ./data:/app/data                                # Persistent vector store & cache
+  - ./apps/backend-py/config:/app/apps/backend-py/config  # Configuration files
 ```
 
 ### Air-Gap Mode
@@ -111,6 +129,8 @@ services:
     network_mode: "none"  # No network access at all
 ```
 
+With `network_mode: "none"` the container cannot reach host Ollama at `host.docker.internal`, so air-gap use needs a local model inside the container or network (for example a mounted GGUF with the `llama_cpp` backend).
+
 ## Configuration
 
 Edit `config/model_config.yaml` to change the LLM backend, model, or default settings.
@@ -120,8 +140,9 @@ Edit `config/model_config.yaml` to change the LLM backend, model, or default set
 - `src/app/streamlit_app.py` - Main application
 - `src/app/components.py` - UI components
 - `src/app/state.py` - Session state management
-- `dockerfile` - Container build
-- `docker-compose.yaml` - Orchestration
+- `dockerfile` - Multi-stage container build (Node page build + Python API)
+- `docker-compose.yaml` - Orchestration (`rag-404` web app, `streamlit` profile)
+- `apps/frontend-ts/scripts/` - dev supervisor and frontend repair/build helpers used by `run.sh`
 
 ## References
 

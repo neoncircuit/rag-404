@@ -6,6 +6,7 @@
 |-----------|---------|-------------|
 | OS | Windows 10, macOS 12, Ubuntu 20.04 | Latest stable |
 | Python | 3.10 | 3.11+ |
+| Node.js + pnpm | 24 + 10.28 (web page build/dev mode) | Latest 24.x + pnpm 10.28 |
 | RAM | 8 GB | 16 GB |
 | Disk Space | 10 GB (for models) | 20 GB |
 | CPU | 4 cores | 8+ cores |
@@ -132,12 +133,22 @@ The `google-genai` and `anthropic` packages are listed in `requirements.txt` and
 
 ### Launch
 
-Start the application using the launcher (auto-repairs environment and auto-selects an available port):
+Start the finished web app on `http://127.0.0.1:8404` (repairs the environment, starts Ollama and builds the page if it changed; Node 24 and pnpm are needed to build or repair the page):
 ```bash
 ./run.sh
 ```
 
-Validate/repair the environment without launching:
+Start the API on 8404 and the live page on `http://127.0.0.1:8405` with reload (always needs Node 24 and pnpm):
+```bash
+./run.sh --dev
+```
+
+Start the Streamlit app (used to add documents until `p5-web-documents`; needs neither Node nor pnpm):
+```bash
+./run.sh --streamlit
+```
+
+Validate/repair the environment without launching (also checks frontend packages, does not build):
 ```bash
 ./run.sh --check
 ```
@@ -160,15 +171,19 @@ flowchart TD
 
 Repairs need the internet; a healthy environment starts offline. The optional `llama-cpp-python` backend is not checked.
 
+For the web page, `run.sh` also restores `apps/frontend-ts/node_modules` from the lockfile when the folder is missing or its lock differs, and runs `next --version`; if Next still fails it repeats the install once with `--force`. When everything works, no network is used. The page is rebuilt only when a hash of its sources, config and lockfile (not tests) differs from the last successful build or `out/index.html` is missing. Without Node or pnpm, an existing built page is still served with a warning; otherwise the launcher stops and says what to install. A port already in use stops web or dev start with a message naming the port and `WEB_PORT`; Streamlit keeps its port search. In `--dev`, stopping either server or pressing Ctrl+C stops both.
+
 Or start it directly with Streamlit (requires manual venv activation and Ollama setup) (run inside `apps/backend-py/`):
 ```bash
 python -m streamlit run src/app/streamlit_app.py
 ```
 
-Or start it via Docker (auto-selects port in 8501-8510 range):
+Or start the web app with Docker Compose on `http://127.0.0.1:8404` (the image contains the built page, starts `python -m api --container` and checks `/api/health`):
 ```bash
 docker compose up
 ```
+
+Compose publishes only `127.0.0.1`; inside the container the API listens on `0.0.0.0` via `--container`, and reaches Ollama on the host at `http://host.docker.internal:11434`. Streamlit is a second service under the `streamlit` profile on `127.0.0.1:8501`; set `COMPOSE_PROFILES=streamlit` to include it.
 
 ## Model Downloads
 

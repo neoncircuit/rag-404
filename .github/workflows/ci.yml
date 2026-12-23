@@ -91,9 +91,45 @@ jobs:
           retention-days: 7
         continue-on-error: true
 
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install dependencies
+        working-directory: apps/frontend-ts
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        working-directory: apps/frontend-ts
+        run: pnpm lint
+
+      - name: Typecheck
+        working-directory: apps/frontend-ts
+        run: pnpm typecheck
+
+      - name: Unit tests
+        working-directory: apps/frontend-ts
+        run: pnpm test
+
+      - name: Build static page
+        working-directory: apps/frontend-ts
+        run: pnpm build
+
   build:
     name: Build Docker Image
-    needs: test
+    needs: [test, frontend]
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/master'
     steps:
@@ -108,12 +144,24 @@ jobs:
           context: .
           file: ./dockerfile
           push: false
+          load: true
           tags: rag-404:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: Test image starts
         run: |
-          docker run --rm -d --name rag-test rag-404:latest || true
-          sleep 5
-          docker stop rag-test 2>/dev/null || true
+          set -euo pipefail
+          docker run --rm -d --name rag-test -p 127.0.0.1:8404:8404 rag-404:latest
+          trap 'docker rm -f rag-test >/dev/null 2>&1 || true' EXIT
+          for i in $(seq 1 60); do
+            status=$(docker inspect -f '{{.State.Health.Status}}' rag-test 2>/dev/null || true)
+            if [ "$status" = "healthy" ]; then
+              echo "Container is healthy"
+              exit 0
+            fi
+            if [ "$status" = "unhealthy" ]; then break; fi
+            sleep 2
+          done
+          docker logs rag-test
+          exit 1

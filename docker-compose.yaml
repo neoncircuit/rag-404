@@ -1,18 +1,48 @@
-version: "3.8"
+x-rag-404: &rag-404
+  build:
+    context: .
+    dockerfile: dockerfile
+  image: rag-404:local
+  volumes:
+    - ./models:/app/models
+    - ./data:/app/data
+    - ./apps/backend-py/config:/app/apps/backend-py/config
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  restart: unless-stopped
 
 services:
   rag-404:
-    build:
-      context: .
-      dockerfile: dockerfile
+    <<: *rag-404
     ports:
-      - "8501-8600:8501"  # Falls back to next available port if 8501 is occupied
-    volumes:
-      - ./models:/app/models          # Mount models from host
-      - ./data:/app/data              # Persist data across restarts
-      - ./apps/backend-py/config:/app/apps/backend-py/config  # Allow config changes without rebuild
+      - "127.0.0.1:${WEB_PORT:-8404}:${WEB_PORT:-8404}"
     environment:
       - PYTHONUNBUFFERED=1
-    restart: unless-stopped
+      - WEB_PORT=${WEB_PORT:-8404}
+      - OLLAMA_HOST=http://host.docker.internal:11434
     # Uncomment below for full air-gap after initial setup:
     # network_mode: "none"
+
+  streamlit:
+    <<: *rag-404
+    profiles: ["streamlit"]
+    entrypoint:
+      - python
+      - -m
+      - streamlit
+      - run
+      - src/app/streamlit_app.py
+      - --server.port=8501
+      - --server.address=0.0.0.0
+      - --browser.gatherUsageStats=false
+    ports:
+      - "127.0.0.1:8501:8501"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - OLLAMA_HOST=http://host.docker.internal:11434
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health')"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 12

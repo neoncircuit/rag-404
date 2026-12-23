@@ -40,14 +40,19 @@ The system accesses the network only for initial setup:
 1. **Model download** (one-time): Ollama pulls from ollama.ai, or GGUF from Hugging Face
 2. **Embedding model download** (one-time): Sentence Transformers from Hugging Face
 3. **pip install** (one-time): Python package installation
+4. **pnpm install** (one-time or repair): frontend packages from the committed `pnpm-lock.yaml`
 
-After setup, the RAG runtime is intended to operate with **zero network connectivity**.
+After setup, the RAG runtime is intended to operate with **zero network connectivity**. Frontend `next dev` and `next build` have update checks, agent rules and telemetry off, and `scripts/next.mjs` sets `npm_config_registry=http://127.0.0.1:9/` so Node's own tooling does not contact `registry.npmjs.org`; a healthy `./run.sh` start does not reinstall or rebuild.
 
 Optional evaluation judges (`gemini`, `anthropic`) are opt-in and cloud-backed. Keep the judge backend on `ollama` for fully local scoring.
 
 ## Air-Gap Deployment
 
 For environments requiring complete network isolation:
+
+### Docker
+
+The `rag-404` service listens on `0.0.0.0` inside the container only because it starts with `--container`; Compose publishes it on loopback only (`127.0.0.1:${WEB_PORT:-8404}:${WEB_PORT:-8404}`). The container reaches host Ollama at `http://host.docker.internal:11434` via `extra_hosts: ["host.docker.internal:host-gateway"]`, which overrides `OLLAMA_HOST=http://localhost:11434` from the root `.env`. Streamlit is a separate service under the `streamlit` profile, published on `127.0.0.1:8501` only. The image contains neither `.env`, `.venv` nor `node_modules`.
 
 ### Option 1: Docker with network_mode: none
 
@@ -58,6 +63,8 @@ services:
   rag-404:
     network_mode: "none"
 ```
+
+This also cuts the container off from host Ollama, so use a local model inside the container or network (for example a mounted GGUF with `llama_cpp`) for air-gap runs.
 
 ### Option 2: Pre-download everything
 
@@ -73,6 +80,7 @@ Block all outbound traffic for the application process.
 ## Telemetry
 
 - ChromaDB anonymous telemetry is **disabled** in `ChromaVectorStore` via `Settings(anonymized_telemetry=False)`.
+- Next.js telemetry, update checks and agent rules are **off** in `next.config.ts` and `scripts/next.mjs`; the build and dev server point the npm registry at an unreachable loopback address.
 - The application itself does not implement usage analytics or phone-home checks.
 - Third-party packages may still behave differently if you bypass the project wrappers; prefer the provided `ChromaVectorStore` and air-gap options above.
 

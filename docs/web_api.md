@@ -23,18 +23,19 @@ sequenceDiagram
 ## Ground rules
 
 1. **No RAG logic in the API.** It checks input, calls `src/` and turns results into JSON. The four security layers stay in the pipeline.
-2. **One origin.** In normal use the API serves the built page and `/api/*` on `http://127.0.0.1:8404`. No CORS headers.
-3. **No outside requests.** FastAPI's `/docs` and `/redoc` pages load scripts from a CDN, so they are switched off (`docs_url=None, redoc_url=None`). FastAPI's own telemetry is switched off too. The page bundles its fonts and icons. Next.js telemetry is off.
-4. **Conversations stay in browser memory.** The page sends history with each question. The server never stores it, and the page does not use `localStorage` or cookies.
-5. **The API never downloads a model.** `OllamaClient.load_model()` pulls a missing model, so the API checks the installed list first and answers 503 `llm_unavailable` instead.
-6. **Cloud judges are not offered in the web app.** The Streamlit evaluation panel is deliberately not carried over; evaluation stays in `scripts/run_eval.py`.
+2. **One origin.** In normal use the API serves the built page and `/api/*` on `http://127.0.0.1:8404`. No CORS headers. With `python -m api --dev`, the API also accepts the live Next.js page on `WEB_PORT + 1` (default 8405) from both `127.0.0.1` and `localhost`; Next forwards `/api/*` to the API only in development, because a static export does not support rewrites. `--dev` and `--container` exclude each other.
+3. **No outside requests.** FastAPI's `/docs` and `/redoc` pages load scripts from a CDN, so they are switched off (`docs_url=None, redoc_url=None`). FastAPI's own telemetry is switched off too. The page bundles its fonts and icons. Next.js telemetry, update checks and agent rules are off, and `scripts/next.mjs` points `npm_config_registry` at an unreachable loopback port so neither `next dev` nor `next build` contacts `registry.npmjs.org`.
+4. **Loopback only, except in a container.** `web.host` must be `127.0.0.1` or `localhost`; a config with `host: 0.0.0.0` is refused. Only the `--container` flag listens on `0.0.0.0`, and Compose publishes the container port on `127.0.0.1` only.
+5. **Conversations stay in browser memory.** The page sends history with each question. The server never stores it, and the page does not use `localStorage` or cookies.
+6. **The API never downloads a model.** `OllamaClient.load_model()` pulls a missing model, so the API checks the installed list first and answers 503 `llm_unavailable` instead.
+7. **Cloud judges are not offered in the web app.** The Streamlit evaluation panel is deliberately not carried over; evaluation stays in `scripts/run_eval.py`.
 
 ## Request checks
 
 | Check | Rule | Failure |
 |---|---|---|
 | `Host` | Must be in `web.allowed_hosts` (default `127.0.0.1` and `localhost` on the app's port). Stops DNS rebinding | 403 `forbidden_origin` |
-| `Origin` | If present, must be the app's own origin. If absent and `Sec-Fetch-Site` is `cross-site` or `same-site`, reject | 403 `forbidden_origin` |
+| `Origin` | If present, must be the app's own origin (`http://127.0.0.1:8404` or `http://localhost:8404`). With `--dev`, also the live page's origins on `WEB_PORT + 1` (default 8405) for both names; any other origin is refused. If absent and `Sec-Fetch-Site` is `cross-site` or `same-site`, reject | 403 `forbidden_origin` |
 | JSON body | Unknown fields rejected; numbers outside the ranges below rejected | 422 `invalid_request` |
 | Upload | One file; `.pdf`, `.txt`, `.md` or `.docx`; at most `web.max_upload_mb` (50), counted while reading | 415 or 413 |
 
@@ -129,14 +130,15 @@ Known bug to fix in `p5-api-documents`: `BM25Retriever` keeps deleted documents 
 
 Messages never include file paths, prompts or document text. After a stream has started, the status is already 200, so the same codes arrive as an `error` event.
 
-## Settings and commands to add
+## Settings and commands
 
 The task that builds each part adds it to `AGENTS.md`, `.env.example` and `config/` in the same change (rule 16).
 
-- `config/model_config.yaml` → `web:` with `host: 127.0.0.1`, `port: 8404`, `allowed_hosts`, `max_upload_mb: 50`, `dev_origin: null` (`p5-api-chat`).
+- `config/model_config.yaml` → `web:` with `host: 127.0.0.1`, `port: 8404`, `allowed_hosts`, `max_upload_mb: 50`. The old `dev_origin` setting is removed; the live page's origins are added only by `--dev` (`p5-api-chat`, `p5-dev-commands`).
 - `.env` → `WEB_PORT=8404` (`p5-api-chat`).
-- `make dev` and `pnpm dev` → API plus the Next.js dev server, which forwards `/api` to the API. Forwarding applies in development only, because a static export does not support it. Check that tokens arrive one by one through it (`p5-dev-commands`).
-- Docker must listen on `0.0.0.0` inside the container, so publish the port as `127.0.0.1:8404:8404`. Today's `docker-compose.yaml` publishes Streamlit on every network interface (`p5-dev-commands`).
+- `python -m api` serves the built page on 8404. `python -m api --dev` reloads on Python/YAML changes in `api/`, `src/` and `config/` and accepts the live page's origins; open answers are given 2 seconds to finish before reload. `python -m api --container` listens on `0.0.0.0` for Docker and is the only way to do so (`p5-dev-commands`).
+- `./run.sh` builds the page if its inputs changed, then serves it on 8404. `make dev`, `pnpm dev` (`apps/frontend-ts/`) and `./run.sh --dev` run the API on 8404 plus the Next.js live page on 8405, with `/api` forwarded to the API; `next.config.ts` disables compression and raises the proxy timeout to 600,000 ms so answers stream token by token. `./run.sh --streamlit` runs Streamlit as before (`p5-dev-commands`).
+- Docker builds the page in a `node:24-slim` stage, copies only `out/` into the Python image, runs `python -m api --container`, and checks `/api/health`. Compose publishes `127.0.0.1:${WEB_PORT:-8404}:${WEB_PORT:-8404}`, sets `OLLAMA_HOST=http://host.docker.internal:11434` with `extra_hosts`, and puts Streamlit under the `streamlit` profile on `127.0.0.1:8501` only (`p5-dev-commands`).
 
 ## Test rules
 

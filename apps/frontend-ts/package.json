@@ -2,7 +2,10 @@
   "name": "rag-404-frontend",
   "type": "module",
   "private": true,
+  "packageManager": "pnpm@10.28.0",
   "scripts": {
+    "dev": "../../run.sh --dev",
+    "dev:page": "node scripts/next.mjs dev --hostname 127.0.0.1 --port 8405",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

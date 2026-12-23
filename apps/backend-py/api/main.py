@@ -17,7 +17,7 @@ from api.jobs import JobLock
 from api.page import add_page, page_policy
 from api.routes import create_router
 from api.services import PipelineServices
-from api.settings import WebSettings
+from api.settings import WebSettings, load_web_settings
 from config import PROJECT_ROOT
 
 PAGE_FOLDER = PROJECT_ROOT / "apps" / "frontend-ts" / "out"
@@ -58,3 +58,13 @@ def create_app(settings: WebSettings, services: PipelineServices, page_folder: P
     app.add_exception_handler(RequestValidationError, invalid_request_handler)
     app.add_exception_handler(HTTPException, http_error_handler)
     return app
+
+
+def create_dev_app() -> FastAPI:
+    """
+    Create the application for uvicorn's reloading development server.
+
+    Returns:
+        Application that accepts the live page's origins.
+    """
+    return create_app(load_web_settings(dev=True), PipelineServices())

@@ -74,7 +74,7 @@ apps/             web app, built during sprint-002 (contract: docs/web_api.md)
   backend-py/     the Python project with its own .venv; also has examples/ and notebooks/
     api/          FastAPI layer over RAGPipeline; no RAG logic
     src/ config/ scripts/ tests/   listed below
-  frontend-ts/    Next.js + TypeScript page, built to static files the API serves
+  frontend-ts/    Next.js + TypeScript page, built to static files the API serves; scripts/ holds dev/build helpers
 src/
   llm/            LLM backends behind LocalLLMBase (Ollama, llama.cpp) + embedding client; create_client() factory
   rag/            pipeline.py orchestrates ingest/query/summarize; chunker, retriever, vectorstore (Chroma),
@@ -100,17 +100,33 @@ Set up a fresh clone (creates `.venv`, installs deps, copies `.env`):
 ```bash
 python apps/backend-py/scripts/setup.py
 ```
-Launch the app (repairs missing, outdated or corrupted dependencies, starts Ollama, pulls default model, picks a free port); `make dev` does the same:
+Launch the finished web app on `http://127.0.0.1:8404` (repairs missing, outdated or corrupted dependencies, starts Ollama, pulls default model, builds the page if it changed; Node 24 and pnpm are needed to build or repair the page):
 ```bash
 ./run.sh
 ```
-Validate the environment without launching:
+Start the API on 8404 and the live page on `http://127.0.0.1:8405` with reload (same environment checks; always needs Node 24 and pnpm); `make dev` and `pnpm dev` (run inside `apps/frontend-ts/`) do the same:
+```bash
+./run.sh --dev
+```
+Start the Streamlit app (needs neither Node nor pnpm; still used to add documents until `p5-web-documents`); `make streamlit` does the same:
+```bash
+./run.sh --streamlit
+```
+Validate and repair the environment without launching (also checks frontend packages, does not build):
 ```bash
 ./run.sh --check
 ```
-Format + lint + unit tests, same as CI — exit 0 means push-ready; `make check` does the same with the right environment:
+Python format + lint + unit tests only, same as CI — exit 0 means push-ready:
 ```bash
 python apps/backend-py/scripts/check.py
+```
+Python and frontend lint, typecheck, unit tests and static build, same as CI:
+```bash
+make check
+```
+Unit tests only for Python and frontend (no Ollama needed):
+```bash
+make test
 ```
 Unit tests only (no Ollama needed) (run inside `apps/backend-py/`):
 ```bash
@@ -163,5 +179,6 @@ python -m api
 - `MODELS_DIR=models/`, `DATA_DIR=data/`, `LOG_LEVEL=INFO`, `STREAMLIT_PORT=8501`, `WEB_PORT=8404`
 - `ANONYMIZED_TELEMETRY=False` — Chroma telemetry off (also enforced in code)
 - `OLLAMA_HOST=http://localhost:11434`, `OLLAMA_NUM_GPU=99` (force GPU layers in WSL2)
+- Docker Compose publishes the web app on `127.0.0.1:${WEB_PORT:-8404}` and sets `OLLAMA_HOST=http://host.docker.internal:11434` for the container (overrides the root `.env` value)
 - `MLFLOW_TRACKING_URI=http://localhost:5000` — shared MLflow container; overrides config
 - `GOOGLE_API_KEY`, `ANTHROPIC_API_KEY` — eval judges only, optional, never needed for core RAG
