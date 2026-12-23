@@ -3,8 +3,19 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Generator, Iterator
+from typing import NamedTuple
 
 from src.rag.retriever import RetrievalResult
+
+
+class Progress(NamedTuple):
+    """
+    Position in the work before the text starts. ``stage`` is ``"read"`` or ``"combine"``.
+    """
+
+    stage: str
+    step: int
+    steps: int
 
 
 class AnswerStream(Iterator[str]):
@@ -30,6 +41,7 @@ class AnswerStream(Iterator[str]):
         self._validation_passed: bool | None = None
         self._validation_warnings: list[str] = []
         self._latency_ms: float | None = None
+        self._progress: Progress | None = None
 
     @property
     def sources(self) -> list[RetrievalResult]:
@@ -65,6 +77,24 @@ class AnswerStream(Iterator[str]):
         Total time in milliseconds, or None until the stream finishes.
         """
         return self._latency_ms
+
+    @property
+    def progress(self) -> Progress | None:
+        """
+        Latest progress of a summary, or None if there is none to report.
+        """
+        return self._progress
+
+    def set_progress(self, stage: str, step: int, steps: int) -> None:
+        """
+        Record progress before the text starts.
+
+        Args:
+            stage: ``"read"`` or ``"combine"``.
+            step: Current step, starting at 1.
+            steps: Number of steps in this stage.
+        """
+        self._progress = Progress(stage, step, steps)
 
     def set_sources(self, sources: list[RetrievalResult]) -> None:
         """

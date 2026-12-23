@@ -15,6 +15,23 @@ from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
+# A cloud model is only a small file that points to an outside server
+_SMALLEST_LOCAL_BYTES = 10 * 1024 * 1024
+
+
+def is_cloud_model(name: str, size: int | None = None) -> bool:
+    """
+    Recognize models that Ollama runs on its own servers, such as ``gpt-oss:120b-cloud``.
+
+    Args:
+        name: Model name.
+        size: Size on disk in bytes, which also reveals a copy under another name.
+
+    Returns:
+        True if using the model would send text to an outside server.
+    """
+    return name.lower().endswith(("-cloud", ":cloud")) or (size is not None and size < _SMALLEST_LOCAL_BYTES)
+
 
 class OllamaClient(LocalLLMBase):
     """
@@ -47,6 +64,8 @@ class OllamaClient(LocalLLMBase):
             **kwargs: Additional options (e.g., context_size).
         """
         self._context_size = kwargs.get("context_size", 4096)
+        if is_cloud_model(model_name_or_path):
+            raise ModelLoadError(model_name_or_path, "cloud models are not allowed")
 
         try:
             # Check if model exists locally
@@ -202,7 +221,7 @@ class OllamaClient(LocalLLMBase):
 
     def list_models(self) -> list[dict]:
         """
-        List all locally available Ollama models.
+        List the models that run on this computer. Cloud models are left out.
 
         Returns:
             List of dicts with model info (name, size, modified_at).
@@ -217,11 +236,25 @@ class OllamaClient(LocalLLMBase):
                     "modified_at": str(m.modified_at) if m.modified_at else "",
                 }
                 for m in response.models
+                if not is_cloud_model(m.model, m.size)
             ]
         except Exception as e:
             if "connection" in str(e).lower() or "refused" in str(e).lower():
                 raise OllamaConnectionError(self._host, str(e)) from e
             raise
+
+    def can_generate(self, name: str) -> bool:
+        """
+        Check whether a model writes text. Embedding models do not.
+
+        Args:
+            name: Installed model.
+
+        Returns:
+            True if it can, or if this Ollama version does not say.
+        """
+        capabilities = self._client.show(name).capabilities
+        return capabilities is None or "completion" in capabilities
 
     def _ensure_model_loaded(self) -> None:
         """

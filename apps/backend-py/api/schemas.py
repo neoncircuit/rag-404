@@ -76,6 +76,22 @@ class ChatRequest(StrictModel):
     settings: ChatSettings = Field(default_factory=ChatSettings)
 
 
+class NameRequest(StrictModel):
+    """
+    Name of an existing collection or model.
+    """
+
+    name: str = Field(min_length=1, max_length=512)
+
+
+class NewCollection(StrictModel):
+    """
+    Name of a new collection, within the rules of Chroma.
+    """
+
+    name: str = Field(min_length=3, max_length=63, pattern=r"^[a-zA-Z0-9][a-zA-Z0-9._-]*[a-zA-Z0-9]$")
+
+
 def describe_settings(upload_mb: int) -> dict:
     """
     List defaults and limits, so the page does not repeat them.

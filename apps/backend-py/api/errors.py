@@ -24,7 +24,8 @@ from src.utils.logger import get_logger
 logger = get_logger(__name__)
 
 BLOCKED = (SecurityValidationError, ContentSanitizationError)
-LLM_UNAVAILABLE = (OllamaConnectionError, ModelLoadError, InsufficientMemoryError)
+# ConnectionError comes from the Ollama library when Ollama stops during an answer
+LLM_UNAVAILABLE = (OllamaConnectionError, ModelLoadError, InsufficientMemoryError, ConnectionError)
 
 
 def error_body(code: str, message: str) -> dict:

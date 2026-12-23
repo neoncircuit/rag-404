@@ -1,6 +1,6 @@
 # Web app and API contract
 
-What the Next.js page (`apps/frontend-ts/`) and the local API (`apps/backend-py/api/`, imported as `api`) promise each other. Both sides are built from this file. Endpoints for documents and results exist; collections and models are still **planned** (`p5-*` tasks). Change this file first if the design changes.
+What the Next.js page (`apps/frontend-ts/`) and the local API (`apps/backend-py/api/`, imported as `api`) promise each other. Both sides are built from this file. Change this file first if the design changes.
 
 ```mermaid
 sequenceDiagram
@@ -71,6 +71,7 @@ The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page 
 | Event | Data | Count |
 |---|---|---|
 | `sources` | `{"sources": [Source]}`; an empty list for a low-confidence refusal | 1, unless `error` comes first |
+| `progress` | `{"stage": "read" \| "combine", "step": 3, "steps": 12}`; summaries only, before the text starts | 0 or more |
 | `token` | `{"text": "..."}` | 0 or more |
 | `done` | `{"refusal": null \| "low_confidence", "validation": {"passed": true, "warnings": []}, "latency_ms": 3600}` | 1, unless `error` |
 | `error` | `{"code": "...", "message": "..."}`; ends the stream | 0 or 1 |
@@ -86,7 +87,7 @@ The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page 
 
 ## Long-running work
 
-- **One job at a time**, because the GPU fits one 7B model. Chat, summary, upload, preview, delete, collection switch and model switch share one lock. A second request gets 409 `busy` straight away; it does not queue. Reads such as status and documents still work.
+- **One job at a time**, because the GPU fits one 7B model. Chat, summary, upload, preview, delete and every change of collections or the model share one lock. A second request gets 409 `busy` straight away; it does not queue. Reads such as status and documents still work.
 - **Run each stream from start to finish in one worker thread** and pass events through a queue. Letting the web framework resume the generator on different threads loses the MLflow run, because MLflow tracks it per thread.
 - **If the browser disconnects**, stop generating, close the generator in its own thread, and release the lock.
 - **Adding a document cannot be stopped halfway.** If the browser disconnects, the work goes on and keeps the lock until it ends.
@@ -98,16 +99,17 @@ The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page 
 | `GET /api/health` | Server is up; no model call | `{"status": "ok"}` |
 | `GET /api/status` | State of the server; never fails because one part is down | `{"ready", "busy", "backend", "model", "llm_reachable", "collection", "chunks", "ram": {"available_gb", "total_gb"}, "gpu": {"free_mb", "total_mb"} \| null}`; unknown values are `null` |
 | `GET /api/settings` | Defaults and ranges, so the page does not repeat them | `{"domain": {"default", "options"}, "temperature": {"default", "min", "max"}, …, "limits": {"question_chars", "history_items", "history_item_chars", "upload_mb", "upload_types"}}` |
-| `GET /api/models` | Installed models and the current one | `{"current": "...", "models": [{"name": "...", "size_gb": 4.7}]}` |
-| `PUT /api/models/current` | Load another installed model | the new current model |
+| `GET /api/models` | Installed models that can answer, and the current one. Embedding models and Ollama cloud models are left out | `{"current": "...", "models": [{"name": "...", "size_gb": 4.7}]}` |
+| `PUT /api/models/current` | Load another listed model: `{"name": "..."}`. Lasts until the API restarts | `{"current": "..."}` |
 | `GET /api/documents` | Documents in the current collection | `[{"document_id", "filename", "file_type", "chunk_count"}]` |
 | `POST /api/documents/preview` | Extract text without storing it | `{"filename", "text", "characters", "pages", "quality": {"status": "ok" \| "warning" \| "critical", "message"} \| null}`; `text` is the first 2000 characters; `pages` and `quality` are `null` except for PDFs |
 | `POST /api/documents` | Ingest one file. The same content again replaces the earlier copy | `{"filename", "chunks_created", "seconds"}` |
 | `DELETE /api/documents/{document_id}` | Delete it from the vector store **and the keyword index** | 204 |
-| `POST /api/documents/{document_id}/summary` | Summarise | same stream as chat: empty `sources`, then `token`, then `done` |
-| `GET /api/collections`, `POST /api/collections` | List; create | names and the current one |
-| `PUT /api/collections/current` | Switch | the new current collection |
-| `DELETE /api/collections/{name}` | Delete; the current one is refused with 409 `in_use` | 204 |
+| `POST /api/documents/{document_id}/summary` | Summarise the whole document; no body. Long documents take minutes | same stream as chat: empty `sources`, then `progress`, `token` and `done`. `warnings` says how many parts a safety filter left out, also when `passed` is true |
+| `GET /api/collections` | List | `{"current": "...", "collections": ["..."]}` |
+| `POST /api/collections` | Create, without switching: `{"name": "..."}`, 3–63 letters, digits, `.`, `_` or `-`, with a letter or digit at both ends. An existing name is refused with 409 `exists` | 201, same as the list |
+| `PUT /api/collections/current` | Switch: `{"name": "..."}`. Never creates one. Lasts until the API restarts, which opens `default` | same as the list |
+| `DELETE /api/collections/{name}` | Delete it with all its documents; the current one is refused with 409 `in_use` | 204 |
 | `GET /api/evals` | Runs in `data/outputs/eval/*.json`, newest first. A damaged file is named and does not hide the others | `{"runs": [Run], "unreadable": ["name"]}`; `Run` = `{"name", "domain", "started_at", "git_commit", "generation_model", "judge": {"backend", "model"}, "limit", "allow_unverified", "configs": ["basic", …]}` |
 | `GET /api/evals/{name}` | One listed run; other names get 404. Answers and raw error texts in the file are not sent, because errors can hold paths or keys | `Run`, with `configs` as `[{"name" \| null, "settings", "chunks", "mlflow_run_id" \| null, "judge_failures", "failed_questions", "overall": Group, "categories": {"analytical": Group, …}}]`; `Group` = `{"questions": 6, "measures": {"recall_at_k": {"mean": 0.68, "n": 6 \| null}}}`; a measure without a value is left out |
 
@@ -119,7 +121,7 @@ The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page 
 |---|---|---|
 | 403 | `forbidden_origin` | Host or Origin check failed |
 | 404 | `not_found` | Unknown path, document, collection, model or results file |
-| 409 | `busy`, `in_use` | Job running; deleting the current collection |
+| 409 | `busy`, `in_use`, `exists` | Job running; deleting the current collection; creating one that exists |
 | 413, 415 | `file_too_large`, `unsupported_file` | Upload checks |
 | 422, 405 | `invalid_request` | Body failed validation; wrong method for the path |
 | 422 | `blocked_content` | `SecurityValidationError` or `ContentSanitizationError` from a security layer |

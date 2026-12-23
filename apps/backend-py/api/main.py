@@ -16,6 +16,7 @@ from api.errors import http_error_handler, invalid_request_handler
 from api.evals import create_evals_router
 from api.guard import OriginGuard
 from api.jobs import JobLock
+from api.library import create_library_router
 from api.page import add_page, page_policy
 from api.routes import create_router
 from api.services import PipelineServices
@@ -64,6 +65,7 @@ def create_app(
     lock = JobLock()
     app.include_router(create_router(services, lock, settings))
     app.include_router(create_documents_router(services, lock, settings))
+    app.include_router(create_library_router(services, lock))
     app.include_router(create_evals_router(evals_folder))
     add_page(app, page_folder)
     app.add_middleware(OriginGuard, settings=settings, policy=page_policy(page_folder))

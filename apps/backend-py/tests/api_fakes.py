@@ -49,6 +49,10 @@ class FakePipeline:
         self.calls.append((question, options))
         return AnswerStream(self.script)
 
+    def summarize_document(self, document_id: str) -> AnswerStream:
+        self.calls.append((document_id, {}))
+        return AnswerStream(self.script)
+
     def ingest(self, file_path: str, original_name: str | None = None) -> object:
         self.ingest_calls.append((file_path, original_name))
         if self.ingest_hook:
@@ -65,6 +69,22 @@ class FakeStore:
         self.documents = [dict(item) for item in (documents or [])]
         self.deleted: list[str] = []
         self.error: Exception | None = None
+        self.collection_name = "default"
+        self.collections = ["work", "default"]
+
+    def list_collections(self) -> list[str]:
+        if self.error:
+            raise self.error
+        return list(self.collections)
+
+    def create_collection(self, name: str) -> None:
+        self.collections = [*self.collections, name]
+
+    def switch_collection(self, name: str) -> None:
+        self.collection_name = name
+
+    def delete_collection(self, name: str) -> None:
+        self.collections = [item for item in self.collections if item != name]
 
     def list_documents(self) -> list[dict]:
         if self.error:
@@ -88,6 +108,8 @@ class FakeServices:
         self.store = FakeStore()
         self.error: Exception | None = None
         self.warmed_up = threading.Event()
+        self.model = "qwen2.5:7b"
+        self.models = ["qwen2.5:7b", "llama3.2:3b"]
 
     def get_store(self) -> FakeStore:
         return self.store
@@ -96,6 +118,18 @@ class FakeServices:
         if self.error:
             raise self.error
         return self.pipeline
+
+    def list_models(self) -> dict:
+        if self.error:
+            raise self.error
+        return {"current": self.model, "models": [{"name": name, "size_gb": 4.4} for name in self.models]}
+
+    def switch_model(self, name: str) -> bool:
+        if self.error:
+            raise self.error
+        if name in self.models:
+            self.model = name
+        return name in self.models
 
     def warm_up(self) -> None:
         self.warmed_up.set()

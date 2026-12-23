@@ -71,6 +71,13 @@ class ChromaVectorStore:
         logger.info(f"ChromaDB initialized: {persist_directory} (collection: {collection_name})")
 
     @property
+    def collection_name(self) -> str:
+        """
+        Name of the current collection.
+        """
+        return self._collection_name
+
+    @property
     def keyword_index_version(self) -> tuple[str, int, int]:
         """
         Identify the current collection contents for a cached keyword index.
@@ -294,35 +301,6 @@ class ChromaVectorStore:
         except Exception as e:
             raise VectorStoreError("delete_by_document_id", str(e)) from e
 
-    def get_all_chunks(self, limit: int = 1000, document_id: str | None = None) -> list[str]:
-        """
-        Retrieve document texts in the current collection in order.
-
-        Used for full-document summarization where all chunks are needed,
-        not just semantically similar ones.
-
-        Args:
-            limit: Maximum number of chunks to return, to bound memory usage.
-            document_id: If provided, only return chunks from this document.
-
-        Returns:
-            List of document text strings ordered by chunk_index.
-        """
-        try:
-            get_kwargs: dict = {"include": ["documents", "metadatas"], "limit": limit}
-            if document_id:
-                get_kwargs["where"] = {"document_id": document_id}
-
-            result = self._collection.get(**get_kwargs)
-            if not result["documents"]:
-                return []
-
-            paired = list(zip(result["documents"], result["metadatas"], strict=True))
-            paired.sort(key=lambda x: x[1].get("chunk_index", 0))
-            return [doc for doc, _ in paired]
-        except Exception as e:
-            raise VectorStoreError("get_all_chunks", str(e)) from e
-
     def delete_documents(self, doc_ids: list[str]) -> None:
         """
         Delete specific documents by ID.
@@ -337,15 +315,19 @@ class ChromaVectorStore:
         except Exception as e:
             raise VectorStoreError("delete_documents", str(e)) from e
 
-    def get_index_chunks(self) -> list[Chunk]:
+    def get_index_chunks(self, document_id: str | None = None) -> list[Chunk]:
         """
-        Read every chunk of the current collection for the keyword index.
+        Read every chunk of the current collection, for the keyword index and for summaries.
+
+        Args:
+            document_id: Read only this document.
 
         Returns:
-            Chunks with their stored document metadata.
+            Chunks with their stored metadata, document by document and in reading order.
         """
         try:
-            result = self._collection.get(include=["documents", "metadatas"])
+            where = {"document_id": document_id} if document_id else None
+            result = self._collection.get(where=where, include=["documents", "metadatas"])
         except Exception as e:
             raise VectorStoreError("get_index_chunks", str(e)) from e
 
@@ -366,4 +348,4 @@ class ChromaVectorStore:
                     chunk_index=int(meta.get("chunk_index", 0)),
                 )
             )
-        return chunks
+        return sorted(chunks, key=lambda chunk: (chunk.document_id, chunk.chunk_index))

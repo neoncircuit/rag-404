@@ -43,6 +43,34 @@ class TestLocalLLMBase:
 
 class TestOllamaClient:
     @patch("src.llm.ollama_client.ollama.Client")
+    def test_cloud_models_are_neither_listed_nor_loaded(self, mock_client_cls):
+        """They would send document text to an outside server."""
+        from src.llm.ollama_client import OllamaClient
+
+        server = mock_client_cls.return_value
+        sizes = {"qwen2.5:7b": 4_400_000_000, "gpt-oss:120b-cloud": 384, "glm-4.6:cloud": 384, "my-copy:latest": 384}
+        models = [MagicMock(model=name, size=size, modified_at=None) for name, size in sizes.items()]
+        server.list.return_value = MagicMock(models=models)
+
+        client = OllamaClient()
+        assert [entry["name"] for entry in client.list_models()] == ["qwen2.5:7b"]
+        for name in ("gpt-oss:120b-cloud", "glm-4.6:cloud"):
+            with pytest.raises(ModelLoadError):
+                client.load_model(name)
+        server.pull.assert_not_called()
+
+    @pytest.mark.parametrize(
+        ("capabilities", "expected"), [(["completion", "tools"], True), (["embedding"], False), (None, True)]
+    )
+    @patch("src.llm.ollama_client.ollama.Client")
+    def test_embedding_models_cannot_generate(self, mock_client_cls, capabilities, expected):
+        """Older Ollama versions do not say what a model can do."""
+        from src.llm.ollama_client import OllamaClient
+
+        mock_client_cls.return_value.show.return_value = MagicMock(capabilities=capabilities)
+        assert OllamaClient().can_generate("m") is expected
+
+    @patch("src.llm.ollama_client.ollama.Client")
     def test_load_model(self, mock_client_cls):
         from src.llm.ollama_client import OllamaClient
 

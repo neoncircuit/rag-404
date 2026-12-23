@@ -23,6 +23,7 @@ from src.app.state import (
     get_settings,
     initialize_session,
 )
+from src.rag.answer_stream import AnswerStream
 
 
 def stream_to_chat(generator: Iterator[str]) -> str:
@@ -45,6 +46,28 @@ def stream_to_chat(generator: Iterator[str]) -> str:
         placeholder.markdown(full_text + "▌")
     placeholder.markdown(full_text)
     return full_text
+
+
+def show_progress(summary: AnswerStream) -> Iterator[str]:
+    """
+    Show how far a summary is, until its text starts.
+
+    Args:
+        summary: Summary that has not started.
+
+    Yields:
+        Text of the summary.
+    """
+    line = st.empty()
+    shown = None
+    for text in summary:
+        if summary.progress and summary.progress != shown:
+            shown = summary.progress
+            work = "Reading section" if shown.stage == "read" else "Combining part"
+            line.caption(f"{work} {shown.step} of {shown.steps}...")
+        if text:
+            line.empty()
+            yield text
 
 
 def validation_notice(passed: bool | None, warnings: list[str]) -> str | None:
@@ -116,8 +139,18 @@ def main() -> None:
         add_message("user", f"Summarize: {doc_name}")
         render_chat_message("user", f"Summarize: {doc_name}")
         with st.chat_message("assistant"):
-            result = stream_to_chat(pipeline.summarize_document(document_id=doc_id))
-        add_message("assistant", result)
+            summary = pipeline.summarize_document(document_id=doc_id)
+            result = stream_to_chat(show_progress(summary))
+            if notice := validation_notice(summary.validation_passed, summary.validation_warnings):
+                st.warning(notice)
+            elif summary.validation_warnings:
+                st.info("; ".join(summary.validation_warnings))
+        add_message(
+            "assistant",
+            result,
+            validation_warnings=summary.validation_warnings,
+            validation_passed=summary.validation_passed,
+        )
 
     # Chat history
     for msg in get_messages():

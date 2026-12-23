@@ -7,6 +7,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from api import llm_models
 from api import services as services_module
 from api.services import PipelineServices
 from api.settings import load_web_settings
@@ -23,7 +24,8 @@ CONFIG = {
 def llm() -> MagicMock:
     """LLM client with the default model installed."""
     fake = MagicMock()
-    fake.list_models.return_value = [{"name": "qwen2.5:7b"}]
+    fake.list_models.return_value = [{"name": "qwen2.5:7b", "size_gb": 4.4}]
+    fake.model_name = "qwen2.5:7b"
     return fake
 
 
@@ -31,7 +33,7 @@ def llm() -> MagicMock:
 def factory(monkeypatch: pytest.MonkeyPatch, llm: MagicMock) -> MagicMock:
     """Replaces create_client() and everything that would load a model or a database."""
     create = MagicMock(return_value=llm)
-    monkeypatch.setattr(services_module, "create_client", create)
+    monkeypatch.setattr(llm_models, "create_client", create)
     monkeypatch.setattr(services_module, "get_model_config", lambda: CONFIG)
     for name in ("LocalEmbeddingClient", "ChromaVectorStore", "RAGPipeline"):
         monkeypatch.setattr(services_module, name, MagicMock())
@@ -47,7 +49,7 @@ def test_pipeline_is_built_once_through_create_client(factory: MagicMock, llm: M
     """The Ollama client comes from the project factory."""
     services = PipelineServices()
     assert services.get_pipeline() is services.get_pipeline()
-    factory.assert_called_once_with("ollama", host="http://ollama:11434")
+    factory.assert_called_with("ollama", host="http://ollama:11434")
     llm.load_model.assert_called_once_with("qwen2.5:7b")
 
 
@@ -111,7 +113,7 @@ def test_pipeline_uses_the_store_opened_for_documents(factory: MagicMock) -> Non
 @pytest.mark.parametrize("installed", [[], ["qwen2.5:7b-instruct"], ["other:latest"]])
 def test_missing_model_is_never_downloaded(factory: MagicMock, llm: MagicMock, installed: list[str]) -> None:
     """load_model() pulls missing models, so it must not be reached."""
-    llm.list_models.return_value = [{"name": name} for name in installed]
+    llm.list_models.return_value = [{"name": name, "size_gb": 4.4} for name in installed]
     with pytest.raises(ModelLoadError):
         PipelineServices().get_pipeline()
     llm.load_model.assert_not_called()

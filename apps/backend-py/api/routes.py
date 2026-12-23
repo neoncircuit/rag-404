@@ -5,10 +5,10 @@ Endpoints for health, status, settings and chat.
 import asyncio
 
 from fastapi import APIRouter
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import Response
 
-from api.errors import error_body, error_response
-from api.jobs import AnswerResponse, JobLock
+from api.answers import start_answer
+from api.jobs import JobLock
 from api.schemas import ChatRequest, describe_settings
 from api.services import PipelineServices
 from api.settings import WebSettings
@@ -54,11 +54,9 @@ def create_router(services: PipelineServices, lock: JobLock, web: WebSettings) -
         """
         Answer one question as a stream of events.
         """
-        if not lock.try_acquire():
-            return JSONResponse(error_body("busy", "Another answer is being generated."), status_code=409)
-        try:
-            pipeline = await asyncio.to_thread(services.get_pipeline)
-            stream = pipeline.query_stream(
+        return await start_answer(
+            lock,
+            lambda: services.get_pipeline().query_stream(
                 body.question,
                 n_results=body.settings.n_results,
                 max_tokens=body.settings.max_tokens,
@@ -66,14 +64,7 @@ def create_router(services: PipelineServices, lock: JobLock, web: WebSettings) -
                 system_prompt=body.settings.domain,
                 min_confidence=body.settings.min_confidence,
                 history=[item.model_dump() for item in body.history],
-            )
-        except Exception as err:
-            lock.release()
-            return error_response(err)
-        except BaseException:
-            # The request was cancelled, for example by a server shutdown
-            lock.release()
-            raise
-        return AnswerResponse(stream, lock)
+            ),
+        )
 
     return router

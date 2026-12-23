@@ -160,10 +160,33 @@ flowchart LR
 ```
 
 - `api/documents.py` serves `GET /api/documents`, `POST /api/documents/preview`, `POST /api/documents` and `DELETE /api/documents/{document_id}`. Uploads are the raw request body; the file name travels only in the percent-encoded UTF-8 `X-Filename` header so URLs and access logs never contain it.
+- `api/library.py` serves summaries, `/api/collections` and `/api/models`. `api/llm_models.py` lists and switches the models of both backends; a model that is not installed is never downloaded, and Ollama cloud models are left out in `OllamaClient`.
+- `api/answers.py` streams chat answers and summaries; `api/jobs.py` holds the job lock.
 - `api/evals.py` serves `GET /api/evals` and `GET /api/evals/{name}`; `api/eval_files.py` reads the results files and passes on named fields only.
 - `api/uploads.py` cleans names (drops folders and control characters, caps at 255 characters) and streams the body into a temporary file while counting bytes against `web.max_upload_mb`. Preview extracts text with `DocumentLoader` and stores nothing.
 - The worker thread deletes the temporary file and releases the lock in its `finally` block, not the request, so a client disconnect cannot let another job start while an ingest is still running.
 - Responses and logs never include upload paths or names; loader and ingest log lines contain counts only. Unknown document ids return 404; `DocumentIngestionError` or zero chunks return 422 `extraction_failed`.
+
+## Document summaries
+
+`src/rag/summarizer.py` reads every chunk of a document, not only similar ones. Partial summaries come from the document too, so they are treated as untrusted.
+
+```mermaid
+flowchart LR
+    C[All chunks in reading order] --> F[Layer 2: filter each chunk]
+    F --> S[Sections that fit in the context]
+    S --> P[Layer 3 + model: one partial summary per section]
+    P --> Q{All fit in one prompt?}
+    Q -- No --> R[Layer 3 + model: combine neighbours]
+    R --> Q
+    Q -- Yes --> T[Layer 3 + model: final text]
+    T --> V[Layer 4: check]
+```
+
+- A document that fits in one section is summarized directly.
+- Section size counts 2 bytes per token, although English has about 4: Ollama cuts longer prompts without an error.
+- The topic check of layer 4 does not apply, because there is no question.
+- Parts that were filtered out, or that the model wrote nothing about, are counted in a warning.
 
 ## Configuration
 
@@ -217,7 +240,7 @@ Configuration is in `config/model_config.yaml` under the `mlflow` section, with 
 |----------------|------------|---------|
 | `query()` | model, temperature, max_tokens, n_results, chunk_strategy, min_confidence, use_reranking, use_hybrid, use_hyde, has_history | latency_ms, tokens_used, sources_count, avg/min/max_retrieval_score |
 | `ingest()` | chunk_size, chunk_overlap, chunk_strategy, file_path | documents_loaded, chunks_created, embeddings_generated, time_elapsed_s |
-| `summarize_document()` | batch_size, max_tokens, temperature, max_batches, total_chunks, document_id | total_chunks, num_batches |
+| `summarize_document()` | model, temperature, section_bytes, document_id | latency_ms, total_chunks, num_sections, unused_parts, output_validation_passed |
 
 ## Evaluation Pipeline
 

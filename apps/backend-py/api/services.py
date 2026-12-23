@@ -6,11 +6,10 @@ import threading
 from collections.abc import Callable
 from typing import TypeVar
 
+from api.llm_models import default_model, find_model, installed_models, load_llm, ollama_answers, switch_llm
 from config import get_model_config
-from src.handlers.error_handler import ModelLoadError, OllamaConnectionError
 from src.llm.base import LocalLLMBase
 from src.llm.embedding_client import LocalEmbeddingClient
-from src.llm.utils import create_client
 from src.rag.pipeline import RAGPipeline
 from src.rag.vectorstore import ChromaVectorStore
 from src.utils.logger import get_logger
@@ -31,6 +30,8 @@ class PipelineServices:
         Prepare the services without loading anything.
         """
         self._pipeline: RAGPipeline | None = None
+        self._llm: LocalLLMBase | None = None
+        self._model: str | None = None  # Chosen in the page, None for the configured one
         self._store: ChromaVectorStore | None = None
         self._build_lock = threading.Lock()
         # Separate, so documents can be listed while the models are still loading
@@ -57,8 +58,60 @@ class PipelineServices:
         """
         with self._build_lock:
             if self._pipeline is None:
-                self._pipeline = _build_pipeline(self.get_store())
+                self._build(self._model)
             return self._pipeline
+
+    def _build(self, model: str | None) -> None:
+        """
+        Load the models and assemble the pipeline. The caller holds the build lock.
+
+        Args:
+            model: Name of an installed model, or None for the configured one.
+        """
+        config = get_model_config()
+        store = self.get_store()
+        llm = load_llm(config, model)
+        self._pipeline = _build_pipeline(config, llm, store)
+        self._llm = llm
+
+    def list_models(self) -> dict:
+        """
+        List the models that can answer. Works without a pipeline.
+
+        Returns:
+            Body of ``GET /api/models``.
+        """
+        config = get_model_config()
+        models = installed_models(config)
+        loaded = self._llm.model_name if self._llm else None
+        current = loaded or self._model or default_model(config)
+        found = find_model(models, current)
+        return {
+            "current": found["name"] if found else current,
+            "models": [{"name": entry["name"], "size_gb": entry["size_gb"]} for entry in models],
+        }
+
+    def switch_model(self, name: str) -> bool:
+        """
+        Load another installed model. Also works when the configured one is missing.
+
+        Args:
+            name: Name from ``list_models()``.
+
+        Returns:
+            False if there is no such model.
+        """
+        config = get_model_config()
+        entry = next((item for item in installed_models(config) if item["name"] == name), None)
+        if entry is None:
+            return False
+        with self._build_lock:
+            if self._llm is None:
+                self._build(entry["path"])
+            else:
+                switch_llm(self._llm, entry["path"])
+            self._model = entry["path"]
+        return True
 
     def warm_up(self) -> None:
         """
@@ -86,8 +139,10 @@ class PipelineServices:
         return {
             "ready": pipeline is not None,
             "backend": backend,
-            "model": stats.get("llm_model") or config[backend]["default_model"],
-            "llm_reachable": _ollama_reachable(config) if backend == "ollama" else pipeline is not None,
+            "model": stats.get("llm_model") or default_model(config),
+            "llm_reachable": bool(_or_none(lambda: ollama_answers(config)))
+            if backend == "ollama"
+            else pipeline is not None,
             "collection": stats.get("collection_name"),
             "chunks": stats.get("document_count"),
             "ram": {key: ram[key] for key in ("available_gb", "total_gb")} if ram else None,
@@ -112,78 +167,22 @@ def _or_none(read: Callable[[], T]) -> T | None:
         return None
 
 
-def _ollama_reachable(config: dict) -> bool:
+def _build_pipeline(config: dict, llm: LocalLLMBase, store: ChromaVectorStore) -> RAGPipeline:
     """
-    Check whether Ollama answers.
+    Load the embedding model and assemble the pipeline around the shared store.
 
     Args:
         config: Model configuration.
-
-    Returns:
-        True if it listed its models.
-    """
-    return _or_none(create_client("ollama", host=config["ollama"]["host"]).list_models) is not None
-
-
-def _build_pipeline(store: ChromaVectorStore) -> RAGPipeline:
-    """
-    Load the models and assemble the pipeline around the shared store.
-
-    Args:
+        llm: Client with a loaded model.
         store: Vector store already opened by ``PipelineServices``.
 
     Returns:
         A ready pipeline.
     """
-    config = get_model_config()
     embedding_config = config.get("embedding", {})
-    llm = _load_llm(config)
     embedding = LocalEmbeddingClient(
         model_name=embedding_config.get("default_model", "all-MiniLM-L6-v2"),
         cache_dir=embedding_config.get("model_cache_dir"),
     )
     embedding.load_model()
     return RAGPipeline(llm_client=llm, embedding_client=embedding, vectorstore=store)
-
-
-def _load_llm(config: dict) -> LocalLLMBase:
-    """
-    Create the configured backend and load its default model.
-
-    Args:
-        config: Model configuration.
-
-    Returns:
-        Client with a loaded model.
-    """
-    if config.get("backend", "ollama") == "ollama":
-        host, model = config["ollama"]["host"], config["ollama"]["default_model"]
-        llm = create_client("ollama", host=host)
-        _require_installed(llm, host, model)
-    else:
-        llama = config["llama_cpp"]
-        model = llama["default_model"]
-        llm = create_client(
-            "llama_cpp", n_ctx=llama["n_ctx"], n_gpu_layers=llama["n_gpu_layers"], n_threads=llama.get("n_threads")
-        )
-    llm.load_model(model)
-    return llm
-
-
-def _require_installed(llm: LocalLLMBase, host: str, model: str) -> None:
-    """
-    Stop before ``load_model()``, which downloads a missing Ollama model.
-
-    Args:
-        llm: Ollama client.
-        host: Ollama address, for the error.
-        model: Model that must be installed.
-    """
-    try:
-        names = {entry["name"] for entry in llm.list_models()}
-    except OllamaConnectionError:
-        raise
-    except Exception as err:
-        raise OllamaConnectionError(host, str(err)) from err
-    if model not in names and f"{model}:latest" not in names:
-        raise ModelLoadError(model, "not installed in Ollama")

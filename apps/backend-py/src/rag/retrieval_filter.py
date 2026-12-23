@@ -64,7 +64,7 @@ class RetrievalSecurityFilter:
         """
         return self._security_enabled and (self._sanitize_context_flag or self._injection_detection)
 
-    def filter_results(self, results: list) -> list:
+    def filter_results(self, results: list, max_chunks: int | None = None) -> list:
         """
         Filter and sanitize retrieval results.
 
@@ -73,6 +73,7 @@ class RetrievalSecurityFilter:
 
         Args:
             results: Raw retrieval results.
+            max_chunks: Replaces the configured limit, for summaries that need every chunk.
 
         Returns:
             Filtered and sanitized retrieval results.
@@ -81,20 +82,21 @@ class RetrievalSecurityFilter:
             return results
 
         chunks_before = len(results)
+        limit = self._max_chunks if max_chunks is None else max_chunks
 
         if self._injection_detection:
             filtered, dropped_reasons = self._sanitizer.sanitize_chunks(
                 results,
                 injection_threshold=self._injection_threshold,
-                max_chunks=self._max_chunks,
+                max_chunks=limit,
             )
         elif self._sanitize_context_flag:
             # Just sanitize without injection scoring
             for result in results:
                 if hasattr(result, "chunk") and hasattr(result.chunk, "content"):
                     result.chunk.content = self._sanitizer.sanitize_context(result.chunk.content)
-            filtered = results[: self._max_chunks]
-            dropped_reasons = [f"Trimmed to {self._max_chunks} chunks"] if len(results) > self._max_chunks else []
+            filtered = results[:limit]
+            dropped_reasons = [f"Trimmed to {limit} chunks"] if len(results) > limit else []
         else:
             return results
 

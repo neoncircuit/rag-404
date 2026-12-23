@@ -23,6 +23,7 @@ from src.rag.refusal import LOW_CONFIDENCE_REFUSAL, without_refusals
 from src.rag.reranker import CrossEncoderReranker
 from src.rag.retrieval_filter import RetrievalSecurityFilter
 from src.rag.retriever import RetrievalResult, Retriever
+from src.rag.summarizer import DocumentSummarizer
 from src.rag.vectorstore import ChromaVectorStore
 from src.utils.logger import get_logger
 from src.utils.mlflow_client import MLflowClient
@@ -131,6 +132,15 @@ class RAGPipeline:
         else:
             _mlflow_cfg = get_model_config().get("mlflow", {})
             self._mlflow = MLflowClient.from_config(_mlflow_cfg)
+        self._summarizer = DocumentSummarizer(
+            llm=self._llm,
+            vectorstore=self._vectorstore,
+            template=self._template,
+            retrieval_filter=self._retrieval_filter,
+            context_assembler=self._context_assembler,
+            output_validator=self._output_validator,
+            mlflow=self._mlflow,
+        )
 
     def _chunk_by_strategy(
         self,
@@ -692,72 +702,18 @@ class RAGPipeline:
             lines.append(f"{role}: {content}")
         return "\n".join(lines)
 
-    def summarize_document(
-        self,
-        document_id: str | None = None,
-        batch_size: int = 10,
-        max_tokens: int = 512,
-        temperature: float = 0.3,
-        max_batches: int = 20,
-    ) -> Generator[str, None, None]:
+    def summarize_document(self, document_id: str | None = None, temperature: float = 0.3) -> AnswerStream:
         """
-        Summarize a specific document (or all) using map-reduce.
-
-        Splits chunks into batches, summarizes each batch (map),
-        then combines partial summaries into a final coherent summary (reduce).
-        Streams the final summary as it generates.
+        Summarize a whole document, however long, with security layers 2 to 4.
 
         Args:
-            document_id: Target a specific document. Summarizes all if None.
-            batch_size: Number of chunks to summarize per batch.
-            max_tokens: Max tokens per LLM call.
+            document_id: Document to summarize. The whole collection if None.
             temperature: Generation temperature (low for factual summaries).
-            max_batches: Maximum number of batches to process, to avoid
-                context window overflow in the reduce phase.
 
-        Yields:
-            Status updates during map phase, then streamed final summary.
+        Returns:
+            Summary text with progress and the layer 4 result. Nothing runs until it is read.
         """
-        chunks = self._vectorstore.get_all_chunks(document_id=document_id)
-
-        if not chunks:
-            yield "No documents indexed yet. Upload and ingest a document first."
-            return
-
-        with self._mlflow.start_run("summarize_document"):
-            self._mlflow.log_params(
-                {
-                    "batch_size": batch_size,
-                    "max_tokens": max_tokens,
-                    "temperature": temperature,
-                    "max_batches": max_batches,
-                    "total_chunks": len(chunks),
-                    "document_id": document_id or "all",
-                }
-            )
-
-            # Map phase: summarize each batch
-            batches = [chunks[i : i + batch_size] for i in range(0, len(chunks), batch_size)][:max_batches]
-            partial_summaries = []
-
-            for idx, batch in enumerate(batches):
-                yield f"*Summarizing section {idx + 1}/{len(batches)}...*\n\n"
-                batch_text = "\n\n".join(batch)
-                prompt = self._template.format_summarize_chunk(batch_text)
-                summary = self._llm.generate(prompt, max_tokens=max_tokens, temperature=temperature)
-                partial_summaries.append(summary)
-
-            self._mlflow.log_metrics(
-                {
-                    "total_chunks": len(chunks),
-                    "num_batches": len(batches),
-                }
-            )
-
-            # Reduce phase: stream the final combined summary
-            yield "\n**Summary:**\n\n"
-            final_prompt = self._template.format_summarize_final(partial_summaries)
-            yield from self._llm.generate_stream(final_prompt, max_tokens=max_tokens * 2, temperature=temperature)
+        return AnswerStream(lambda stream: self._summarizer.run(stream, document_id, temperature))
 
     def get_pipeline_stats(self) -> dict:
         """

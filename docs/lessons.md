@@ -211,8 +211,9 @@ An emerging pattern that adds a grading step after retrieval. The grader checks 
 - **`RAGChain` in `chainer.py` is orphaned** — it exists but is not wired into the pipeline or UI. Do not add new chain strategies there; extend `RAGPipeline` directly.
 - **Mutable dataclass defaults** — use `field(default_factory=list)` instead of `None` default + `__post_init__` workaround.
 - **Streaming helpers reduce duplication** — the `stream_to_chat()` pattern in `streamlit_app.py` should be reused for any new streaming feature added to the UI.
-- **Cap batch count before the reduce phase** — passing too many partial summaries to the final LLM call will overflow the context window silently. Default `max_batches=20`.
-- **Always bound `get_all_chunks()`** — ChromaDB `.get()` without a `limit` loads the entire collection into memory. Default `limit=1000`.
+- **Combine partial summaries in rounds instead of capping them** — too many in the final prompt overflow the context, and Ollama cuts the prompt without an error. The earlier cap of 20 batches avoided that by leaving out everything after chunk 200, also without telling anyone (fixed in `p5-api-library`).
+- **A `limit` on a Chroma `.get()` cuts before you can sort** — so it drops arbitrary chunks. Filter by document instead.
+- **Ollama lists models that must not be offered** — embedding models cannot answer, and `-cloud` models run on Ollama's servers, so document text would leave the computer. `OllamaClient` leaves cloud models out.
 - **Temp files must use `try/finally`** — `tempfile.NamedTemporaryFile(delete=False)` leaks files if the code after it raises. Always wrap in `try/finally` with `os.unlink()`.
 
 ## Environment / Ollama GPU

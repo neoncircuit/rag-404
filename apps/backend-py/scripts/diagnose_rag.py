@@ -141,9 +141,9 @@ def diagnose_document(
 
     # Show sample chunks
     print("\n--- CHUNKS ---")
-    chunks = store.get_all_chunks()
+    chunks = store.get_index_chunks()
     for i, chunk in enumerate(chunks[:5]):
-        preview = chunk[:400].replace("\n", " ")
+        preview = chunk.content[:400].replace("\n", " ")
         print(f"\nChunk {i}: {preview}...")
 
     # Query

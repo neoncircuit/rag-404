@@ -10,6 +10,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from src.rag.chunker import Chunk
 from src.rag.pipeline import RAGPipeline
 from src.utils.mlflow_client import MLflowClient
 
@@ -22,6 +23,7 @@ def mock_llm():
     client = MagicMock()
     client.model_name = "test-model"
     client.model_loaded = True
+    client.context_size = 4096
     client.generate.return_value = "Test answer."
     client.count_tokens.return_value = 5
     client.generate_stream.return_value = iter(["Test ", "stream"])
@@ -190,9 +192,9 @@ class TestPipelineMLflowSummarize:
             mlflow_client=mock_mlflow,
         )
 
-        mock_chunks = ["chunk one", "chunk two"]
+        mock_chunks = [Chunk(content="chunk one"), Chunk(content="chunk two")]
         with (
-            patch.object(pipeline._vectorstore, "get_all_chunks", return_value=mock_chunks) as _,
+            patch.object(pipeline._vectorstore, "get_index_chunks", return_value=mock_chunks) as _,
             patch.object(pipeline._template, "format_summarize_chunk", return_value="prompt") as _,
             patch.object(pipeline._template, "format_summarize_final", return_value="final") as _,
         ):
@@ -200,8 +202,8 @@ class TestPipelineMLflowSummarize:
 
         mock_mlflow.log_params.assert_called()
         params = mock_mlflow.log_params.call_args[0][0]
-        assert params["batch_size"] == 10
-        assert params["total_chunks"] == 2
+        assert params["document_id"] == "all"
+        assert mock_mlflow.log_metrics.call_args[0][0]["total_chunks"] == 2
 
     def test_summarize_no_error_when_mlflow_disabled(self, mock_llm: MagicMock, mock_embedding: MagicMock) -> None:
         """
@@ -214,7 +216,7 @@ class TestPipelineMLflowSummarize:
             mlflow_client=mlflow_off,
         )
 
-        with patch.object(pipeline._vectorstore, "get_all_chunks", return_value=[]):
+        with patch.object(pipeline._vectorstore, "get_index_chunks", return_value=[]):
             results = list(pipeline.summarize_document())
         assert len(results) > 0
 
@@ -231,9 +233,9 @@ class TestPipelineMLflowSummarize:
             mlflow_client=mock_mlflow,
         )
 
-        mock_chunks = ["chunk one", "chunk two"]
+        mock_chunks = [Chunk(content="chunk one"), Chunk(content="chunk two")]
         with (
-            patch.object(pipeline._vectorstore, "get_all_chunks", return_value=mock_chunks) as _,
+            patch.object(pipeline._vectorstore, "get_index_chunks", return_value=mock_chunks) as _,
             patch.object(pipeline._template, "format_summarize_chunk", return_value="prompt") as _,
             patch.object(pipeline._template, "format_summarize_final", return_value="final") as _,
         ):

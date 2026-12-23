@@ -7,8 +7,8 @@ from collections.abc import Generator
 
 import pytest
 
+from api.answers import CHECK_NOT_RUN
 from api.events import describe_source
-from api.jobs import CHECK_NOT_RUN
 from src.handlers.error_handler import (
     ContentSanitizationError,
     ModelLoadError,

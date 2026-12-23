@@ -6,30 +6,17 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
-from typing import TypeVar
 
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse
 
 from api.errors import error_body, error_response
 from api.events import base_name
-from api.jobs import JobLock
+from api.jobs import JobLock, busy_reply, in_thread
 from api.services import PipelineServices
 from api.settings import WebSettings
 from api.uploads import build_preview, clean_filename, remove_temp, save_upload, upload_suffix
 from src.handlers.error_handler import DocumentIngestionError
-
-T = TypeVar("T")
-
-
-def _busy() -> JSONResponse:
-    """
-    Build the reply for a job that cannot start.
-
-    Returns:
-        409 reply.
-    """
-    return JSONResponse(error_body("busy", "Another job is running."), status_code=409)
 
 
 async def _accept_upload(
@@ -49,7 +36,7 @@ async def _accept_upload(
         Temporary path and clean name, or an error reply. On success the caller owns both.
     """
     if not lock.try_acquire():
-        return _busy()
+        return busy_reply()
     tmp_path: str | None = None
     handed_off = False
     try:
@@ -72,21 +59,6 @@ async def _accept_upload(
         if not handed_off:
             remove_temp(tmp_path)
             lock.release()
-
-
-async def _in_thread(work: Callable[[], T]) -> T:
-    """
-    Run work that must happen even if the request is cancelled, because it frees the lock.
-
-    Without the shield, cancelling while all threads are taken would drop the work before it starts.
-
-    Args:
-        work: Function that releases the lock when it ends.
-
-    Returns:
-        Result of the work.
-    """
-    return await asyncio.shield(asyncio.to_thread(work))
 
 
 def _run_upload_job(lock: JobLock, tmp_path: str, work: Callable[[], dict]) -> dict:
@@ -147,7 +119,7 @@ def create_documents_router(services: PipelineServices, lock: JobLock, settings:
             return received
         tmp_path, filename = received
         try:
-            preview = await _in_thread(lambda: _run_upload_job(lock, tmp_path, lambda: build_preview(tmp_path)))
+            preview = await in_thread(lambda: _run_upload_job(lock, tmp_path, lambda: build_preview(tmp_path)))
         except Exception as err:
             return error_response(err, upload=True)
         return JSONResponse({"filename": filename, **preview})
@@ -172,7 +144,7 @@ def create_documents_router(services: PipelineServices, lock: JobLock, settings:
             return {"chunks_created": result.chunks_created, "seconds": round(result.time_elapsed, 2)}
 
         try:
-            payload = await _in_thread(lambda: _run_upload_job(lock, tmp_path, work))
+            payload = await in_thread(lambda: _run_upload_job(lock, tmp_path, work))
         except Exception as err:
             return error_response(err, upload=True)
         return JSONResponse({"filename": filename, **payload})
@@ -183,7 +155,7 @@ def create_documents_router(services: PipelineServices, lock: JobLock, settings:
         Delete a document from the vector store; the keyword index follows the store.
         """
         if not lock.try_acquire():
-            return _busy()
+            return busy_reply()
 
         def work() -> int:
             try:
@@ -192,7 +164,7 @@ def create_documents_router(services: PipelineServices, lock: JobLock, settings:
                 lock.release()
 
         try:
-            deleted = await _in_thread(work)
+            deleted = await in_thread(work)
         except Exception as err:
             return error_response(err, upload=True)
         if deleted == 0:
