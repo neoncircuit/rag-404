@@ -7,6 +7,7 @@ import { Documents } from "../components/Documents";
 import { DomainSelect } from "../components/DomainSelect";
 import { LookControls } from "../components/LookControls";
 import { QuestionBox } from "../components/QuestionBox";
+import { Results } from "../components/Results";
 import { StatusLine } from "../components/StatusLine";
 import { type ApiSettings, getSettings } from "../lib/api";
 import type { ChatDomain } from "../lib/api-types";
@@ -28,9 +29,14 @@ const WAIT_REASONS: Record<DocumentJob, string> = {
   delete: "Deleting a document. You can send your question when this is done.",
 };
 
-/** Chat page. */
+type View = "chat" | "results";
+const VIEWS: [View, string][] = [["chat", "Chat"], ["results", "Results"]];
+
+/** The page: the chat with its documents, and the evaluation results. */
 export default function Home() {
   const [settings, setSettings] = useState(FALLBACK);
+  const [view, setView] = useState<View>("chat");
+  const isChat = view === "chat";
   const [chosen, setChosen] = useState<ChatDomain | null>(null);
   const domain = chosen ?? settings.domain.default;
   const chat = useChat(settings.limits);
@@ -38,7 +44,7 @@ export default function Home() {
   const isWaiting = documents.job !== null;
   const status = useStatus(chat.isAnswering || isWaiting);
   const look = useLook();
-  useFollow(chat.exchanges, chat.exchanges.length);
+  useFollow(chat.exchanges, chat.exchanges.length, isChat);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -64,36 +70,57 @@ export default function Home() {
             <span className="rounded-look bg-accent px-2 py-1 text-xs font-medium text-on-accent">
               Offline: your documents stay on this computer
             </span>
-            <button
-              type="button"
-              onClick={chat.clear}
-              className="ml-auto rounded-look border border-control bg-surface px-3 py-1.5 text-sm hover:bg-page"
-            >
-              New chat
-            </button>
+            <nav aria-label="Views" className="ml-auto flex">
+              {VIEWS.map(([name, label]) => (
+                <button
+                  key={name}
+                  type="button"
+                  aria-current={view === name ? "page" : undefined}
+                  onClick={() => setView(name)}
+                  className="border border-control bg-surface px-3 py-1.5 text-sm first:rounded-l-look last:rounded-r-look not-first:border-l-0 hover:bg-page aria-[current]:bg-accent aria-[current]:text-on-accent"
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm">
-            <DomainSelect value={domain} options={settings.domain.options} onChange={setChosen} />
+            {isChat && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <DomainSelect value={domain} options={settings.domain.options} onChange={setChosen} />
+                <button
+                  type="button"
+                  onClick={chat.clear}
+                  className="rounded-look border border-control bg-surface px-3 py-1.5 hover:bg-page"
+                >
+                  New chat
+                </button>
+              </div>
+            )}
             <StatusLine status={status} />
           </div>
           <LookControls look={look.look} onSchemeChange={look.setScheme} onModeChange={look.setMode} />
         </header>
-        <Documents documents={documents} limits={settings.limits} isAnswering={chat.isAnswering} />
-        <section aria-label="Conversation" className="grow space-y-8 py-6">
-          {chat.exchanges.map((exchange) => (
-            <Answer key={exchange.id} exchange={exchange} canAsk={!chat.isAnswering && !isWaiting} onAskAgain={ask} />
-          ))}
-        </section>
-        <div className="sticky bottom-0 space-y-2 border-t border-line bg-page py-3">
-          <Disclaimer domain={domain} />
-          <QuestionBox
-            limit={settings.limits.question_chars}
-            answering={chat.isAnswering}
-            blockedReason={documents.job && WAIT_REASONS[documents.job]}
-            onAsk={ask}
-            onStop={chat.stop}
-          />
+        {/* Only hidden, so the conversation, a running answer and chosen files stay */}
+        <div hidden={!isChat} className="flex grow flex-col">
+          <Documents documents={documents} limits={settings.limits} isAnswering={chat.isAnswering} />
+          <section aria-label="Conversation" className="grow space-y-8 py-6">
+            {chat.exchanges.map((exchange) => (
+              <Answer key={exchange.id} exchange={exchange} canAsk={!chat.isAnswering && !isWaiting} onAskAgain={ask} />
+            ))}
+          </section>
+          <div className="sticky bottom-0 space-y-2 border-t border-line bg-page py-3">
+            <Disclaimer domain={domain} />
+            <QuestionBox
+              limit={settings.limits.question_chars}
+              answering={chat.isAnswering}
+              blockedReason={documents.job && WAIT_REASONS[documents.job]}
+              onAsk={ask}
+              onStop={chat.stop}
+            />
+          </div>
         </div>
+        {!isChat && <Results />}
       </main>
     </>
   );

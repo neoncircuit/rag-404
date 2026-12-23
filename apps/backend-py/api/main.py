@@ -13,15 +13,17 @@ from starlette.exceptions import HTTPException
 
 from api.documents import create_documents_router
 from api.errors import http_error_handler, invalid_request_handler
+from api.evals import create_evals_router
 from api.guard import OriginGuard
 from api.jobs import JobLock
 from api.page import add_page, page_policy
 from api.routes import create_router
 from api.services import PipelineServices
 from api.settings import WebSettings, load_web_settings
-from config import PROJECT_ROOT
+from config import PROJECT_ROOT, resolve_path
 
 PAGE_FOLDER = PROJECT_ROOT / "apps" / "frontend-ts" / "out"
+EVALS_FOLDER = resolve_path("data/outputs/eval")  # Where scripts/run_eval.py writes
 
 # FastAPI can export request data when certain environment variables are set
 TELEMETRY_OFF = {
@@ -33,7 +35,12 @@ TELEMETRY_OFF = {
 }
 
 
-def create_app(settings: WebSettings, services: PipelineServices, page_folder: Path = PAGE_FOLDER) -> FastAPI:
+def create_app(
+    settings: WebSettings,
+    services: PipelineServices,
+    page_folder: Path = PAGE_FOLDER,
+    evals_folder: Path = EVALS_FOLDER,
+) -> FastAPI:
     """
     Create the application. It loads the models in the background once the server starts.
 
@@ -41,6 +48,7 @@ def create_app(settings: WebSettings, services: PipelineServices, page_folder: P
         settings: Accepted hosts and origins.
         services: Gives access to the pipeline.
         page_folder: Folder of the built page.
+        evals_folder: Folder of the evaluation results.
 
     Returns:
         Application ready to serve.
@@ -56,6 +64,7 @@ def create_app(settings: WebSettings, services: PipelineServices, page_folder: P
     lock = JobLock()
     app.include_router(create_router(services, lock, settings))
     app.include_router(create_documents_router(services, lock, settings))
+    app.include_router(create_evals_router(evals_folder))
     add_page(app, page_folder)
     app.add_middleware(OriginGuard, settings=settings, policy=page_policy(page_folder))
     app.add_exception_handler(RequestValidationError, invalid_request_handler)

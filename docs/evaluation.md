@@ -230,6 +230,10 @@ flowchart TD
 
 The JSON top level contains `schema_version`, `domain`, `started_at`, `git_commit`, `golden_file`, `generation_model`, `judge`, `allow_unverified`, `limit`, `output_path`, and `configs`. Each configuration contains `name`, `settings`, `mlflow_run_id`, `chunks`, `aggregates`, `judge_failures`, `errors`, and `questions`. Each question contains `id`, `category`, `query`, `answer`, `retrieved`, `retrieval`, `judge`, `refusal_correct`, `blocked`, `latency_ms`, and `error`.
 
+## Results in the Web Page
+
+**Results** at the top of the web page shows the files in `data/outputs/eval/`: the measures of each category with one column per configuration, how many questions a value is based on, the judge and the code version. It warns about runs that should not be quoted, for example a short test run or one that is not in MLflow. It cannot start a run.
+
 ## Streamlit Evaluation Panel
 
 The sidebar Settings panel has an evaluation toggle that writes to `st.session_state.settings["evaluation"]`, so users can enable scoring at runtime without editing YAML. When enabled, the panel shows the judge model and its health status. This is a manual, per-query score display — not a batch runner.

@@ -82,6 +82,7 @@ h1,
 h2,
 h3,
 label,
+th,
 button,
 select {
   font-family: var(--look-font);

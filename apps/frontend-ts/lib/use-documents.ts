@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { checkFile, type ChosenFile, describeState, type FileState, type UploadLimits } from "./chosen-files";
-import { addDocument, type ApiError, deleteDocument, listDocuments, previewDocument, type StoredDocument } from "./documents-api";
+import { addDocument, deleteDocument, listDocuments, previewDocument, type StoredDocument } from "./documents-api";
+import type { ApiError } from "./request";
 
 /** The stored documents. A failed read is never shown as an empty list. */
 export type DocumentList = { state: "loading" } | { state: "failed"; message: string } | { state: "ready"; documents: StoredDocument[] };

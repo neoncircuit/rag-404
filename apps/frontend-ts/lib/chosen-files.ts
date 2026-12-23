@@ -1,4 +1,5 @@
-import type { ApiError, DocumentPreview } from "./documents-api";
+import type { DocumentPreview } from "./documents-api";
+import type { ApiError } from "./request";
 
 /** What the server accepts. */
 export interface UploadLimits {

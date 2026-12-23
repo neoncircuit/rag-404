@@ -1,0 +1,328 @@
+{
+  "list": {
+    "runs": [
+      {
+        "name": "20260102-1000_legal",
+        "domain": "legal",
+        "started_at": "2026-01-02T10:00:00+00:00",
+        "git_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "generation_model": "qwen2.5:7b",
+        "judge": {
+          "backend": "gemini",
+          "model": "cloud-judge"
+        },
+        "limit": null,
+        "allow_unverified": false,
+        "configs": [
+          "basic",
+          "full"
+        ]
+      },
+      {
+        "name": "20260101-1000_legal",
+        "domain": "legal",
+        "started_at": "2026-01-01T10:00:00+00:00",
+        "git_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-dirty",
+        "generation_model": "qwen2.5:7b",
+        "judge": {
+          "backend": "ollama",
+          "model": "qwen2.5:7b"
+        },
+        "limit": 1,
+        "allow_unverified": true,
+        "configs": [
+          null
+        ]
+      }
+    ],
+    "unreadable": [
+      "20260103-1000_legal"
+    ]
+  },
+  "20260102-1000_legal": {
+    "name": "20260102-1000_legal",
+    "domain": "legal",
+    "started_at": "2026-01-02T10:00:00+00:00",
+    "git_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "generation_model": "qwen2.5:7b",
+    "judge": {
+      "backend": "gemini",
+      "model": "cloud-judge"
+    },
+    "limit": null,
+    "allow_unverified": false,
+    "configs": [
+      {
+        "name": "basic",
+        "settings": {
+          "chunk_strategy": "sentences",
+          "use_hybrid": false,
+          "use_hyde": false,
+          "use_reranking": false,
+          "min_confidence": 0.3
+        },
+        "chunks": 118,
+        "mlflow_run_id": "run-1",
+        "judge_failures": 0,
+        "failed_questions": 0,
+        "overall": {
+          "questions": 4,
+          "measures": {
+            "recall_at_k": {
+              "mean": 0.5,
+              "n": 2
+            },
+            "ndcg_at_k": {
+              "mean": 0.25,
+              "n": 2
+            },
+            "faithfulness": {
+              "mean": 4.5,
+              "n": 2
+            },
+            "relevance": {
+              "mean": 4.5,
+              "n": 2
+            },
+            "completeness": {
+              "mean": 4.5,
+              "n": 2
+            },
+            "latency_ms": {
+              "mean": 2000.0,
+              "n": null
+            },
+            "refusal_correct": {
+              "mean": 0.5,
+              "n": 2
+            }
+          }
+        },
+        "categories": {
+          "factoid_exact": {
+            "questions": 2,
+            "measures": {
+              "recall_at_k": {
+                "mean": 0.5,
+                "n": 2
+              },
+              "ndcg_at_k": {
+                "mean": 0.25,
+                "n": 2
+              },
+              "faithfulness": {
+                "mean": 4.5,
+                "n": 2
+              },
+              "relevance": {
+                "mean": 4.5,
+                "n": 2
+              },
+              "completeness": {
+                "mean": 4.5,
+                "n": 2
+              },
+              "latency_ms": {
+                "mean": 2000.0,
+                "n": null
+              }
+            }
+          },
+          "out_of_scope": {
+            "questions": 2,
+            "measures": {
+              "latency_ms": {
+                "mean": 2000.0,
+                "n": null
+              },
+              "refusal_correct": {
+                "mean": 0.5,
+                "n": 2
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "full",
+        "settings": {
+          "chunk_strategy": "recursive",
+          "use_hybrid": true,
+          "use_hyde": true,
+          "use_reranking": true,
+          "min_confidence": 0.3
+        },
+        "chunks": 118,
+        "mlflow_run_id": "run-1",
+        "judge_failures": 3,
+        "failed_questions": 0,
+        "overall": {
+          "questions": 4,
+          "measures": {
+            "recall_at_k": {
+              "mean": 0.5,
+              "n": 2
+            },
+            "ndcg_at_k": {
+              "mean": 0.25,
+              "n": 2
+            },
+            "faithfulness": {
+              "mean": 3.0,
+              "n": 1
+            },
+            "relevance": {
+              "mean": 3.0,
+              "n": 1
+            },
+            "completeness": {
+              "mean": 3.0,
+              "n": 1
+            },
+            "latency_ms": {
+              "mean": 2000.0,
+              "n": null
+            },
+            "refusal_correct": {
+              "mean": 0.5,
+              "n": 2
+            }
+          }
+        },
+        "categories": {
+          "factoid_exact": {
+            "questions": 2,
+            "measures": {
+              "recall_at_k": {
+                "mean": 0.5,
+                "n": 2
+              },
+              "ndcg_at_k": {
+                "mean": 0.25,
+                "n": 2
+              },
+              "faithfulness": {
+                "mean": 3.0,
+                "n": 1
+              },
+              "relevance": {
+                "mean": 3.0,
+                "n": 1
+              },
+              "completeness": {
+                "mean": 3.0,
+                "n": 1
+              },
+              "latency_ms": {
+                "mean": 2000.0,
+                "n": null
+              }
+            }
+          },
+          "out_of_scope": {
+            "questions": 2,
+            "measures": {
+              "latency_ms": {
+                "mean": 2000.0,
+                "n": null
+              },
+              "refusal_correct": {
+                "mean": 0.5,
+                "n": 2
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "20260101-1000_legal": {
+    "name": "20260101-1000_legal",
+    "domain": "legal",
+    "started_at": "2026-01-01T10:00:00+00:00",
+    "git_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-dirty",
+    "generation_model": "qwen2.5:7b",
+    "judge": {
+      "backend": "ollama",
+      "model": "qwen2.5:7b"
+    },
+    "limit": 1,
+    "allow_unverified": true,
+    "configs": [
+      {
+        "name": null,
+        "settings": {
+          "chunk_strategy": "sentences",
+          "use_hybrid": false,
+          "use_hyde": false,
+          "use_reranking": false,
+          "min_confidence": 0.3
+        },
+        "chunks": 118,
+        "mlflow_run_id": null,
+        "judge_failures": 0,
+        "failed_questions": 1,
+        "overall": {
+          "questions": 1,
+          "measures": {
+            "recall_at_k": {
+              "mean": 0.5,
+              "n": 1
+            },
+            "ndcg_at_k": {
+              "mean": 0.25,
+              "n": 1
+            },
+            "faithfulness": {
+              "mean": 5.0,
+              "n": 1
+            },
+            "relevance": {
+              "mean": 5.0,
+              "n": 1
+            },
+            "completeness": {
+              "mean": 5.0,
+              "n": 1
+            },
+            "latency_ms": {
+              "mean": 2000.0,
+              "n": null
+            }
+          }
+        },
+        "categories": {
+          "factoid_exact": {
+            "questions": 1,
+            "measures": {
+              "recall_at_k": {
+                "mean": 0.5,
+                "n": 1
+              },
+              "ndcg_at_k": {
+                "mean": 0.25,
+                "n": 1
+              },
+              "faithfulness": {
+                "mean": 5.0,
+                "n": 1
+              },
+              "relevance": {
+                "mean": 5.0,
+                "n": 1
+              },
+              "completeness": {
+                "mean": 5.0,
+                "n": 1
+              },
+              "latency_ms": {
+                "mean": 2000.0,
+                "n": null
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

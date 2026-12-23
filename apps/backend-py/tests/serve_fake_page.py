@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import tempfile
 import time
 from collections.abc import Generator
 from pathlib import Path
@@ -13,6 +14,7 @@ from api.main import create_app
 from api.settings import WebSettings
 from src.rag.answer_stream import AnswerStream
 from tests.api_fakes import FakePipeline, FakeServices, FakeStore, Script, result
+from tests.eval_fakes import write_results
 
 PORT = 8415  # Also in apps/frontend-ts/playwright.config.ts
 
@@ -69,7 +71,10 @@ def main() -> None:
     services = FakeServices()
     services.pipeline = BrowserPipeline(services.store)
     settings = WebSettings(port=PORT)
-    uvicorn.run(create_app(settings, services), host=settings.host, port=PORT, log_level="warning")
+    with tempfile.TemporaryDirectory() as folder:
+        write_results(Path(folder))
+        app = create_app(settings, services, evals_folder=Path(folder))
+        uvicorn.run(app, host=settings.host, port=PORT, log_level="warning")
 
 
 if __name__ == "__main__":

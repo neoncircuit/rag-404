@@ -1,6 +1,6 @@
 # Web app and API contract
 
-What the Next.js page (`apps/frontend-ts/`) and the local API (`apps/backend-py/api/`, imported as `api`) promise each other. Both sides are built from this file. Endpoints for documents exist; collections, models and results are still **planned** (`p5-*` tasks). Change this file first if the design changes.
+What the Next.js page (`apps/frontend-ts/`) and the local API (`apps/backend-py/api/`, imported as `api`) promise each other. Both sides are built from this file. Endpoints for documents and results exist; collections and models are still **planned** (`p5-*` tasks). Change this file first if the design changes.
 
 ```mermaid
 sequenceDiagram
@@ -108,7 +108,8 @@ The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page 
 | `GET /api/collections`, `POST /api/collections` | List; create | names and the current one |
 | `PUT /api/collections/current` | Switch | the new current collection |
 | `DELETE /api/collections/{name}` | Delete; the current one is refused with 409 `in_use` | 204 |
-| `GET /api/evals`, `GET /api/evals/{name}` | List and read `data/outputs/eval/*.json`; `name` must match a listed file | results JSON |
+| `GET /api/evals` | Runs in `data/outputs/eval/*.json`, newest first. A damaged file is named and does not hide the others | `{"runs": [Run], "unreadable": ["name"]}`; `Run` = `{"name", "domain", "started_at", "git_commit", "generation_model", "judge": {"backend", "model"}, "limit", "allow_unverified", "configs": ["basic", …]}` |
+| `GET /api/evals/{name}` | One listed run; other names get 404. Answers and raw error texts in the file are not sent, because errors can hold paths or keys | `Run`, with `configs` as `[{"name" \| null, "settings", "chunks", "mlflow_run_id" \| null, "judge_failures", "failed_questions", "overall": Group, "categories": {"analytical": Group, …}}]`; `Group` = `{"questions": 6, "measures": {"recall_at_k": {"mean": 0.68, "n": 6 \| null}}}`; a measure without a value is left out |
 
 ## Errors
 

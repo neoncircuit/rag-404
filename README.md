@@ -25,6 +25,7 @@ All processing happens on your machine. After initial model download, the system
 ## Capabilities
 
 - **Question answering** over uploaded documents with source citations in the UI
+- **Evaluation results** in the web page: basic and full pipeline side by side, with sample counts and warnings
 - **Document summarization** (map-reduce over indexed chunks) from the Streamlit upload panel
 - Dual local LLM backends: **Ollama** and **llama.cpp**
 - Optional local OCR for scanned PDFs (Tesseract/`ocrmypdf`, off by default)
@@ -131,7 +132,7 @@ Launch the finished web app on `http://127.0.0.1:8404` (repairs the environment,
 ./run.sh
 ```
 
-The page has five colour schemes and a light, dark or system mode; the header remembers the choice in the browser. Add, preview and delete documents under **Documents** at the top of the page.
+The page has five colour schemes and a light, dark or system mode; the header remembers the choice in the browser. Add, preview and delete documents under **Documents** at the top of the page. **Results** shows your evaluation runs; a fresh clone has none until you run one (see [docs/evaluation.md](docs/evaluation.md#running-an-evaluation)).
 
 Develop with live reload: the API runs on 8404 and the live page on `http://127.0.0.1:8405` (`pnpm dev`, run inside `apps/frontend-ts/`, does the same):
 

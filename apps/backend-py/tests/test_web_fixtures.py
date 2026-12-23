@@ -2,13 +2,18 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Generator
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
+from api.main import create_app
+from api.settings import WebSettings
 from src.rag.answer_stream import AnswerStream
-from tests.api_fakes import FakeServices, Script, good_answer, make_client
+from tests.api_fakes import BASE_URL, FakeServices, Script, good_answer, make_client
+from tests.eval_fakes import write_results
 
 FIXTURES = Path(__file__).resolve().parents[3] / "apps" / "frontend-ts" / "tests" / "fixtures"
 
@@ -32,3 +37,15 @@ def test_fixture_matches_real_api(name: str, script: Script, question: str) -> N
     reply = make_client(FakeServices(script)).post("/api/chat", json={"question": question})
     assert reply.status_code == 200
     assert reply.text == (FIXTURES / name).read_text(encoding="utf-8")
+
+
+def test_results_fixture_matches_real_api(tmp_path: Path) -> None:
+    """The page tests use what the API sends for files with the project's own aggregates."""
+    write_results(tmp_path)
+    client = TestClient(create_app(WebSettings(), FakeServices(), evals_folder=tmp_path), base_url=BASE_URL)
+    names = [run["name"] for run in client.get("/api/evals").json()["runs"]]
+    replies = {
+        "list": client.get("/api/evals").json(),
+        **{name: client.get(f"/api/evals/{name}").json() for name in names},
+    }
+    assert replies == json.loads((FIXTURES / "evals.json").read_text(encoding="utf-8"))

@@ -160,6 +160,7 @@ flowchart LR
 ```
 
 - `api/documents.py` serves `GET /api/documents`, `POST /api/documents/preview`, `POST /api/documents` and `DELETE /api/documents/{document_id}`. Uploads are the raw request body; the file name travels only in the percent-encoded UTF-8 `X-Filename` header so URLs and access logs never contain it.
+- `api/evals.py` serves `GET /api/evals` and `GET /api/evals/{name}`; `api/eval_files.py` reads the results files and passes on named fields only.
 - `api/uploads.py` cleans names (drops folders and control characters, caps at 255 characters) and streams the body into a temporary file while counting bytes against `web.max_upload_mb`. Preview extracts text with `DocumentLoader` and stores nothing.
 - The worker thread deletes the temporary file and releases the lock in its `finally` block, not the request, so a client disconnect cannot let another job start while an ingest is still running.
 - Responses and logs never include upload paths or names; loader and ingest log lines contain counts only. Unknown document ids return 404; `DocumentIngestionError` or zero chunks return 422 `extraction_failed`.

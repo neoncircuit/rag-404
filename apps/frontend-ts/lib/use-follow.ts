@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 const NEAR_BOTTOM_PX = 40;
 
@@ -7,18 +7,22 @@ const NEAR_BOTTOM_PX = 40;
  *
  * @param content - Value that changes whenever the page grows.
  * @param count - Number of questions. A new one always scrolls to the end.
+ * @param isShown - Whether the conversation is on the screen. When it comes back, so does the reader's place.
  */
-export function useFollow(content: unknown, count: number): void {
+export function useFollow(content: unknown, count: number, isShown: boolean): void {
   const follows = useRef(true);
+  const place = useRef(0);
 
   useEffect(() => {
+    if (!isShown) return;
     const onScroll = () => {
       const { scrollHeight, scrollTop, clientHeight } = document.documentElement;
       follows.current = scrollHeight - scrollTop - clientHeight < NEAR_BOTTOM_PX;
+      place.current = scrollTop;
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  }, [isShown]);
 
   useEffect(() => {
     follows.current = true;
@@ -26,6 +30,11 @@ export function useFollow(content: unknown, count: number): void {
 
   useEffect(() => {
     const page = document.documentElement;
-    if (follows.current) page.scrollTop = page.scrollHeight;
-  }, [content, count]);
+    if (isShown && follows.current) page.scrollTop = page.scrollHeight;
+  }, [content, count, isShown]);
+
+  // Before the browser paints, so the other view never flashes at the old place
+  useLayoutEffect(() => {
+    document.documentElement.scrollTop = isShown ? place.current : 0;
+  }, [isShown]);
 }

@@ -29,13 +29,17 @@ const SETTINGS = {
 };
 export const STORED = { document_id: "id-1", filename: "case.pdf", file_type: "pdf", chunk_count: 4 };
 
+/** Replies saved from the real API: `list`, and each run under its name. */
+export const EVALS = JSON.parse(fixture("evals.json"));
+export const savedEvals = (url: string) => Response.json(EVALS[url.split("/")[3] ?? "list"]);
+
 type Reply = string | Response | Promise<Response>;
 
 /** Answers a documents request. The default server has one stored document. */
 export type Documents = (method: string, url: string, init?: RequestInit) => Response | Promise<Response>;
 
 /** Replace `fetch`. Each chat request takes the next reply. `status: null` means unreachable. */
-export function fakeServer(replies: Reply[], options: { status?: object | null; settings?: Promise<Response>; documents?: Documents } = {}) {
+export function fakeServer(replies: Reply[], options: { status?: object | null; settings?: Promise<Response>; documents?: Documents; evals?: (path: string) => Response } = {}) {
   const requests: { body: ChatRequest; signal: AbortSignal | null | undefined }[] = [];
   const state = { status: options.status === undefined ? STATUS : options.status, statusReads: 0 };
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit): Promise<Response> => {
@@ -45,6 +49,7 @@ export function fakeServer(replies: Reply[], options: { status?: object | null; 
       if (state.status === null) throw new TypeError("offline");
       return Response.json(state.status);
     }
+    if (url.startsWith("/api/evals")) return (options.evals ?? savedEvals)(url);
     if (url.startsWith("/api/documents")) return (options.documents ?? (() => Response.json([STORED])))(init?.method ?? "GET", url, init);
     requests.push({ body: JSON.parse(String(init?.body)), signal: init?.signal });
     const reply = replies.shift();
