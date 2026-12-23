@@ -18,5 +18,5 @@ function describe(status: ApiStatus | null | undefined): string {
 
 /** One line about the server. Unknown values are left out, not shown as zero. */
 export function StatusLine({ status }: StatusLineProps) {
-  return <p role="status" className="text-gray-600">{describe(status)}</p>;
+  return <p role="status" className="text-muted">{describe(status)}</p>;
 }

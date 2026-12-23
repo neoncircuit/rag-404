@@ -131,6 +131,8 @@ Launch the finished web app on `http://127.0.0.1:8404` (repairs the environment,
 ./run.sh
 ```
 
+The page has five colour schemes and a light, dark or system mode; the header remembers the choice in the browser.
+
 Develop with live reload: the API runs on 8404 and the live page on `http://127.0.0.1:8405` (`pnpm dev`, run inside `apps/frontend-ts/`, does the same):
 
 ```bash

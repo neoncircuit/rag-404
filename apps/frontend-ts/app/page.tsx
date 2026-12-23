@@ -4,12 +4,14 @@ import { useEffect, useState } from "react";
 import { Answer } from "../components/Answer";
 import { Disclaimer } from "../components/Disclaimer";
 import { DomainSelect } from "../components/DomainSelect";
+import { LookControls } from "../components/LookControls";
 import { QuestionBox } from "../components/QuestionBox";
 import { StatusLine } from "../components/StatusLine";
 import { type ApiSettings, getSettings } from "../lib/api";
 import type { ChatDomain } from "../lib/api-types";
 import { useChat } from "../lib/use-chat";
 import { useFollow } from "../lib/use-follow";
+import { useLook } from "../lib/use-look";
 import { useStatus } from "../lib/use-status";
 
 /** Used when the server does not send its settings. Same values as docs/web_api.md. */
@@ -25,6 +27,7 @@ export default function Home() {
   const domain = chosen ?? settings.domain.default;
   const chat = useChat(settings.limits);
   const status = useStatus(chat.isAnswering);
+  const look = useLook();
   useFollow(chat.exchanges, chat.exchanges.length);
 
   useEffect(() => {
@@ -38,28 +41,41 @@ export default function Home() {
   const ask = (question: string) => chat.ask(question, domain);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col px-4">
-      <header className="space-y-3 border-b border-gray-200 py-4">
-        <div className="flex items-center justify-between gap-4">
-          <h1 className="text-xl font-semibold">RAG-404</h1>
-          <button type="button" onClick={chat.clear} className="rounded border border-gray-400 px-3 py-1.5 text-sm hover:bg-gray-100">
-            New chat
-          </button>
+    <>
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-decor" />
+      <main className="mx-auto flex min-h-screen max-w-3xl flex-col px-4 pt-1">
+        <header className="space-y-3 border-b border-line py-4">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h1 aria-label="RAG-404" className="text-xl font-semibold">
+              RAG<span aria-hidden="true" className="text-decor">{"//"}</span>404
+            </h1>
+            <span className="rounded-look bg-accent px-2 py-1 text-xs font-medium text-on-accent">
+              Offline: your documents stay on this computer
+            </span>
+            <button
+              type="button"
+              onClick={chat.clear}
+              className="ml-auto rounded-look border border-control bg-surface px-3 py-1.5 text-sm hover:bg-page"
+            >
+              New chat
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm">
+            <DomainSelect value={domain} options={settings.domain.options} onChange={setChosen} />
+            <StatusLine status={status} />
+          </div>
+          <LookControls look={look.look} onSchemeChange={look.setScheme} onModeChange={look.setMode} />
+        </header>
+        <section aria-label="Conversation" className="grow space-y-8 py-6">
+          {chat.exchanges.map((exchange) => (
+            <Answer key={exchange.id} exchange={exchange} canAsk={!chat.isAnswering} onAskAgain={ask} />
+          ))}
+        </section>
+        <div className="sticky bottom-0 space-y-2 border-t border-line bg-page py-3">
+          <Disclaimer domain={domain} />
+          <QuestionBox limit={settings.limits.question_chars} answering={chat.isAnswering} onAsk={ask} onStop={chat.stop} />
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm">
-          <DomainSelect value={domain} options={settings.domain.options} onChange={setChosen} />
-          <StatusLine status={status} />
-        </div>
-      </header>
-      <section aria-label="Conversation" className="grow space-y-8 py-6">
-        {chat.exchanges.map((exchange) => (
-          <Answer key={exchange.id} exchange={exchange} canAsk={!chat.isAnswering} onAskAgain={ask} />
-        ))}
-      </section>
-      <div className="sticky bottom-0 space-y-2 border-t border-gray-200 bg-white py-3">
-        <Disclaimer domain={domain} />
-        <QuestionBox limit={settings.limits.question_chars} answering={chat.isAnswering} onAsk={ask} onStop={chat.stop} />
-      </div>
-    </main>
+      </main>
+    </>
   );
 }

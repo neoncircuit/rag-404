@@ -1,7 +1,88 @@
 @import "tailwindcss";
+@import "./schemes.css";
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-control: var(--control);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-decor: var(--decor);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-text: var(--warn-text);
+  --color-error: var(--error);
+  --radius-look: var(--look-radius);
+}
 
 :root {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #111827;
-  background: #ffffff;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+  --look-font: var(--font-mono);
+  --look-radius: 0px;
+  color-scheme: dark;
+  font-family: var(--font-sans);
+  color: var(--text);
+  background: var(--page);
+}
+
+:root[data-mode="light"] {
+  color-scheme: light;
+}
+
+:root[data-mode="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-mode="system"] {
+  color-scheme: light dark;
+}
+
+:root[data-scheme="night"] {
+  --look-font: var(--font-mono);
+  --look-radius: 0px;
+}
+
+:root[data-scheme="case"] {
+  --look-font: var(--font-serif);
+  --look-radius: 3px;
+}
+
+:root[data-scheme="clinical"] {
+  --look-font: var(--font-sans);
+  --look-radius: 10px;
+}
+
+:root[data-scheme="terminal"] {
+  --look-font: var(--font-mono);
+  --look-radius: 4px;
+}
+
+:root[data-scheme="neon"] {
+  --look-font: var(--font-mono);
+  --look-radius: 0px;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--text);
+  background: var(--page);
+}
+
+h1,
+h2,
+h3,
+label,
+button,
+select {
+  font-family: var(--look-font);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }

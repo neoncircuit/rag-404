@@ -16,7 +16,7 @@ export function DomainSelect({ value, options, onChange }: DomainSelectProps) {
       <label htmlFor="domain" className="font-medium">Domain</label>
       <select
         id="domain"
-        className="rounded border border-gray-400 px-2 py-1.5"
+        className="rounded-look border border-control bg-surface px-2 py-1.5 text-text"
         value={value}
         onChange={(event) => {
           const next = event.currentTarget.value;

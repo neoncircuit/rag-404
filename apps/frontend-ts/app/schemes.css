@@ -1,0 +1,76 @@
+/* Checked by the planner: every pair in task.md passes in both modes. light-dark(light value, dark value) */
+:root[data-scheme="night"] {
+  --page: light-dark(#f5f6fb, #12131c);
+  --surface: light-dark(#ffffff, #191b27);
+  --text: light-dark(#1a1c2a, #e6e8f0);
+  --muted: light-dark(#565b73, #a2a7bc);
+  --line: light-dark(#d5d8e6, #2c3044);
+  --control: light-dark(#767c98, #6f7696);
+  --accent: light-dark(#0b6b79, #58d3e0);
+  --on-accent: light-dark(#ffffff, #06232a);
+  --decor: light-dark(#c2307a, #e8569f);
+  --warn: light-dark(#b58a00, #e9c64a);
+  --warn-bg: light-dark(#fbf3d3, #2a2614);
+  --warn-text: light-dark(#5a4500, #f3e3a6);
+  --error: light-dark(#b3261e, #ff8a80);
+}
+:root[data-scheme="case"] {
+  --page: light-dark(#faf7f0, #1c1a16);
+  --surface: light-dark(#ffffff, #26231d);
+  --text: light-dark(#23211c, #ede7da);
+  --muted: light-dark(#635d50, #b5ac9a);
+  --line: light-dark(#ddd5c4, #3d382e);
+  --control: light-dark(#857c69, #857c69);
+  --accent: light-dark(#1f4d3a, #8ccba8);
+  --on-accent: light-dark(#ffffff, #0e2419);
+  --decor: light-dark(#8c6a2f, #c9a15a);
+  --warn: light-dark(#b7791f, #e0a63a);
+  --warn-bg: light-dark(#f8ecd0, #33290f);
+  --warn-text: light-dark(#5c3b06, #f4dda8);
+  --error: light-dark(#a32020, #ff9a8f);
+}
+:root[data-scheme="clinical"] {
+  --page: light-dark(#ffffff, #101820);
+  --surface: light-dark(#f3f6f9, #18222c);
+  --text: light-dark(#1b2a38, #e3eaf0);
+  --muted: light-dark(#526372, #9fb0be);
+  --line: light-dark(#dce4eb, #2a3743);
+  --control: light-dark(#6f8292, #647888);
+  --accent: light-dark(#2a6187, #7dbbe6);
+  --on-accent: light-dark(#ffffff, #08202f);
+  --decor: light-dark(#2a6187, #7dbbe6);
+  --warn: light-dark(#b87a12, #e0a63a);
+  --warn-bg: light-dark(#fdf4e0, #2c240f);
+  --warn-text: light-dark(#5f3f06, #f4dda8);
+  --error: light-dark(#b3261e, #ff8f86);
+}
+:root[data-scheme="terminal"] {
+  --page: light-dark(#f4f8f5, #0e1311);
+  --surface: light-dark(#ffffff, #151c18);
+  --text: light-dark(#14211a, #e3e9e5);
+  --muted: light-dark(#4f6157, #9aaba1);
+  --line: light-dark(#d0dcd4, #26332c);
+  --control: light-dark(#6d8176, #657e70);
+  --accent: light-dark(#17693a, #5fd68a);
+  --on-accent: light-dark(#ffffff, #04140a);
+  --decor: light-dark(#17693a, #5fd68a);
+  --warn: light-dark(#b58a00, #e0a63a);
+  --warn-bg: light-dark(#fbf3d3, #2a2210);
+  --warn-text: light-dark(#5a4500, #f4d9a0);
+  --error: light-dark(#b3261e, #ff8f86);
+}
+:root[data-scheme="neon"] {
+  --page: light-dark(#fbf7ff, #0d0717);
+  --surface: light-dark(#ffffff, #170d28);
+  --text: light-dark(#221136, #ede6fa);
+  --muted: light-dark(#65507f, #ac9bcb);
+  --line: light-dark(#dfd0f0, #46286b);
+  --control: light-dark(#8a6bb0, #8a5fc0);
+  --accent: light-dark(#a3127a, #22e6f2);
+  --on-accent: light-dark(#ffffff, #06232a);
+  --decor: light-dark(#006d78, #ff2e9a);
+  --warn: light-dark(#a89400, #fcee0a);
+  --warn-bg: light-dark(#faf5c0, #2b2809);
+  --warn-text: light-dark(#4d4300, #fbf3a0);
+  --error: light-dark(#b3001e, #ff8093);
+}

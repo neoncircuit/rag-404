@@ -13,12 +13,14 @@ function describe({ filename, page, score, ocr_backend }: Source): string {
 /** The document chunks behind an answer. Opening one shows its text. */
 export function SourceList({ sources }: SourceListProps) {
   return (
-    <section aria-label="Sources" className="space-y-1 border-t border-gray-200 pt-3 text-sm">
+    <section aria-label="Sources" className="space-y-2 rounded-look border border-line bg-surface p-3 text-sm">
       <h3 className="font-medium">Sources</h3>
       {sources.map((source) => (
         <details key={source.index}>
-          <summary className="cursor-pointer text-gray-700">[{source.index}] {describe(source)}</summary>
-          <p className="mt-1 border-l-2 border-gray-300 pl-3 whitespace-pre-wrap text-gray-600">{source.snippet}</p>
+          <summary className="cursor-pointer text-muted">
+            <span className="text-accent">[{source.index}]</span> {describe(source)}
+          </summary>
+          <p className="mt-1 border-l-2 border-line pl-3 whitespace-pre-wrap text-muted">{source.snippet}</p>
         </details>
       ))}
     </section>

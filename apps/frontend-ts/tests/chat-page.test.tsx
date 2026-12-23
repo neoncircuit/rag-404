@@ -13,6 +13,11 @@ async function ask(question = "Why?") {
   fireEvent.click(screen.getByRole("button", { name: "Send" }));
 }
 
+/** Whole text of each source line; the number is its own element, so getByText cannot match the line. */
+function sourceLines() {
+  return [...document.querySelectorAll("summary")].map((line) => line.textContent);
+}
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -23,7 +28,7 @@ describe("chat page", () => {
     fakeServer([fixture("answer.txt")]);
     await ask();
     expect(await screen.findByText("The court décidé. [1]")).toBeTruthy();
-    expect(screen.getByText("[1] case.pdf · page 3 · score 0.57")).toBeTruthy();
+    expect(sourceLines()).toEqual(["[1] case.pdf · page 3 · score 0.57"]);
     expect(screen.getByText("x".repeat(500)).closest("details")?.open).toBe(false);
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -31,7 +36,7 @@ describe("chat page", () => {
   it("labels a real refusal", async () => {
     fakeServer([fixture("refusal.txt")]);
     await ask();
-    expect((await screen.findByRole("alert")).textContent).toBe("Not enough evidence in your documents");
+    expect((await screen.findByRole("alert")).textContent).toBe("404: answer not found Not enough evidence in your documents.");
   });
 
   it("shows sources and progress before the first word", async () => {
@@ -41,7 +46,8 @@ describe("chat page", () => {
     expect(await screen.findByText("Searching your documents…")).toBeTruthy();
     const source = { index: 1, filename: "scan.pdf", page: null, score: 0.5, snippet: "s", ocr_backend: "tesseract" };
     act(() => reply.send(wire("sources", { sources: [source] })));
-    expect(await screen.findByText("[1] scan.pdf · score 0.50 · OCR")).toBeTruthy();
+    await screen.findByRole("region", { name: "Sources" });
+    expect(sourceLines()).toEqual(["[1] scan.pdf · score 0.50 · OCR"]);
     expect(screen.getByText("Writing the answer…")).toBeTruthy();
   });
 

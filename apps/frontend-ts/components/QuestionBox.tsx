@@ -38,16 +38,16 @@ export function QuestionBox({ limit, answering, onAsk, onStop }: QuestionBoxProp
         onKeyDown={handleKeyDown}
         rows={2}
         aria-describedby="question-count"
-        className="block w-full resize-y rounded border border-gray-400 px-3 py-2"
+        className="block w-full resize-y rounded-look border border-control bg-surface px-3 py-2 text-text"
       />
       <div className="mt-2 flex items-center justify-between gap-4">
-        <p id="question-count" className={`text-sm ${count > limit ? "font-semibold text-red-700" : "text-gray-600"}`}>
+        <p id="question-count" className={`text-sm ${count > limit ? "font-semibold text-error" : "text-muted"}`}>
           {count > limit ? `Too long: ${count} of ${limit} characters` : `${count} of ${limit} characters`}
         </p>
         {answering ? (
-          <button type="button" onClick={onStop} className="rounded border border-gray-700 px-4 py-2 font-medium hover:bg-gray-100">Stop</button>
+          <button type="button" onClick={onStop} className="rounded-look border border-control bg-surface px-4 py-2 font-medium hover:bg-page">Stop</button>
         ) : (
-          <button type="button" onClick={send} disabled={!canSend} className="rounded bg-gray-900 px-4 py-2 font-medium text-white hover:bg-gray-700 disabled:opacity-40">Send</button>
+          <button type="button" onClick={send} disabled={!canSend} className="rounded-look bg-accent px-4 py-2 font-medium text-on-accent hover:opacity-90 disabled:opacity-40">Send</button>
         )}
       </div>
     </div>
