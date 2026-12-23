@@ -6,7 +6,7 @@ The Streamlit-based desktop application provides a chat interface for querying d
 
 ## Running the App
 
-The main app is now the Next.js web page started by `./run.sh` on `http://127.0.0.1:8404` (see `README.md` and `docs/setup_guide.md`). Streamlit remains for this module and for summaries, collections and model choice until `p5-web-library`.
+The main app is now the Next.js web page started by `./run.sh` on `http://127.0.0.1:8404` (see `README.md` and `docs/setup_guide.md`). Streamlit remains for this module until `p5-retire-streamlit`.
 
 ### Via Launcher Script (Recommended)
 

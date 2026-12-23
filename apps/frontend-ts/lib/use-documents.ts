@@ -2,12 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { checkFile, type ChosenFile, describeState, type FileState, type UploadLimits } from "./chosen-files";
 import { addDocument, deleteDocument, listDocuments, previewDocument, type StoredDocument } from "./documents-api";
 import type { ApiError } from "./request";
+import type { Job, UseJobResult } from "./use-job";
 
 /** The stored documents. A failed read is never shown as an empty list. */
 export type DocumentList = { state: "loading" } | { state: "failed"; message: string } | { state: "ready"; documents: StoredDocument[] };
-
-/** What the server is doing with a document. */
-export type DocumentJob = "add" | "preview" | "delete";
 
 /** Values and actions exposed to the documents section. */
 export interface UseDocumentsResult {
@@ -15,37 +13,34 @@ export interface UseDocumentsResult {
   /** Whether nothing was stored when the page was opened. */
   startedEmpty: boolean;
   files: ChosenFile[];
-  job: DocumentJob | null;
   /** Problem that belongs to no single file. */
   notice: string | null;
   /** Latest change, for screen readers. */
   announcement: string;
-  reload: () => void;
+  reload: () => Promise<void>;
   choose: (files: File[]) => void;
   takeOff: (id: number) => void;
   addAll: () => void;
   tryAgain: (id: number) => void;
   preview: (id: number) => void;
   hidePreview: (id: number) => void;
-  remove: (document: StoredDocument) => void;
+  remove: (documents: StoredDocument[]) => void;
 }
 
 /**
- * Keep the stored documents and the files to add, and run one document job at a time.
+ * Keep the stored documents and the files to add, and change them one job at a time.
  *
  * @param limits - File types and size that the server accepts.
- * @param isAnswering - Whether an answer is being written. The server does only one thing at a time.
+ * @param jobs - Shared with everything else that changes the server.
  */
-export function useDocuments(limits: UploadLimits, isAnswering: boolean): UseDocumentsResult {
+export function useDocuments(limits: UploadLimits, jobs: UseJobResult): UseDocumentsResult {
   const [list, setList] = useState<DocumentList>({ state: "loading" });
   const [startedEmpty, setStartedEmpty] = useState(false);
   const [files, setFiles] = useState<ChosenFile[]>([]);
-  const [job, setJob] = useState<DocumentJob | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
   // The queue runs across renders, so it reads the newest files here
   const latest = useRef<ChosenFile[]>([]);
-  const isWorking = useRef(false);
   const isOpen = useRef(false);
   const lastId = useRef(0);
   const lastRead = useRef(0);
@@ -86,15 +81,11 @@ export function useDocuments(limits: UploadLimits, isAnswering: boolean): UseDoc
     setAnnouncement(`${item.file.name}: ${describeState(state)}`);
   };
 
-  const run = async (kind: DocumentJob, work: () => Promise<void>) => {
-    if (isWorking.current || isAnswering) return;
-    isWorking.current = true;
-    setNotice(null);
-    setJob(kind);
-    await work();
-    isWorking.current = false;
-    setJob(null);
-  };
+  const run = (kind: Job, work: () => Promise<void>) =>
+    jobs.run(kind, () => {
+      setNotice(null);
+      return work();
+    });
 
   /** After "busy" every other file would get the same reply, so all of them wait for the next "Add". */
   const pauseQueue = (error: ApiError) => {
@@ -142,11 +133,16 @@ export function useDocuments(limits: UploadLimits, isAnswering: boolean): UseDoc
     });
   };
 
-  const remove = ({ document_id, filename }: StoredDocument) => {
+  const remove = (documents: StoredDocument[]) => {
     void run("delete", async () => {
-      const result = await deleteDocument(document_id);
-      if (result.ok) setAnnouncement(`${filename}: deleted`);
-      else setNotice(`${filename} was not deleted. ${result.error.message}`);
+      for (const { document_id, filename } of documents) {
+        const result = await deleteDocument(document_id);
+        if (!result.ok) {
+          setNotice(`${filename} was not deleted. ${result.error.message}`);
+          break;
+        }
+        setAnnouncement(`${filename}: deleted`);
+      }
       await readList();
     });
   };
@@ -159,8 +155,8 @@ export function useDocuments(limits: UploadLimits, isAnswering: boolean): UseDoc
   };
 
   return {
-    list, startedEmpty, files, job, notice, announcement, choose, preview, remove,
-    reload: () => void readList(),
+    list, startedEmpty, files, notice, announcement, choose, preview, remove,
+    reload: readList,
     takeOff: (id) => update(latest.current.filter((item) => item.id !== id || item.state.name === "adding")),
     addAll: () => addWhere((item) => item.state.name === "ready"),
     tryAgain: (id) => addWhere((item) => item.id === id && item.state.name === "failed"),

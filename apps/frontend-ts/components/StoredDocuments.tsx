@@ -1,15 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { formatChunks } from "../lib/chosen-files";
 import type { StoredDocument } from "../lib/documents-api";
+import { useConfirm } from "../lib/use-confirm";
 import type { DocumentList } from "../lib/use-documents";
 import { ActionButton } from "./ActionButton";
+import { ConfirmDelete } from "./ConfirmDelete";
 
 /** Properties of {@link StoredDocuments}. */
 export interface StoredDocumentsProps {
   list: DocumentList;
   /** Whether the server cannot take a job now. */
   isBlocked: boolean;
-  onDelete: (document: StoredDocument) => void;
+  onDelete: (documents: StoredDocument[]) => void;
+  onSummarise: (document: StoredDocument) => void;
   onReload: () => void;
 }
 
@@ -17,20 +20,11 @@ interface RowProps {
   document: StoredDocument;
   isBlocked: boolean;
   onDelete: () => void;
+  onSummarise: () => void;
 }
 
-function Row({ document, isBlocked, onDelete }: RowProps) {
-  const [isAsking, setIsAsking] = useState(false);
-  const cancelButton = useRef<HTMLButtonElement>(null);
-  const deleteButton = useRef<HTMLButtonElement>(null);
-  const wasAsking = useRef(false);
-
-  useEffect(() => {
-    if (isAsking) cancelButton.current?.focus();
-    else if (wasAsking.current) deleteButton.current?.focus();
-    wasAsking.current = isAsking;
-  }, [isAsking]);
-
+function Row({ document, isBlocked, onDelete, onSummarise }: RowProps) {
+  const { isAsking, setIsAsking, cancelButton, openButton } = useConfirm();
   const { filename, file_type, chunk_count } = document;
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2">
@@ -49,7 +43,10 @@ function Row({ document, isBlocked, onDelete }: RowProps) {
           <p className="min-w-0 flex-1 basis-48">
             {filename} <span className="text-muted">· {file_type} · {formatChunks(chunk_count)}</span>
           </p>
-          <ActionButton ref={deleteButton} label={`Delete ${filename}`} isOff={isBlocked} onClick={() => setIsAsking(true)}>Delete</ActionButton>
+          <div className="flex gap-2">
+            <ActionButton label={`Summarise ${filename}`} isOff={isBlocked} onClick={onSummarise}>Summarise</ActionButton>
+            <ActionButton ref={openButton} label={`Delete ${filename}`} isOff={isBlocked} onClick={() => setIsAsking(true)}>Delete</ActionButton>
+          </div>
         </>
       )}
     </li>
@@ -57,7 +54,7 @@ function Row({ document, isBlocked, onDelete }: RowProps) {
 }
 
 /** The documents that questions are answered from. */
-export function StoredDocuments({ list, isBlocked, onDelete, onReload }: StoredDocumentsProps) {
+export function StoredDocuments({ list, isBlocked, onDelete, onSummarise, onReload }: StoredDocumentsProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   return (
     <div className="space-y-2">
@@ -86,11 +83,23 @@ export function StoredDocuments({ list, isBlocked, onDelete, onReload }: StoredD
               isBlocked={isBlocked}
               onDelete={() => {
                 heading.current?.focus(); // The line goes away
-                onDelete(document);
+                onDelete([document]);
               }}
+              onSummarise={() => onSummarise(document)}
             />
           ))}
         </ul>
+      )}
+      {list.state === "ready" && list.documents.length > 1 && (
+        <ConfirmDelete
+          label="Delete all"
+          question={`Delete all ${list.documents.length} documents of this collection?`}
+          isOff={isBlocked}
+          onConfirm={() => {
+            heading.current?.focus(); // The button goes away
+            onDelete(list.documents);
+          }}
+        />
       )}
     </div>
   );

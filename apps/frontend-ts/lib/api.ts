@@ -9,11 +9,26 @@ export interface ApiStatus {
   model: string | null;
   llm_reachable: boolean | null;
   chunks: number | null;
+  collection: string | null;
+  ram: { available_gb: number; total_gb: number } | null;
+  gpu: { free_mb: number; total_mb: number } | null;
+}
+
+/** Number settings of an answer. */
+export const RANGE_NAMES = ["temperature", "max_tokens", "n_results", "min_confidence"] as const;
+export type RangeName = (typeof RANGE_NAMES)[number];
+
+/** Default, lowest and highest value. */
+export interface Range {
+  default: number;
+  min: number;
+  max: number;
 }
 
 /** The parts of `GET /api/settings` that the page uses. */
 export interface ApiSettings {
   domain: { default: ChatDomain; options: ChatDomain[] };
+  ranges: Record<RangeName, Range>;
   limits: { question_chars: number; history_items: number; history_item_chars: number } & UploadLimits;
 }
 
@@ -34,6 +49,29 @@ function nullableNumber(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
+function readMemory(value: unknown): Pick<ApiStatus, "ram" | "gpu"> {
+  if (!isRecord(value)) return { ram: null, gpu: null };
+  const ram = isRecord(value.ram) ? value.ram : {};
+  const gpu = isRecord(value.gpu) ? value.gpu : {};
+  const [available_gb, total_gb] = [nullableNumber(ram.available_gb), nullableNumber(ram.total_gb)];
+  const [free_mb, total_mb] = [nullableNumber(gpu.free_mb), nullableNumber(gpu.total_mb)];
+  return {
+    ram: available_gb !== null && total_gb !== null ? { available_gb, total_gb } : null,
+    gpu: free_mb !== null && total_mb !== null ? { free_mb, total_mb } : null,
+  };
+}
+
+function readRanges(value: Record<string, unknown>): ApiSettings["ranges"] | null {
+  const read = (name: RangeName): Range | null => {
+    const range = value[name];
+    if (!isRecord(range)) return null;
+    const { default: start, min, max } = range;
+    return typeof start === "number" && typeof min === "number" && typeof max === "number" ? { default: start, min, max } : null;
+  };
+  const [temperature, max_tokens, n_results, min_confidence] = [read("temperature"), read("max_tokens"), read("n_results"), read("min_confidence")];
+  return temperature && max_tokens && n_results && min_confidence ? { temperature, max_tokens, n_results, min_confidence } : null;
+}
+
 /** Read server status. A failed or unusable reply returns null. */
 export async function getStatus(signal?: AbortSignal): Promise<ApiStatus | null> {
   try {
@@ -45,6 +83,7 @@ export async function getStatus(signal?: AbortSignal): Promise<ApiStatus | null>
       ready: nullableBoolean(value.ready), busy: nullableBoolean(value.busy),
       backend: nullableString(value.backend), model: nullableString(value.model),
       llm_reachable: nullableBoolean(value.llm_reachable), chunks: nullableNumber(value.chunks),
+      collection: nullableString(value.collection), ...readMemory(value),
     };
   } catch {
     return null;
@@ -59,6 +98,8 @@ export async function getSettings(signal?: AbortSignal): Promise<ApiSettings | n
     const value: unknown = await response.json();
     if (!isRecord(value) || !isRecord(value.domain) || !isRecord(value.limits)) return null;
     if (!Array.isArray(value.domain.options)) return null;
+    const ranges = readRanges(value);
+    if (!ranges) return null;
     const defaultDomain = value.domain.default;
     if (defaultDomain !== "default" && defaultDomain !== "legal" && defaultDomain !== "medical") return null;
     const options: ChatDomain[] = [];
@@ -73,6 +114,7 @@ export async function getSettings(signal?: AbortSignal): Promise<ApiSettings | n
     if (!upload_types.every((type): type is string => typeof type === "string")) return null;
     return {
       domain: { default: defaultDomain, options },
+      ranges,
       limits: {
         question_chars,
         history_items,

@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useReducer, useRef } from "react";
-import type { ChatDomain } from "./api-types";
-import { buildHistory, chatReducer, type Exchange, type ExchangeLimits } from "./chat-state";
-import { streamChat } from "./chat-stream";
+import type { ChatEvent, ChatSettings } from "./api-types";
+import { buildHistory, chatReducer, type Exchange, type ExchangeLimits, type SummaryTarget } from "./chat-state";
+import { streamChat, streamSummary } from "./chat-stream";
 
 /** Values and actions exposed to the chat page. */
 export interface UseChatResult {
   exchanges: Exchange[];
   isAnswering: boolean;
-  ask: (question: string, domain: ChatDomain) => void;
+  ask: (question: string, settings: ChatSettings) => void;
+  summarise: (target: SummaryTarget) => void;
   stop: () => void;
   clear: () => void;
+  /** Keep the conversation on the screen, but never send it again. */
+  forget: () => void;
 }
 
 /**
@@ -22,6 +25,7 @@ export function useChat(limits: ExchangeLimits): UseChatResult {
   const [exchanges, dispatch] = useReducer(chatReducer, []);
   const running = useRef<{ id: number; controller: AbortController } | null>(null);
   const lastId = useRef(0);
+  const forgotten = useRef(0);
 
   const stop = useCallback(() => {
     if (!running.current) return;
@@ -36,17 +40,16 @@ export function useChat(limits: ExchangeLimits): UseChatResult {
     dispatch({ type: "clear" });
   }, [stop]);
 
-  const ask = (question: string, domain: ChatDomain) => {
-    if (running.current || question.trim() === "") return;
+  const run = (question: string, summaryOf: SummaryTarget | null, open: (signal: AbortSignal) => AsyncGenerator<ChatEvent>) => {
+    if (running.current) return;
     const id = ++lastId.current;
     const controller = new AbortController();
     const { signal } = controller;
     running.current = { id, controller };
-    const request = { question, history: buildHistory(exchanges, limits), settings: { domain } };
-    dispatch({ type: "start", id, question });
+    dispatch({ type: "start", id, question, summaryOf });
 
     void (async () => {
-      for await (const event of streamChat(request, { signal })) {
+      for await (const event of open(signal)) {
         if (signal.aborted) return;
         if (event.type === "done" || event.type === "error") running.current = null;
         if (event.type === "error") {
@@ -58,8 +61,23 @@ export function useChat(limits: ExchangeLimits): UseChatResult {
     })();
   };
 
+  const ask = (question: string, settings: ChatSettings) => {
+    if (question.trim() === "") return;
+    run(question, null, (signal) => {
+      const known = exchanges.filter(({ id }) => id > forgotten.current);
+      return streamChat({ question, history: buildHistory(known, limits), settings }, { signal });
+    });
+  };
+
+  const summarise = (target: SummaryTarget) =>
+    run(`Summary of ${target.filename}`, target, (signal) => streamSummary(target.document_id, { signal }));
+
+  const forget = useCallback(() => {
+    forgotten.current = lastId.current;
+  }, []);
+
   useEffect(() => stop, [stop]); // Leaving the page
 
   const isAnswering = exchanges.some((exchange) => exchange.state === "streaming");
-  return { exchanges, isAnswering, ask, stop, clear };
+  return { exchanges, isAnswering, ask, summarise, stop, clear, forget };
 }

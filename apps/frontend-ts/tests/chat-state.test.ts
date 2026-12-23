@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { buildHistory, chatReducer, type Exchange } from "../lib/chat-state";
 
 function exchange(id: number, answer: string, state: Exchange["state"] = "done"): Exchange {
-  return { id, question: `q${id}`, answer, sources: [], state, refusal: null, validation: null, error: null };
+  return { id, question: `q${id}`, summaryOf: null, progress: null, answer, sources: [], state, refusal: null, validation: null, error: null };
 }
 
 describe("chat state", () => {
   it("starts and accumulates tokens and sources", () => {
-    let state = chatReducer([], { type: "start", id: 1, question: "question" });
+    let state = chatReducer([], { type: "start", id: 1, question: "question", summaryOf: null });
     state = chatReducer(state, { type: "sources", id: 1, sources: [] });
     state = chatReducer(state, { type: "token", id: 1, text: "hé" });
     expect(state[0]?.answer).toBe("hé");

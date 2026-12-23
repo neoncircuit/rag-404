@@ -1,8 +1,11 @@
 import { useRef, useState } from "react";
 import { formatTypes, type UploadLimits } from "../lib/chosen-files";
+import type { SummaryTarget } from "../lib/chat-state";
 import type { UseDocumentsResult } from "../lib/use-documents";
+import type { UseJobResult } from "../lib/use-job";
 import { ActionButton } from "./ActionButton";
 import { ChosenFiles } from "./ChosenFiles";
+import { Collections } from "./Collections";
 import { StoredDocuments } from "./StoredDocuments";
 
 /** Properties of {@link Documents}. */
@@ -10,15 +13,20 @@ export interface DocumentsProps {
   documents: UseDocumentsResult;
   limits: UploadLimits;
   isAnswering: boolean;
+  jobs: UseJobResult;
+  /** Collection that the server has open, if known. */
+  collection: string | null;
+  onCollectionOpened: (name: string) => Promise<void>;
+  onSummarise: (target: SummaryTarget) => void;
 }
 
-/** Section to add, look at and delete documents. It opens by itself when nothing is stored. */
-export function Documents({ documents, limits, isAnswering }: DocumentsProps) {
+/** Section for collections and their documents. It opens by itself when nothing is stored. */
+export function Documents({ documents, limits, isAnswering, jobs, collection, onCollectionOpened, onSummarise }: DocumentsProps) {
   const [choice, setChoice] = useState<boolean | null>(null);
   const field = useRef<HTMLInputElement>(null);
-  const { list, files, job } = documents;
+  const { list, files } = documents;
   const isOpen = choice ?? documents.startedEmpty;
-  const isBlocked = isAnswering || job !== null;
+  const { isBlocked } = jobs;
   const count = list.state === "ready" ? ` (${list.documents.length})` : "";
 
   return (
@@ -36,6 +44,7 @@ export function Documents({ documents, limits, isAnswering }: DocumentsProps) {
       <p role="status" className="sr-only">{documents.announcement}</p>
       {isOpen && (
         <>
+          <Collections jobs={jobs} opened={collection} onOpened={onCollectionOpened} />
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <label className="relative cursor-pointer rounded-look border border-control bg-surface px-3 py-1.5 outline-offset-2 outline-accent hover:bg-page has-focus-visible:outline-3">
@@ -78,7 +87,7 @@ export function Documents({ documents, limits, isAnswering }: DocumentsProps) {
           </div>
           {isAnswering && <p className="text-muted">Documents can be changed when the answer is finished.</p>}
           {documents.notice && <p role="alert" className="text-error">{documents.notice}</p>}
-          <StoredDocuments list={list} isBlocked={isBlocked} onDelete={documents.remove} onReload={documents.reload} />
+          <StoredDocuments list={list} isBlocked={isBlocked} onDelete={documents.remove} onSummarise={onSummarise} onReload={() => void documents.reload()} />
         </>
       )}
     </section>

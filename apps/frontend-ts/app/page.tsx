@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Answer } from "../components/Answer";
 import { Disclaimer } from "../components/Disclaimer";
 import { Documents } from "../components/Documents";
@@ -8,25 +8,36 @@ import { DomainSelect } from "../components/DomainSelect";
 import { LookControls } from "../components/LookControls";
 import { QuestionBox } from "../components/QuestionBox";
 import { Results } from "../components/Results";
+import { type ChangedSettings, Settings } from "../components/Settings";
 import { StatusLine } from "../components/StatusLine";
 import { type ApiSettings, getSettings } from "../lib/api";
 import type { ChatDomain } from "../lib/api-types";
+import type { Exchange } from "../lib/chat-state";
 import { useChat } from "../lib/use-chat";
-import { type DocumentJob, useDocuments } from "../lib/use-documents";
+import { useDocuments } from "../lib/use-documents";
 import { useFollow } from "../lib/use-follow";
+import { type Job, useJob } from "../lib/use-job";
 import { useLook } from "../lib/use-look";
 import { useStatus } from "../lib/use-status";
 
 /** Used when the server does not send its settings. Same values as docs/web_api.md. */
 const FALLBACK: ApiSettings = {
   domain: { default: "default", options: ["default", "legal", "medical"] },
+  ranges: {
+    temperature: { default: 0.2, min: 0, max: 1.5 },
+    max_tokens: { default: 512, min: 64, max: 2048 },
+    n_results: { default: 5, min: 1, max: 5 },
+    min_confidence: { default: 0.3, min: 0, max: 1 },
+  },
   limits: { question_chars: 1000, history_items: 20, history_item_chars: 20_000, upload_mb: 50, upload_types: [".pdf", ".txt", ".md", ".docx"] },
 };
 
-const WAIT_REASONS: Record<DocumentJob, string> = {
+const WAIT_REASONS: Record<Job, string> = {
   add: "Adding documents. You can send your question when this is done.",
   preview: "Reading a document. You can send your question when this is done.",
-  delete: "Deleting a document. You can send your question when this is done.",
+  delete: "Deleting. You can send your question when this is done.",
+  collection: "Changing the collection. You can send your question when this is done.",
+  model: "Changing the model. You can send your question when this is done.",
 };
 
 type View = "chat" | "results";
@@ -40,8 +51,10 @@ export default function Home() {
   const [chosen, setChosen] = useState<ChatDomain | null>(null);
   const domain = chosen ?? settings.domain.default;
   const chat = useChat(settings.limits);
-  const documents = useDocuments(settings.limits, chat.isAnswering);
-  const isWaiting = documents.job !== null;
+  const [changed, setChanged] = useState<ChangedSettings>({});
+  const jobs = useJob(chat.isAnswering);
+  const documents = useDocuments(settings.limits, jobs);
+  const isWaiting = jobs.job !== null;
   const status = useStatus(chat.isAnswering || isWaiting);
   const look = useLook();
   useFollow(chat.exchanges, chat.exchanges.length, isChat);
@@ -54,8 +67,29 @@ export default function Home() {
     return () => controller.abort();
   }, []);
 
+  // The server may open another collection by itself, for example "default" after a restart
+  const collection = status?.collection ?? null;
+  const known = useRef<string | null>(null);
+  const { reload } = documents;
+  const { forget } = chat;
+  useEffect(() => {
+    if (collection === null) return;
+    const hasChanged = known.current !== null && known.current !== collection;
+    known.current = collection;
+    if (!hasChanged) return;
+    forget();
+    const start = async () => {
+      await reload();
+    };
+    void start();
+  }, [collection, forget, reload]);
+
   const ask = (question: string) => {
-    if (!isWaiting) chat.ask(question, domain);
+    if (!isWaiting) chat.ask(question, { domain, ...changed });
+  };
+  const askAgain = ({ summaryOf, question }: Exchange) => {
+    if (summaryOf === null) ask(question);
+    else if (!isWaiting) chat.summarise(summaryOf);
   };
 
   return (
@@ -103,10 +137,23 @@ export default function Home() {
         </header>
         {/* Only hidden, so the conversation, a running answer and chosen files stay */}
         <div hidden={!isChat} className="flex grow flex-col">
-          <Documents documents={documents} limits={settings.limits} isAnswering={chat.isAnswering} />
+          <Documents
+            documents={documents}
+            limits={settings.limits}
+            isAnswering={chat.isAnswering}
+            jobs={jobs}
+            collection={collection}
+            onCollectionOpened={async (name) => {
+              known.current = name;
+              chat.forget();
+              await documents.reload();
+            }}
+            onSummarise={chat.summarise}
+          />
+          <Settings ranges={settings.ranges} changed={changed} status={status} jobs={jobs} onChange={setChanged} />
           <section aria-label="Conversation" className="grow space-y-8 py-6">
             {chat.exchanges.map((exchange) => (
-              <Answer key={exchange.id} exchange={exchange} canAsk={!chat.isAnswering && !isWaiting} onAskAgain={ask} />
+              <Answer key={exchange.id} exchange={exchange} canAsk={!jobs.isBlocked} onAskAgain={askAgain} />
             ))}
           </section>
           <div className="sticky bottom-0 space-y-2 border-t border-line bg-page py-3">
@@ -114,7 +161,7 @@ export default function Home() {
             <QuestionBox
               limit={settings.limits.question_chars}
               answering={chat.isAnswering}
-              blockedReason={documents.job && WAIT_REASONS[documents.job]}
+              blockedReason={jobs.job && WAIT_REASONS[jobs.job]}
               onAsk={ask}
               onStop={chat.stop}
             />

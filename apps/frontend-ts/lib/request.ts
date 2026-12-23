@@ -18,9 +18,9 @@ function failure(code: string, message: string): { ok: false; error: ApiError } 
 }
 
 async function readError(response: Response): Promise<{ ok: false; error: ApiError }> {
-  if (response.status === 409) return failure("busy", BUSY);
   const body: unknown = await response.json().catch(() => null);
   const error = isRecord(body) && isRecord(body.error) ? body.error : {};
+  if (error.code === "busy") return failure("busy", BUSY);
   if (typeof error.code === "string" && typeof error.message === "string") return failure(error.code, error.message);
   return failure("unknown", `The server failed with status ${response.status}.`);
 }

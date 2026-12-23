@@ -67,6 +67,11 @@ export function parseEvent(block: string): ChatEvent | null {
       return Array.isArray(data.sources) && data.sources.every(isSource)
         ? { type: "sources", sources: data.sources }
         : null;
+    case "progress": {
+      const { stage, step, steps } = data;
+      if ((stage !== "read" && stage !== "combine") || typeof step !== "number" || typeof steps !== "number") return null;
+      return { type: "progress", stage, step, steps };
+    }
     case "token":
       return isString(data.text) ? { type: "token", text: data.text } : null;
     case "done":

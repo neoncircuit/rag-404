@@ -33,8 +33,16 @@ export interface Source {
   ocr_backend: string | null;
 }
 
+/** Position in the work before the text of a summary starts. */
+export interface Progress {
+  stage: "read" | "combine";
+  step: number;
+  steps: number;
+}
+
 /** One step of an answer. `type` is the name of the server-sent event. */
 export type ChatEvent =
+  | ({ type: "progress" } & Progress)
   | { type: "sources"; sources: Source[] }
   | { type: "token"; text: string }
   | {

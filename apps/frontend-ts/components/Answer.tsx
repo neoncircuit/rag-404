@@ -6,7 +6,7 @@ export interface AnswerProps {
   exchange: Exchange;
   /** Whether a question can be sent now. */
   canAsk: boolean;
-  onAskAgain: (question: string) => void;
+  onAskAgain: (exchange: Exchange) => void;
 }
 
 const WARNING = "rounded-look border-l-4 border-warn bg-warn-bg px-3 py-2 text-warn-text";
@@ -18,9 +18,17 @@ function TextWithBold({ text }: { text: string }) {
   );
 }
 
-/** One question with its answer, sources and warnings. */
+/** Say what happens before the first word. */
+function describeWait({ summaryOf, progress, sources }: Exchange): string {
+  if (progress) return `${progress.stage === "read" ? "Reading section" : "Combining part"} ${progress.step} of ${progress.steps}…`;
+  if (summaryOf) return "Preparing the summary…";
+  return sources.length > 0 ? "Writing the answer…" : "Searching your documents…";
+}
+
+/** One question or summary with its answer, sources and warnings. */
 export function Answer({ exchange, canAsk, onAskAgain }: AnswerProps) {
-  const { question, answer, sources, state, refusal, validation, error } = exchange;
+  const { question, summaryOf, answer, sources, state, refusal, validation, error } = exchange;
+  const what = summaryOf ? "summary" : "answer";
   return (
     <article className="space-y-3 wrap-anywhere">
       <h2 className="rounded-look border border-line bg-surface px-3 py-2 font-medium whitespace-pre-wrap">{question}</h2>
@@ -31,12 +39,12 @@ export function Answer({ exchange, canAsk, onAskAgain }: AnswerProps) {
       )}
       {answer !== "" && <div className="leading-relaxed whitespace-pre-wrap"><TextWithBold text={answer} /></div>}
       {state === "streaming" && answer === "" && (
-        <p role="status" className="text-muted">{sources.length > 0 ? "Writing the answer…" : "Searching your documents…"}</p>
+        <p role="status" className="text-muted">{describeWait(exchange)}</p>
       )}
-      {state === "stopped" && <p className="text-sm text-muted">Stopped. This answer is incomplete.</p>}
+      {state === "stopped" && <p className="text-sm text-muted">Stopped. This {what} is incomplete.</p>}
       {validation?.passed === false && (
         <div role="alert" className={WARNING}>
-          <strong>Safety warning. Check this answer against the sources.</strong>
+          <strong>Safety warning. {summaryOf ? "Check this summary against the document." : "Check this answer against the sources."}</strong>
           <ul className="list-disc pl-5">
             {validation.warnings.map((warning, index) => <li key={index}>{warning}</li>)}
           </ul>
@@ -51,10 +59,10 @@ export function Answer({ exchange, canAsk, onAskAgain }: AnswerProps) {
           <button
             type="button"
             disabled={!canAsk}
-            onClick={() => onAskAgain(question)}
+            onClick={() => onAskAgain(exchange)}
             className="rounded-look border border-control bg-surface px-3 py-1.5 text-sm text-text hover:bg-page disabled:opacity-50"
           >
-            Ask again
+            {summaryOf ? "Try again" : "Ask again"}
           </button>
         </div>
       )}

@@ -11,7 +11,7 @@ from api.answers import start_answer
 from api.jobs import JobLock
 from api.schemas import ChatRequest, describe_settings
 from api.services import PipelineServices
-from api.settings import WebSettings
+from api.settings import WebSettings, max_context_chunks
 
 
 def create_router(services: PipelineServices, lock: JobLock, web: WebSettings) -> APIRouter:
@@ -47,7 +47,7 @@ def create_router(services: PipelineServices, lock: JobLock, web: WebSettings) -
         """
         List defaults and limits.
         """
-        return describe_settings(web.max_upload_mb)
+        return describe_settings(web.max_upload_mb, max_context_chunks())
 
     @router.post("/chat")
     async def chat(body: ChatRequest) -> Response:

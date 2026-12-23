@@ -17,7 +17,7 @@ describe("useChat", () => {
     const first = openReply();
     const { requests } = fakeServer([first.response, token("new") + done()]);
     const chat = start();
-    act(() => chat.current.ask("one", "default"));
+    act(() => chat.current.ask("one", { domain: "default" }));
     first.send(token("kept"));
     await waitFor(() => expect(chat.current.exchanges[0]?.answer).toBe("kept"));
 
@@ -26,7 +26,7 @@ describe("useChat", () => {
     expect(chat.current.isAnswering).toBe(false);
     expect(requests[0]?.signal?.aborted).toBe(true);
 
-    act(() => chat.current.ask("two", "default"));
+    act(() => chat.current.ask("two", { domain: "default" }));
     await waitFor(() => expect(chat.current.exchanges[1]?.state).toBe("done"));
     expect(chat.current.exchanges[0]?.answer).toBe("kept");
     expect(requests[1]?.body.history).toEqual([]);
@@ -38,9 +38,9 @@ describe("useChat", () => {
     const second = openReply();
     fakeServer([late, second.response]);
     const chat = start();
-    act(() => chat.current.ask("old", "default"));
+    act(() => chat.current.ask("old", { domain: "default" }));
     act(() => chat.current.clear());
-    act(() => chat.current.ask("new", "default"));
+    act(() => chat.current.ask("new", { domain: "default" }));
     second.send(token("right"));
     deliver(new Response(token("wrong") + done()));
     await settle();
@@ -52,21 +52,21 @@ describe("useChat", () => {
   it("ignores a second question while answering, and blank ones", async () => {
     const { requests } = fakeServer([openReply().response]);
     const chat = start();
-    act(() => chat.current.ask("  ", "default"));
+    act(() => chat.current.ask("  ", { domain: "default" }));
     act(() => {
-      chat.current.ask("one", "default");
-      chat.current.ask("two", "default");
+      chat.current.ask("one", { domain: "default" });
+      chat.current.ask("two", { domain: "default" });
     });
     await settle();
     expect(requests.map(({ body }) => body.question)).toEqual(["one"]);
   });
 
-  it("sends the first answer as history, and only the domain as a setting", async () => {
+  it("sends the first answer as history, and the settings as given", async () => {
     const { requests } = fakeServer([token("first answer") + done(), done()]);
     const chat = start();
-    act(() => chat.current.ask("first question", "legal"));
+    act(() => chat.current.ask("first question", { domain: "legal" }));
     await waitFor(() => expect(chat.current.isAnswering).toBe(false));
-    act(() => chat.current.ask("second question", "legal"));
+    act(() => chat.current.ask("second question", { domain: "legal" }));
     await waitFor(() => expect(requests).toHaveLength(2));
     expect(requests[1]?.body).toEqual({
       question: "second question",
@@ -79,7 +79,7 @@ describe("useChat", () => {
     const { requests } = fakeServer(Array.from({ length: 12 }, () => token("a") + done()));
     const chat = start();
     for (let turn = 0; turn < 12; turn++) {
-      act(() => chat.current.ask(`q${turn}`, "default"));
+      act(() => chat.current.ask(`q${turn}`, { domain: "default" }));
       await waitFor(() => expect(chat.current.exchanges[turn]?.state).toBe("done"));
     }
     expect(requests[11]?.body.history).toHaveLength(20);
@@ -89,7 +89,7 @@ describe("useChat", () => {
   it("aborts when the page is left", () => {
     const { requests } = fakeServer([openReply().response]);
     const { result, unmount } = renderHook(() => useChat(LIMITS));
-    act(() => result.current.ask("q", "default"));
+    act(() => result.current.ask("q", { domain: "default" }));
     unmount();
     expect(requests[0]?.signal?.aborted).toBe(true);
   });

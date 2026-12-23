@@ -85,3 +85,16 @@ def load_web_settings(*, dev: bool = False, container: bool = False) -> WebSetti
         dev=dev,
         max_upload_mb=web.get("max_upload_mb", defaults.max_upload_mb),
     )
+
+
+def max_context_chunks() -> int | None:
+    """
+    Read how many chunks safety layer 2 passes on to the model.
+
+    Returns:
+        The limit, or None if the layer is switched off.
+    """
+    security = get_model_config().get("security", {})
+    retrieval = security.get("retrieval", {})
+    is_on = retrieval.get("sanitize_context", True) or retrieval.get("injection_detection", True)
+    return retrieval.get("max_chunks", 5) if security.get("enabled", True) and is_on else None

@@ -34,6 +34,40 @@ def unsafe(stream: AnswerStream) -> Generator[str, None, None]:
     stream.set_validation(True, [])
 
 
+def summary(stream: AnswerStream) -> Generator[str, None, None]:
+    """Summary of a document with two sections."""
+    stream.set_sources([])
+    for step in (1, 2):
+        stream.set_progress("read", step, 2)
+        yield ""
+        time.sleep(0.2)
+    yield "The claim was dismissed."
+    stream.set_validation(True, [])
+
+
+class BrowserStore(FakeStore):
+    """Keeps the documents of each collection apart."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.collections = ["default"]
+        self.others: dict[str, list[dict]] = {}
+
+    def switch_collection(self, name: str) -> None:
+        """Open a collection with its own documents."""
+        self.others[self.collection_name] = self.documents
+        self.documents = self.others.get(name, [])
+        super().switch_collection(name)
+
+
+class BrowserServices(FakeServices):
+    """Reports the open collection and the chosen model."""
+
+    def status(self) -> dict:
+        """Status like the real one."""
+        return {**super().status(), "model": self.model, "collection": self.store.collection_name}
+
+
 def echo(question: str) -> Script:
     """Script of an answer that names its question."""
 
@@ -65,10 +99,15 @@ class BrowserPipeline(FakePipeline):
         self.script = {"endless": endless, "unsafe": unsafe}.get(question) or echo(question)
         return super().query_stream(question, **options)
 
+    def summarize_document(self, document_id: str) -> AnswerStream:
+        self.script = summary
+        return super().summarize_document(document_id)
+
 
 def main() -> None:
     """Serve until stopped."""
-    services = FakeServices()
+    services = BrowserServices()
+    services.store = BrowserStore()
     services.pipeline = BrowserPipeline(services.store)
     settings = WebSettings(port=PORT)
     with tempfile.TemporaryDirectory() as folder:

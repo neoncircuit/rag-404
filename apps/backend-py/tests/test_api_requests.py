@@ -6,7 +6,9 @@ import pytest
 
 from api.main import create_app
 from api.settings import WebSettings
-from tests.api_fakes import BASE_URL, FakeServices, make_client
+from src.rag.input_sanitizer import InputSanitizer
+from src.rag.retrieval_filter import RetrievalSecurityFilter
+from tests.api_fakes import BASE_URL, FakeServices, make_client, result
 
 
 @pytest.mark.parametrize(
@@ -145,6 +147,32 @@ def test_settings_report_the_configured_upload_limit() -> None:
     """The page gets the same size limit the upload checks use."""
     reply = make_client(FakeServices(), WebSettings(max_upload_mb=12)).get("/api/settings")
     assert reply.json()["limits"]["upload_mb"] == 12
+
+
+@pytest.mark.parametrize(
+    ("security", "expected"),
+    [
+        ({}, {"default": 5, "min": 1, "max": 5}),
+        ({"retrieval": {"max_chunks": 3}}, {"default": 3, "min": 1, "max": 3}),
+        ({"retrieval": {"max_chunks": 50}}, {"default": 5, "min": 1, "max": 20}),
+        ({"enabled": False}, {"default": 5, "min": 1, "max": 20}),
+        ({"retrieval": {"sanitize_context": False, "injection_detection": False}}, {"default": 5, "min": 1, "max": 20}),
+    ],
+)
+def test_settings_offer_no_more_chunks_than_the_filter_passes_on(
+    monkeypatch: pytest.MonkeyPatch, security: dict, expected: dict
+) -> None:
+    """A higher value would do nothing, so the page must not offer it."""
+    monkeypatch.setattr("api.settings.get_model_config", lambda: {"security": security})
+    client = make_client(FakeServices(), WebSettings())
+    assert client.get("/api/settings").json()["n_results"] == expected
+
+
+def test_settings_limit_equals_the_real_filter() -> None:
+    """With the project's own config, the real filter passes on exactly the highest value."""
+    highest = make_client(FakeServices()).get("/api/settings").json()["n_results"]["max"]
+    chunks = [result(filename="a.txt") for _ in range(20)]
+    assert len(RetrievalSecurityFilter(InputSanitizer()).filter_results(chunks)) == highest
 
 
 @pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json", "/api/unknown"])

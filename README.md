@@ -26,7 +26,9 @@ All processing happens on your machine. After initial model download, the system
 
 - **Question answering** over uploaded documents with source citations in the UI
 - **Evaluation results** in the web page: basic and full pipeline side by side, with sample counts and warnings
-- **Document summarization** (map-reduce over indexed chunks) from the Streamlit upload panel
+- **Document summarization** of the whole document (map-reduce), with progress, next to each stored document
+- **Collections** that keep documents apart, for example one per client
+- **Model and answer settings** in the page: any installed local model, temperature, answer length, number of text parts and least match
 - Dual local LLM backends: **Ollama** and **llama.cpp**
 - Optional local OCR for scanned PDFs (Tesseract/`ocrmypdf`, off by default)
 
@@ -39,7 +41,7 @@ All processing happens on your machine. After initial model download, the system
 | Vector Store | ChromaDB | Store and search document embeddings (telemetry disabled) |
 | Sparse Retrieval | BM25 (rank-bm25) | Keyword matching for exact terms |
 | Re-ranking | Cross-Encoder (sentence-transformers) | Re-score candidates for precision |
-| UI | Next.js + TypeScript (web app), Streamlit (summaries, collections and model choice for now) | Chat and documents on 8404; Streamlit remains until `p5-retire-streamlit` |
+| UI | Next.js + TypeScript (web app), Streamlit (older app) | Everything on 8404; Streamlit remains until `p5-retire-streamlit` |
 | Language | Python 3.10+ | Core application logic |
 
 ## Advanced RAG Features
@@ -140,7 +142,7 @@ Develop with live reload: the API runs on 8404 and the live page on `http://127.
 make dev
 ```
 
-Start Streamlit, still needed for document summaries, collections and model choice until the web page has them:
+Start the older Streamlit app; the web page has all its features except the evaluation panel:
 
 ```bash
 make streamlit
@@ -160,7 +162,7 @@ Start the web app with Docker Compose on `http://127.0.0.1:8404`:
 docker compose up
 ```
 
-Streamlit is a separate Compose service under the `streamlit` profile on `127.0.0.1:8501`; set `COMPOSE_PROFILES=streamlit` to include it (still needed for summaries, collections and model choice). The container reaches Ollama on the host at `http://host.docker.internal:11434`.
+Streamlit is a separate Compose service under the `streamlit` profile on `127.0.0.1:8501`; set `COMPOSE_PROFILES=streamlit` to include it. The container reaches Ollama on the host at `http://host.docker.internal:11434`.
 
 ### Pre-Push Checks
 

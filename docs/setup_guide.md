@@ -143,7 +143,7 @@ Start the API on 8404 and the live page on `http://127.0.0.1:8405` with reload (
 ./run.sh --dev
 ```
 
-Start the Streamlit app (still used for document summaries, collections and model choice until the web page has them; needs neither Node nor pnpm):
+Start the Streamlit app (the older app; needs neither Node nor pnpm):
 ```bash
 ./run.sh --streamlit
 ```

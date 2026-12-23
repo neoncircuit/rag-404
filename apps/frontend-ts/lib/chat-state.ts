@@ -1,4 +1,4 @@
-import type { ChatHistoryItem, Source } from "./api-types";
+import type { ChatHistoryItem, Progress, Source } from "./api-types";
 
 /** Server limits on the history of a request. */
 export interface ExchangeLimits {
@@ -6,10 +6,19 @@ export interface ExchangeLimits {
   history_item_chars: number;
 }
 
-/** One question and what came back for it. */
+/** A document to summarise. */
+export interface SummaryTarget {
+  document_id: string;
+  filename: string;
+}
+
+/** One question, or a request for a summary, and what came back for it. */
 export interface Exchange {
   id: number;
   question: string;
+  /** Set for a summary, null for a question. */
+  summaryOf: SummaryTarget | null;
+  progress: Progress | null;
   answer: string;
   sources: Source[];
   state: "streaming" | "done" | "stopped" | "failed";
@@ -20,7 +29,8 @@ export interface Exchange {
 
 /** Changes to the conversation. */
 export type ChatAction =
-  | { type: "start"; id: number; question: string }
+  | { type: "start"; id: number; question: string; summaryOf: SummaryTarget | null }
+  | ({ type: "progress"; id: number } & Progress)
   | { type: "sources"; id: number; sources: Source[] }
   | { type: "token"; id: number; text: string }
   | { type: "done"; id: number; refusal: null | "low_confidence"; validation: { passed: boolean; warnings: string[] } }
@@ -32,12 +42,13 @@ export type ChatAction =
 export function chatReducer(exchanges: Exchange[], action: ChatAction): Exchange[] {
   if (action.type === "clear") return [];
   if (action.type === "start") {
-    return [...exchanges, { id: action.id, question: action.question, answer: "", sources: [], state: "streaming", refusal: null, validation: null, error: null }];
+    return [...exchanges, { id: action.id, question: action.question, summaryOf: action.summaryOf, progress: null, answer: "", sources: [], state: "streaming", refusal: null, validation: null, error: null }];
   }
   return exchanges.map((exchange) => {
     if (exchange.id !== action.id) return exchange;
     switch (action.type) {
       case "sources": return exchange.state === "streaming" ? { ...exchange, sources: action.sources } : exchange;
+      case "progress": return exchange.state === "streaming" ? { ...exchange, progress: { stage: action.stage, step: action.step, steps: action.steps } } : exchange;
       case "token": return exchange.state === "streaming" ? { ...exchange, answer: exchange.answer + action.text } : exchange;
       case "done": return exchange.state === "streaming" ? { ...exchange, state: "done", refusal: action.refusal, validation: action.validation } : exchange;
       case "error": return exchange.state === "streaming" ? { ...exchange, state: "failed", error: action.error } : exchange;

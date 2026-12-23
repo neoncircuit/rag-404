@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Home from "../app/page";
-import { done, fakeServer, fixture, openReply, token, wire } from "./fake-server";
+import { done, fakeServer, fixture, openReply, SETTINGS, token, wire } from "./fake-server";
 
 async function openPage() {
   render(<Home />);
@@ -119,6 +119,7 @@ describe("chat page", () => {
     expect(screen.getByRole("note").textContent).toMatch(/not clinical or medical advice/);
     fireEvent.change(select, { target: { value: "legal" } });
     await act(async () => deliver(Response.json({
+      ...SETTINGS,
       domain: { default: "default", options: ["default", "legal"] },
       limits: { question_chars: 5, history_items: 20, history_item_chars: 9, upload_mb: 50, upload_types: [".pdf"] },
     })));

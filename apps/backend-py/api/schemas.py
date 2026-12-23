@@ -92,19 +92,26 @@ class NewCollection(StrictModel):
     name: str = Field(min_length=3, max_length=63, pattern=r"^[a-zA-Z0-9][a-zA-Z0-9._-]*[a-zA-Z0-9]$")
 
 
-def describe_settings(upload_mb: int) -> dict:
+def describe_settings(upload_mb: int, max_chunks: int | None = None) -> dict:
     """
     List defaults and limits, so the page does not repeat them.
 
     Args:
         upload_mb: Largest accepted upload in megabytes.
+        max_chunks: Most chunks that safety layer 2 passes on, or None if it does not filter.
 
     Returns:
         Body of ``GET /api/settings``.
     """
+    n_results = RANGES["n_results"]
+    if max_chunks is not None:
+        # More could be asked for, but would change nothing
+        highest = max(n_results["min"], min(n_results["max"], max_chunks))
+        n_results = {**n_results, "max": highest, "default": min(n_results["default"], highest)}
     return {
         "domain": {"default": "default", "options": list(get_args(Domain))},
         **RANGES,
+        "n_results": n_results,
         "limits": {
             "question_chars": MAX_QUESTION_CHARS,
             "history_items": MAX_HISTORY_ITEMS,

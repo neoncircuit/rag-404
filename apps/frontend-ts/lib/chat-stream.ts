@@ -62,26 +62,13 @@ async function* readEvents(
   }
 }
 
-/**
- * Ask a question and read the answer as it is written.
- *
- * Never throws for a failed request: every failure is one last `error` event.
- *
- * @param request - Question, earlier messages and settings.
- * @param options - Abort signal, and a replacement for `fetch`.
- * @returns The events in order. The last one is `done` or `error`, unless the caller aborts.
- */
-export async function* streamChat(
-  request: ChatRequest,
-  { signal, fetch = globalThis.fetch }: ChatStreamOptions = {},
+async function* streamEvents(
+  url: string,
+  init: RequestInit,
+  { signal, fetch = globalThis.fetch }: ChatStreamOptions,
 ): AsyncGenerator<ChatEvent, void, undefined> {
   try {
-    const response = await fetch("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(request),
-      signal,
-    });
+    const response = await fetch(url, { ...init, method: "POST", signal });
     if (response.status !== 200) {
       const error = parseErrorBody(await response.text()) ?? INTERNAL;
       if (!signal?.aborted) yield error;
@@ -93,4 +80,23 @@ export async function* streamChat(
   } catch {
     if (!signal?.aborted) yield UNREACHABLE;
   }
+}
+
+/**
+ * Ask a question and read the answer as it is written.
+ *
+ * Never throws for a failed request: every failure is one last `error` event.
+ *
+ * @param request - Question, earlier messages and settings.
+ * @param options - Abort signal, and a replacement for `fetch`.
+ * @returns The events in order. The last one is `done` or `error`, unless the caller aborts.
+ */
+export function streamChat(request: ChatRequest, options: ChatStreamOptions = {}): AsyncGenerator<ChatEvent, void, undefined> {
+  const init = { headers: { "Content-Type": "application/json" }, body: JSON.stringify(request) };
+  return streamEvents("/api/chat", init, options);
+}
+
+/** Summarise a stored document. The events are those of {@link streamChat}, with `progress` before the text. */
+export function streamSummary(documentId: string, options: ChatStreamOptions = {}): AsyncGenerator<ChatEvent, void, undefined> {
+  return streamEvents(`/api/documents/${encodeURIComponent(documentId)}/summary`, {}, options);
 }

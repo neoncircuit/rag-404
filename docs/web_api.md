@@ -26,7 +26,7 @@ sequenceDiagram
 2. **One origin.** In normal use the API serves the built page and `/api/*` on `http://127.0.0.1:8404`. No CORS headers. With `python -m api --dev`, the API also accepts the live Next.js page on `WEB_PORT + 1` (default 8405) from both `127.0.0.1` and `localhost`; Next forwards `/api/*` to the API only in development, because a static export does not support rewrites. `--dev` and `--container` exclude each other.
 3. **No outside requests.** FastAPI's `/docs` and `/redoc` pages load scripts from a CDN, so they are switched off (`docs_url=None, redoc_url=None`). FastAPI's own telemetry is switched off too. The page bundles its fonts and icons. Next.js telemetry, update checks and agent rules are off, and `scripts/next.mjs` points `npm_config_registry` at an unreachable loopback port so neither `next dev` nor `next build` contacts `registry.npmjs.org`.
 4. **Loopback only, except in a container.** `web.host` must be `127.0.0.1` or `localhost`; a config with `host: 0.0.0.0` is refused. Only the `--container` flag listens on `0.0.0.0`, and Compose publishes the container port on `127.0.0.1` only.
-5. **Conversations stay in browser memory; only the look is stored.** The page sends history with each question. The server never stores it. The page stores only the chosen colour scheme and mode in `localStorage` under `rag-404-look`; no question, answer or cookie is stored.
+5. **Conversations stay in browser memory; only the look is stored.** The page sends history with each question. After another collection is opened, earlier messages stay on the screen but are not sent any more, so text from one collection does not reach questions about another. The server never stores it. The page stores only the chosen colour scheme and mode in `localStorage` under `rag-404-look`; no question, answer or cookie is stored.
 6. **The API never downloads a model.** `OllamaClient.load_model()` pulls a missing model, so the API checks the installed list first and answers 503 `llm_unavailable` instead.
 7. **Cloud judges are not offered in the web app.** The Streamlit evaluation panel is deliberately not carried over; evaluation stays in `scripts/run_eval.py`.
 
@@ -63,7 +63,7 @@ Every response carries a Content-Security-Policy with `default-src 'self'` and `
 | `domain` | `default`, `legal`, `medical`. Never free prompt text | `default` |
 | `temperature` | 0–1.5 | 0.2 |
 | `max_tokens` | 64–2048 | 512 |
-| `n_results` | 1–20 | 5 |
+| `n_results` | 1–20; safety layer 2 passes on at most `security.retrieval.max_chunks` (5), so `GET /api/settings` names that as the highest value | 5 |
 | `min_confidence` | 0–1 | 0.3 |
 
 The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page reads it with `fetch`. Events, in order:

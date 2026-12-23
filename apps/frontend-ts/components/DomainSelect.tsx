@@ -9,7 +9,7 @@ export interface DomainSelectProps {
   onChange: (domain: ChatDomain) => void;
 }
 
-/** Labelled domain select whose value is the only chat setting sent. */
+/** Labelled select for the subject area. */
 export function DomainSelect({ value, options, onChange }: DomainSelectProps) {
   return (
     <div className="flex items-center gap-2">

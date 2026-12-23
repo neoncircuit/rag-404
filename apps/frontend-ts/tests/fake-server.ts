@@ -22,8 +22,12 @@ export function openReply() {
   };
 }
 
-export const STATUS = { ready: true, busy: false, backend: "ollama", model: "qwen2.5:7b", llm_reachable: true, chunks: 4 };
-const SETTINGS = {
+export const STATUS = { ready: true, busy: false, backend: "ollama", model: "qwen2.5:7b", llm_reachable: true, chunks: 4, collection: "default", ram: { available_gb: 4, total_gb: 8 }, gpu: null };
+export const SETTINGS = {
+  temperature: { default: 0.2, min: 0, max: 1.5 },
+  max_tokens: { default: 512, min: 64, max: 2048 },
+  n_results: { default: 5, min: 1, max: 5 },
+  min_confidence: { default: 0.3, min: 0, max: 1 },
   domain: { default: "default", options: ["default", "legal", "medical"] },
   limits: { question_chars: 1000, history_items: 20, history_item_chars: 20000, upload_mb: 50, upload_types: [".pdf", ".txt", ".md", ".docx"] },
 };
@@ -33,15 +37,37 @@ export const STORED = { document_id: "id-1", filename: "case.pdf", file_type: "p
 export const EVALS = JSON.parse(fixture("evals.json"));
 export const savedEvals = (url: string) => Response.json(EVALS[url.split("/")[3] ?? "list"]);
 
+/** Collections and models kept in memory, like the server does. */
+function library() {
+  const state = { current: "default", collections: ["default", "work"], model: "qwen2.5:7b" };
+  const models = [{ name: "llama3.2:3b", size_gb: 1.88 }, { name: "qwen2.5:7b", size_gb: 4.36 }];
+  const list = () => Response.json({ current: state.current, collections: state.collections });
+  return (method: string, url: string, body: BodyInit | null | undefined): Response => {
+    const name = body ? String(JSON.parse(String(body)).name) : decodeURIComponent(url.split("/")[3] ?? "");
+    if (url.startsWith("/api/models")) {
+      if (method === "PUT") state.model = name;
+      return Response.json({ current: state.model, ...(method === "GET" ? { models } : {}) });
+    }
+    if (method === "POST") state.collections = [...state.collections, name];
+    if (method === "PUT") state.current = name;
+    if (method === "DELETE") {
+      state.collections = state.collections.filter((item) => item !== name);
+      return new Response(null, { status: 204 });
+    }
+    return list();
+  };
+}
+
 type Reply = string | Response | Promise<Response>;
 
 /** Answers a documents request. The default server has one stored document. */
 export type Documents = (method: string, url: string, init?: RequestInit) => Response | Promise<Response>;
 
 /** Replace `fetch`. Each chat request takes the next reply. `status: null` means unreachable. */
-export function fakeServer(replies: Reply[], options: { status?: object | null; settings?: Promise<Response>; documents?: Documents; evals?: (path: string) => Response } = {}) {
-  const requests: { body: ChatRequest; signal: AbortSignal | null | undefined }[] = [];
+export function fakeServer(replies: Reply[], options: { status?: object | null; settings?: Promise<Response>; documents?: Documents; evals?: (path: string) => Response; library?: (method: string, url: string, body?: BodyInit | null) => Response | Promise<Response> } = {}) {
+  const requests: { url: string; body: ChatRequest; signal: AbortSignal | null | undefined }[] = [];
   const state = { status: options.status === undefined ? STATUS : options.status, statusReads: 0 };
+  const answerLibrary = options.library ?? library();
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit): Promise<Response> => {
     if (url === "/api/settings") return options.settings ?? Response.json(SETTINGS);
     if (url === "/api/status") {
@@ -50,8 +76,9 @@ export function fakeServer(replies: Reply[], options: { status?: object | null; 
       return Response.json(state.status);
     }
     if (url.startsWith("/api/evals")) return (options.evals ?? savedEvals)(url);
-    if (url.startsWith("/api/documents")) return (options.documents ?? (() => Response.json([STORED])))(init?.method ?? "GET", url, init);
-    requests.push({ body: JSON.parse(String(init?.body)), signal: init?.signal });
+    if (url.startsWith("/api/collections") || url.startsWith("/api/models")) return answerLibrary(init?.method ?? "GET", url, init?.body);
+    if (url.startsWith("/api/documents") && !url.endsWith("/summary")) return (options.documents ?? (() => Response.json([STORED])))(init?.method ?? "GET", url, init);
+    requests.push({ url, body: init?.body ? JSON.parse(String(init.body)) : {}, signal: init?.signal });
     const reply = replies.shift();
     if (reply === undefined) throw new TypeError("offline");
     return typeof reply === "string" ? new Response(reply) : reply;
