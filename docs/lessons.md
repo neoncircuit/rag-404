@@ -311,6 +311,23 @@ Mean of three runs, with the lowest and highest run in brackets. No brackets mea
 - It is too strict on broad questions. All three `basic` summaries got a 2 for a statement that the article does make, but the notes for that question do not. So the average hides that `basic` was right more often.
 - Read the answers before calling a difference in the average a result.
 
+## Re-ranking needs candidates (2026-12-25)
+
+The re-ranker got the same 5 chunks that the answer used, so it could only change their order, and `max_candidates: 20` had no effect. Now it chooses the best 5 of 20.
+
+Mean of three runs each, `qwen2.5:7b`. Before: the three runs in the section above. After: `data/outputs/eval/20261224-1731_legal.json`, `-1740_`, `-1802_`. The new runs used the local judge, so judge scores are left out.
+
+| Measure | Basic | Full before | Full after |
+|---|:---:|:---:|:---:|
+| Analytical, recall@5 (pages) | 0.68 | 0.50 | 0.64 |
+| Analytical, nDCG@5 (pages) | 0.67 | 0.45 | 0.65 |
+| Factual, recall@5 (pages) | 1.00 | 1.00 | 1.00 |
+| Out of scope, refused | 0.92 | 1.00 | 1.00 |
+
+- **Three failures of `full` are gone in all three runs:** the summary no longer tells the *Ochoa* case, the three-stage test is credited to *Caparo*, and the author's position is right. Claude read the answers; James has not checked them.
+- **`full` still does not beat `basic` at finding pages.** `legal-recon-principles` is still wrong.
+- **How to apply:** test that a setting changes what a step receives. The limit of 20 had a test, but only for the re-ranker on its own.
+
 ## Legal Baseline (2026-12-22)
 
 **Replaced by the section above.** Kept because it shows what a judge without the notes misses.

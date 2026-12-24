@@ -408,18 +408,20 @@ class RAGPipeline:
             dense_query = self._hyde.transform(search_query) if should_hyde else search_query
 
             # Retrieve relevant chunks with confidence filtering
-            results = self._retriever.retrieve_with_threshold(dense_query, min_score=min_confidence, max_results=n)
+            # A re-ranker needs more results than the answer, or it can only change their order
+            pool = self._reranker.candidate_count(n) if should_rerank else n
+            results = self._retriever.retrieve_with_threshold(dense_query, min_score=min_confidence, max_results=pool)
 
             # Hybrid search: fuse dense + BM25 via RRF
             if should_hybrid:
-                bm25_results = self._bm25.retrieve(search_query, n_results=n)
+                bm25_results = self._bm25.retrieve(search_query, n_results=pool)
                 results = fuse_rrf(
                     dense_results=results,
                     sparse_results=bm25_results,
                     k=self._hybrid_rrf_k,
                     dense_weight=self._hybrid_dense_weight,
                     sparse_weight=self._hybrid_sparse_weight,
-                    top_n=n,
+                    top_n=pool,
                 )
 
             # Re-rank with cross-encoder if enabled
@@ -601,18 +603,20 @@ class RAGPipeline:
             dense_query = self._hyde.transform(search_query) if should_hyde else search_query
 
             # Retrieve with confidence filtering
-            results = self._retriever.retrieve_with_threshold(dense_query, min_score=min_confidence, max_results=n)
+            # A re-ranker needs more results than the answer, or it can only change their order
+            pool = self._reranker.candidate_count(n) if should_rerank else n
+            results = self._retriever.retrieve_with_threshold(dense_query, min_score=min_confidence, max_results=pool)
 
             # Hybrid search: fuse dense + BM25 via RRF
             if should_hybrid:
-                bm25_results = self._bm25.retrieve(search_query, n_results=n)
+                bm25_results = self._bm25.retrieve(search_query, n_results=pool)
                 results = fuse_rrf(
                     dense_results=results,
                     sparse_results=bm25_results,
                     k=self._hybrid_rrf_k,
                     dense_weight=self._hybrid_dense_weight,
                     sparse_weight=self._hybrid_sparse_weight,
-                    top_n=n,
+                    top_n=pool,
                 )
 
             # Re-rank with cross-encoder if enabled

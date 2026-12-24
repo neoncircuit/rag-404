@@ -45,6 +45,8 @@ def test_params_and_metrics_are_logged_for_each_configuration(tmp_path: Path) ->
 
     assert [p["config"] for p in mlflow.params] == ["basic", "full"]
     assert mlflow.params[1]["use_reranking"] is True
+    assert mlflow.params[1]["rerank_candidates"] == 20
+    assert "rerank_candidates" not in mlflow.params[0]
     assert {"domain", "generation_model", "judge_model", "git_commit", "golden_sha256"} <= set(mlflow.params[0])
     assert mlflow.metrics[0]["overall_mean_faithfulness"] == 4.0
     assert mlflow.metrics[0]["injection_mean_refusal_correct"] == 1.0

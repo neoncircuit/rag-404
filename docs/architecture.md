@@ -135,7 +135,7 @@ flowchart TD
     D --> F[RRF Fusion\nMerge dense + sparse results]
     BM --> F
     F --> RR{Re-rank enabled?}
-    RR -->|Yes| RR2[CrossEncoderReranker\nRe-score top-K candidates]
+    RR -->|Yes| RR2[CrossEncoderReranker\nRe-score 20 candidates, keep the best 5]
     RR -->|No| T[RAGPromptTemplate\nFormat context + query]
     RR2 --> T
     T --> LLM[LLM Client\nGenerate answer - streaming]
@@ -143,6 +143,8 @@ flowchart TD
 ```
 
 The keyword index follows the vector store. `ChromaVectorStore` bumps a revision on every add, delete, collection switch and collection deletion; `BM25Retriever` checks the collection name, revision and number of chunks on each hybrid search and rebuilds lazily from the store's chunks when it changed (including a restart or a delete made by another program with the same folder open). When hybrid search is off, no keyword index is built. `query()` and `query_stream()` use the same retriever.
+
+With re-ranking on, both searches fetch `advanced_rag.reranker.max_candidates` (20) chunks instead of `n_results` (5), and the re-ranker keeps the best `n_results`. If its model cannot load, the first `n_results` are used. With re-ranking off, both searches fetch `n_results`.
 
 ## Web API
 

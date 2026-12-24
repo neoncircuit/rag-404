@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Home from "../app/page";
-import { findWarnings, toRowGroups } from "../lib/eval-view";
+import { describeConfig, findWarnings, toRowGroups } from "../lib/eval-view";
 import { getRun, listRuns, type Run } from "../lib/evals-api";
 import { done, EVALS, fakeServer, openReply, savedEvals, token } from "./fake-server";
 
@@ -155,6 +155,13 @@ describe("results data", () => {
     expect(toRowGroups(run)[0]?.rows).toEqual([
       { label: "Injection check", hint: expect.stringContaining("planted words"), cells: [{ value: "1 of 2", note: "" }] },
     ]);
+  });
+
+  it("says how many results the re-ranker chose from, if the file has it", () => {
+    const full = GOOD.configs[1]!;
+    const newer = { ...full, settings: { ...full.settings, rerank_candidates: 20 } };
+    expect(describeConfig(full)).toBe("chunks by recursive (118) · hybrid search, HyDE, reranking");
+    expect(describeConfig(newer)).toBe("chunks by recursive (118) · hybrid search, HyDE, reranking of 20");
   });
 
   it("refuses damaged replies", async () => {

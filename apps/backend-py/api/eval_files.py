@@ -20,6 +20,7 @@ SETTINGS = (
     "use_hybrid",
     "use_hyde",
     "use_reranking",
+    "rerank_candidates",
     "refuse_injection",
     "remove_instructions",
     "sandwich_instructions",

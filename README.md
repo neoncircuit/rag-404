@@ -51,7 +51,7 @@ All features are config-driven and **disabled by default**. In the [legal baseli
 | Feature | Module | Description |
 |---------|--------|-------------|
 | Hybrid Search | `src/rag/bm25_retriever.py` | Fuse BM25 (keyword) + dense (semantic) retrieval via Reciprocal Rank Fusion (RRF) |
-| Cross-Encoder Re-ranking | `src/rag/reranker.py` | Re-score top-K candidates with joint query-doc encoding |
+| Cross-Encoder Re-ranking | `src/rag/reranker.py` | Fetch 20 candidates, re-score them with joint query-doc encoding and keep the best 5 |
 | Query Rewriting | `src/rag/query_rewriter.py` | Rewrite follow-up questions into standalone search queries |
 | HyDE | `src/rag/hyde.py` | Embed a hypothetical answer instead of the raw query for denser recall |
 | Document Summarization | `src/rag/pipeline.py` | Map-reduce summary over all chunks of a document |

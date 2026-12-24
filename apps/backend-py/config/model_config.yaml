@@ -74,7 +74,7 @@ advanced_rag:
   reranker:
     enabled: false
     model: "cross-encoder/ms-marco-MiniLM-L-6-v2"
-    max_candidates: 20
+    max_candidates: 20  # Results to search for; the best n_results of them reach the answer
     model_cache_dir: "models/reranker/"
 
   hybrid_search:

@@ -86,6 +86,18 @@ class CrossEncoderReranker:
         """
         return self._enabled
 
+    def candidate_count(self, wanted: int) -> int:
+        """
+        Say how many results to search for, so the re-ranker has a choice.
+
+        Args:
+            wanted: Number of results to keep after re-ranking.
+
+        Returns:
+            ``max_candidates``, but never less than ``wanted``.
+        """
+        return max(self._max_candidates, wanted)
+
     def rerank(
         self,
         query: str,
@@ -99,8 +111,8 @@ class CrossEncoderReranker:
         the new score descending, and returns the top_n results with
         updated scores.
 
-        If the model fails to load or results are empty, returns the original
-        results unchanged. The caller (pipeline) is responsible for checking
+        If the model fails to load, returns the first top_n results in their
+        original order. The caller (pipeline) is responsible for checking
         whether reranking is enabled, so its use_reranking override works.
 
         Args:
@@ -118,10 +130,10 @@ class CrossEncoderReranker:
         self._load_model()
 
         if self._model is None:
-            return results
+            return results[:top_n]
 
         # Limit candidates to avoid scoring too many pairs
-        candidates = results[: self._max_candidates]
+        candidates = results[: self.candidate_count(top_n or 0)]
 
         pairs = [(query, r.chunk.content) for r in candidates]
         scores = self._model.predict(pairs)

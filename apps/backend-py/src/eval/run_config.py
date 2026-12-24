@@ -12,6 +12,7 @@ from src.eval.question import run_question
 from src.eval.reporter import aggregate_questions
 from src.handlers import EvaluationError
 from src.rag.evaluator import RAGEvaluator
+from src.rag.reranker import CrossEncoderReranker
 
 MIN_CONFIDENCE = 0.3
 CONFIGURATIONS: dict[str, dict] = {
@@ -72,7 +73,6 @@ def build_pipeline(settings: dict, persist_dir: str, generation_model: str):
     from src.llm.embedding_client import LocalEmbeddingClient
     from src.llm.utils import create_client
     from src.rag.pipeline import RAGPipeline
-    from src.rag.reranker import CrossEncoderReranker
     from src.rag.vectorstore import ChromaVectorStore
     from src.utils.mlflow_client import MLflowClient
 
@@ -139,6 +139,8 @@ def run_configuration(
         Configuration block for the results JSON.
     """
     settings = {**CONFIGURATIONS[name], **_config_switches()}
+    if settings["use_reranking"]:
+        settings = {**settings, "rerank_candidates": CrossEncoderReranker().candidate_count(TOP_K)}
     evaluation = get_model_config()["advanced_rag"]["evaluation"]
     criteria = dict.fromkeys(JUDGE_CRITERIA, True)
     evaluator = RAGEvaluator(config={"enabled": True, "k": TOP_K, "scoring_criteria": criteria}, judge=judge)
