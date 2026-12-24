@@ -1,9 +1,9 @@
-# Current Sprint: `sprint-NNN`
+# Current Sprint: `sprint-003`
 
-**Sprint:** `sprint-NNN`
-**Status:** `IDLE`
-**Dates:** <YYYY-MM-DD> → <YYYY-MM-DD>
-**Goal:** <The single outcome this sprint delivers, in one sentence.>
+**Sprint:** `sprint-003`
+**Status:** `ACTIVE`
+**Dates:** 2026-12-24 → not set
+**Goal:** `full` stops losing to `basic`, and the *Caparo* and injection failures from the legal baseline are fixed without any category getting worse.
 
 > `Status: IDLE` means no sprint is running — do not invent scope.
 > `Status: ACTIVE` means work the tasks listed below.
@@ -12,14 +12,17 @@
 
 Each entry maps to a folder in `tasks/active/`.
 
-- [ ] <Task name> (`active/<task-slug>/`)
+- [x] Judge answers against the expected notes (`sprints/sprint-003/tasks/p2-judge-reference/`)
 
 ## Constraints
 
 Rules that apply to every task in this sprint.
 
-- <e.g., "No database schema changes this sprint">
-- <e.g., "Backward compatibility with existing sessions is mandatory">
+- Only the tasks above are in scope. The rest of Sprint 003 stays in `tasks/todo.md` until James pulls it.
+- New retrieval and generation features ship off by default, with tests for both states (AGENTS.md rule 4).
+- `query()` and `query_stream()` stay at parity (rule 5).
+- Results judged before and after `p2-judge-reference` are not compared on completeness.
+- A cloud judge is used only after James agrees to that run.
 
 ## Blockers
 
@@ -31,16 +34,15 @@ Anything preventing progress. Add an entry the moment a task is blocked.
 
 Mid-sprint calls worth remembering. One line each.
 
-- <None>
+- 2026-12-24: Sprint opened with `p2-judge-reference` only, because later fixes need a judge that can tell a wrong answer from a right one (James).
 
 ## Agent Instructions
 
 1. Read `tasks/index.md`, then this file, before touching any code.
 2. Work **only** on tasks listed under "Sprint Tasks".
 3. Track progress in `tasks/active/<task-slug>/task.md`; keep scratch context in `notes.md`.
-4. On completion: fill in the task's `Outcome`, move the folder to
-   `tasks/sprints/sprint-NNN/tasks/<task-slug>/`, tick the entry here, and log it in
-   `tasks/sprints/sprint-NNN/completed.md`.
+4. On completion: write `handoff.md` and stop. Only the human, after a reviewer `PASS`,
+   commits, archives the folder and ticks the entry here (AGENTS.md rule 14).
 5. Do **not** pull work from `tasks/todo.md` unless explicitly told to.
 6. Add blockers here immediately; do not work around them silently.
 7. At sprint close, write the retrospective before starting anything new.
