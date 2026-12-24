@@ -46,7 +46,7 @@ All processing happens on your machine. After initial model download, the system
 
 ## Advanced RAG Features
 
-All features are config-driven and **disabled by default**. In the [legal baseline](docs/lessons.md#legal-baseline-2026-12-22) (19 questions, three runs), the basic setup scored higher than all features together and answered in about half the time. That is one document, so enable features deliberately and measure. Details: [Module 4](docs/module4_retrieval_system.md).
+All features are config-driven and **disabled by default**. In the [legal baseline](docs/lessons.md#legal-baseline-judged-with-notes-2026-12-24) (19 questions, three runs), all features together were not more correct than the basic setup, and took about twice as long. Both answer factual questions well and are weak on broad analytical ones. That is one document, so enable features deliberately and measure. Details: [Module 4](docs/module4_retrieval_system.md).
 
 | Feature | Module | Description |
 |---------|--------|-------------|

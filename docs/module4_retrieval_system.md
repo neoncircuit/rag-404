@@ -161,7 +161,7 @@ response = pipeline.query(
 | **HyDE** | Vague / underspecified questions | Factoid lookups where the raw query already matches |
 | **Cross-encoder re-rank** | Precision on clean corpora | Only reorders the chunks already kept; cannot recover a passage that retrieval missed |
 
-In the [legal baseline](lessons.md#legal-baseline-2026-12-22), the basic dense pipeline scored higher than **all features together** (recursive chunks, hybrid, HyDE and reranking) on one legal article. The runs do not show which feature is responsible, and the older footnote failure did not reproduce. Measure with `scripts/run_eval.py --domain legal --configs basic,full` before making “full features” a default.
+In the [legal baseline](lessons.md#legal-baseline-judged-with-notes-2026-12-24), **all features together** (recursive chunks, hybrid, HyDE and reranking) were not more correct than the basic dense pipeline on one legal article, found fewer of the right pages for analytical questions and took about twice as long. The runs do not show which feature is responsible. Measure with `scripts/run_eval.py --domain legal --configs basic,full` before making “full features” a default.
 
 ### Code reference
 

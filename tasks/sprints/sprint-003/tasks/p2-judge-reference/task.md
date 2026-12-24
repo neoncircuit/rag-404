@@ -42,4 +42,4 @@ The judge sees the notes James checked for each question, so an answer that is w
 
 ## Outcome
 
-The judge now compares answers with the checked notes, retries a busy service, and the results file keeps the retrieved text. On stored baseline answers the new score caught every known wrong one that could be identified. The baseline itself still has to be run again (James decides on the cloud judge).
+The judge now compares answers with the checked notes, retries a busy service, and the results file keeps the retrieved text. On stored baseline answers the new score caught every known wrong one that could be identified. The legal baseline was run again with it the same day, with Gemini, after James agreed (`docs/lessons.md`).

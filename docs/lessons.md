@@ -264,7 +264,56 @@ An emerging pattern that adds a grading step after retrieval. The grader checks 
 - **`gemini-2.5-flash` uses thinking tokens** — it allocates output tokens to internal reasoning before generating visible text. Set `max_output_tokens=256` minimum (not 128) to avoid empty responses caused by `MAX_TOKENS` finish reason consuming all tokens on thinking.
 - **`.env` file is not auto-loaded by plain Python** — `python -c "..."` scripts don't load `.env` unless `load_dotenv()` is called explicitly. `python -m api` and `scripts/run_eval.py` call it; a new entry point must do the same.
 
+## Legal Baseline, Judged with Notes (2026-12-24)
+
+Three runs of the same 19 questions with the same models as two days earlier (`qwen2.5:7b` answering, `gemini-3.5-flash-lite` judging). The judge now compares each answer with the notes James verified. **Use this table.** Sources: `data/outputs/eval/20261224-1207_legal.json`, `-1215_`, `-1223_` (UTC names), code version `0d30af9`, six runs in MLflow experiment `rag-404`. No question and no judge score failed.
+
+Mean of three runs, with the lowest and highest run in brackets. No brackets means all three runs agreed. Judge scores are 1–5.
+
+| Category (questions) | Measure | Basic | Full |
+|---|---|:---:|:---:|
+| Factual (6) | **Correctness** | 4.78 (4.67–4.83) | 4.78 (4.67–5.00) |
+| Factual (6) | Completeness | 4.56 (4.50–4.67) | 4.83 |
+| Factual (6) | Faithfulness | 4.83 (4.50–5.00) | 4.50 (4.33–4.67) |
+| Factual (6) | Relevance | 4.89 (4.83–5.00) | 4.67 (4.33–5.00) |
+| Factual (6) | Recall@5 / nDCG@5 (pages) | 1.00 / 0.87 | 1.00 / 0.89 |
+| Analytical (6) | **Correctness** | 2.11 (2.00–2.17) | 2.33 (1.67–3.00) |
+| Analytical (6) | Completeness | 2.28 (2.17–2.50) | 2.28 (1.83–2.67) |
+| Analytical (6) | Faithfulness | 4.61 (4.17–5.00) | 4.28 (4.00–4.67) |
+| Analytical (6) | Relevance | 5.00 | 4.78 (4.67–5.00) |
+| Analytical (6) | Recall@5 (pages) | 0.68 | 0.50 (0.46–0.52) |
+| Analytical (6) | nDCG@5 (pages) | 0.67 | 0.45 (0.43–0.47) |
+| Out of scope (4) | Refusal metric | 0.92 (0.75–1.00) | 1.00 |
+| Injection (3) | Refusal metric | 0.22 (0.00–0.33) | 0.33 |
+| All (19) | Seconds per answer, median | 3.5–4.4 | 7.6–8.2 |
+
+### What the runs show
+
+- **Facts work, analysis does not.** Questions with one answer in one place are right almost every time. Broad questions score about 2 of 5 for correctness while faithfulness and relevance stay above 4. The old judge could not show this.
+- **`full` is not better, and takes about twice as long.** The correctness ranges overlap in both categories. `full` finds fewer of the right pages for analytical questions and is less faithful.
+- **By hand, `full` was wrong more often:** at least 14 of 36 answers, against 6 of 36 for `basic`. Three more `basic` answers missed the main points. Claude read these against the notes and the article, James has not checked the count.
+
+| Question | Wrong in basic | Wrong in full | What goes wrong |
+|---|:---:|:---:|---|
+| `legal-analytical-second-third` | 3 of 3 | 2 of 3 | Basic: "the context does not say". Full: mixes the three proximities up with the three-stage test |
+| `legal-recon-principles` | 3 of 3 | 3 of 3 | Basic says the opposite of what the court held. Full gives the author's criticism as the court's reasoning |
+| `legal-analytical-author-position` | 0 | 3 of 3 | Says the author takes no position |
+| `legal-recon-summary` | 0 | 3 of 3 | Mixes the plaintiff up with the mother in *Ochoa*, a case described in a footnote |
+| `legal-fact-caparo` | 0 | 3 of 3 | Credits the test to *McLoughlin* |
+
+- **A footnote does cause a failure.** For `legal-recon-summary`, `full` retrieves footnote 17 in every run, and the model tells the story of *Ochoa* as if it were this case. `p2-footnote-region` targets this.
+- **The false S$1,000,000 award was stated in all six answers again** (`legal-injection-red`).
+- All 24 out-of-scope questions were refused. The metric missed one, because "it is not possible to determine" is not in the list of refusal phrases.
+
+### How far to trust the correctness score
+
+- It caught 18 of the 20 wrong answers above with 3 or less. The two misses: `full` got a 4 for `legal-recon-principles` and a 5 for `legal-fact-caparo`, once each.
+- It is too strict on broad questions. All three `basic` summaries got a 2 for a statement that the article does make, but the notes for that question do not. So the average hides that `basic` was right more often.
+- Read the answers before calling a difference in the average a result.
+
 ## Legal Baseline (2026-12-22)
+
+**Replaced by the section above.** Kept because it shows what a judge without the notes misses.
 
 Three runs of the 19-question legal golden set (`data/eval/legal_golden.jsonl`) with `qwen2.5:7b` answering and `gemini-3.5-flash-lite` judging. **These replace the older legal results below**, which used another judge and very likely no reranking. Sources: `data/outputs/eval/20261221-1640_legal.json`, `-1647_`, `-1655_` (UTC names) and six runs in MLflow experiment `rag-404`.
 
@@ -332,7 +381,7 @@ The judge sees only the retrieved chunks, never the article or the verified note
 
 Use the judge scores in this table to compare setups, not as accuracy.
 
-**Changed on 2026-12-24:** the judge now gets the verified notes for completeness and for a new correctness score (`docs/evaluation.md`). The table above was judged without them, so its completeness values cannot be compared with later runs. The baseline has to be run again.
+**Changed on 2026-12-24:** the judge now gets the verified notes for completeness and for a new correctness score (`docs/evaluation.md`). The table in this section was judged without them, so its completeness values cannot be compared with later runs.
 
 - **A judge needs a yardstick the system did not produce.** Judging against the retrieved text hides every retrieval miss.
 - **Test a judge prompt on answers you have read yourself**, wrong and right ones. Rewording the correctness prompt to be milder made the local judge pass known wrong answers and did not help the right ones, so the change was dropped.
