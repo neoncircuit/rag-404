@@ -8,7 +8,7 @@ Slug prefixes name the phase, not the sprint: `p5-*` runs before `p2-*`.
 
 ## Sprint 002 — Web app
 
-Opened 2026-12-22. Its tasks are in `current_sprint.md` only.
+Closed 2026-12-24. See `sprints/sprint-002/sprint.md`.
 
 ## Sprint 003 — Candidate fixes, chosen by data
 

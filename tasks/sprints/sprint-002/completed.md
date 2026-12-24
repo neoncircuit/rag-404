@@ -30,4 +30,4 @@ live in `tasks/` beside this file.
 Anything started but not finished, with the reason. Carried-over items should appear
 in the next sprint.
 
-- <task-slug> — <reason>
+- None

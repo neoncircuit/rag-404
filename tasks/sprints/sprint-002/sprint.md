@@ -1,6 +1,6 @@
 # Sprint `sprint-002` Retrospective
 
-> Draft by Claude, 2026-12-24. James checks it and closes the sprint.
+> Written by Claude. James closed the sprint on 2026-12-24.
 
 **Dates:** 2026-12-22 → 2026-12-24
 **Goal:** The project can be shown to an interviewer in a browser, still fully offline.
