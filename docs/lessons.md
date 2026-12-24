@@ -457,6 +457,10 @@ Tested against two CDC public domain documents: the 2016 opioid prescribing guid
   - **Why:** The query rewriter sometimes turned new questions back into the refused one. Fake pipelines have no rewriter, and single questions never reach it.
   - **How to apply:** Before a demo, ask at least four questions in one chat, with a refusal in the middle and a normal question after it.
 
+- **The page must say what it acts on**: after a restart of the API, a question about one client could be sent to another collection together with earlier messages (fixed in `p5-collection-guard`).
+  - **Why:** The open collection is state of the server. The page learns of a change only at its next status read, so the first request after a change still belonged to the old collection.
+  - **How to apply:** When a request depends on server state, send the value the user sees and let the server refuse a mismatch while it holds the lock. Test it with a second tab and with a restart.
+
 - **Streaming through Next's dev proxy needs `compress: false`**: with the default compressor the forwarded answer arrived in one piece at the end; disabling compression made it arrive token by token, and Stop reached the API (`busy` returned to `false`).
   - **Why:** Next's development proxy compressed the `text/event-stream` response, buffering the whole answer. The proxy also gave up after 30 s of silence by default, which a slow local model can exceed.
   - **How to apply:** In `next.config.ts` development mode keep `compress: false` and `experimental.proxyTimeout: 600_000`; re-test streaming through 8405 after changing the Next config.

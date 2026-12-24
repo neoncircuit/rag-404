@@ -1,5 +1,5 @@
 import { isRecord } from "./api";
-import { type ApiError, type ApiResult, FAILED_CONNECTION, isCount, request } from "./request";
+import { type ApiError, type ApiResult, collectionHeader, FAILED_CONNECTION, isCount, request } from "./request";
 
 /** One document in the current collection. */
 export interface StoredDocument {
@@ -50,14 +50,14 @@ function readPreview(body: unknown): DocumentPreview | null {
 }
 
 /** The name goes in a header, not in the address, because addresses are written to the server log. */
-async function upload<T>(url: string, file: File, read: (body: unknown) => T | null): Promise<ApiResult<T>> {
+async function upload<T>(url: string, file: File, read: (body: unknown) => T | null, extra: Record<string, string> = {}): Promise<ApiResult<T>> {
   let name: string;
   try {
     name = encodeURIComponent(file.name);
   } catch {
     return { ok: false, error: BAD_NAME }; // Half of a character pair
   }
-  const headers = { "Content-Type": "application/octet-stream", "X-Filename": name };
+  const headers = { "Content-Type": "application/octet-stream", "X-Filename": name, ...extra };
   return request(url, { method: "POST", headers, body: file }, read, FAILED_UPLOAD);
 }
 
@@ -74,15 +74,16 @@ export function previewDocument(file: File): Promise<ApiResult<DocumentPreview>>
 /**
  * Store one file. The server finishes this even when the page is left.
  *
+ * @param collection - Collection the page shows. The server refuses the file if another one is open.
  * @returns The number of chunks.
  */
-export function addDocument(file: File): Promise<ApiResult<number>> {
-  return upload("/api/documents", file, (body) => (isRecord(body) && isCount(body.chunks_created) ? body.chunks_created : null));
+export function addDocument(file: File, collection: string | null): Promise<ApiResult<number>> {
+  return upload("/api/documents", file, (body) => (isRecord(body) && isCount(body.chunks_created) ? body.chunks_created : null), collectionHeader(collection));
 }
 
-/** Delete a document. One that is already gone counts as deleted. */
-export async function deleteDocument(documentId: string): Promise<ApiResult<true>> {
+/** Delete a document from the collection the page shows. One that is already gone counts as deleted. */
+export async function deleteDocument(documentId: string, collection: string | null): Promise<ApiResult<true>> {
   const url = `/api/documents/${encodeURIComponent(documentId)}`;
-  const result = await request(url, { method: "DELETE" }, () => true as const, FAILED_CONNECTION);
+  const result = await request(url, { method: "DELETE", headers: collectionHeader(collection) }, () => true as const, FAILED_CONNECTION);
   return !result.ok && result.error.code === "not_found" ? { ok: true, value: true } : result;
 }

@@ -111,6 +111,15 @@ class VectorStoreError(RAGSystemError):
         super().__init__(msg)
 
 
+class CollectionChangedError(RAGSystemError):
+    """
+    Raised when a request names another collection than the open one.
+    """
+
+    def __init__(self) -> None:
+        super().__init__("The request names a collection that is not open")
+
+
 class DocumentIngestionError(RAGSystemError):
     """
     Raised when document loading or processing fails.

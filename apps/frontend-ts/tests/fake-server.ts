@@ -65,7 +65,7 @@ export type Documents = (method: string, url: string, init?: RequestInit) => Res
 
 /** Replace `fetch`. Each chat request takes the next reply. `status: null` means unreachable. */
 export function fakeServer(replies: Reply[], options: { status?: object | null; settings?: Promise<Response>; documents?: Documents; evals?: (path: string) => Response; library?: (method: string, url: string, body?: BodyInit | null) => Response | Promise<Response> } = {}) {
-  const requests: { url: string; body: ChatRequest; signal: AbortSignal | null | undefined }[] = [];
+  const requests: { url: string; body: ChatRequest; headers: HeadersInit | undefined; signal: AbortSignal | null | undefined }[] = [];
   const state = { status: options.status === undefined ? STATUS : options.status, statusReads: 0 };
   const answerLibrary = options.library ?? library();
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit): Promise<Response> => {
@@ -78,7 +78,7 @@ export function fakeServer(replies: Reply[], options: { status?: object | null; 
     if (url.startsWith("/api/evals")) return (options.evals ?? savedEvals)(url);
     if (url.startsWith("/api/collections") || url.startsWith("/api/models")) return answerLibrary(init?.method ?? "GET", url, init?.body);
     if (url.startsWith("/api/documents") && !url.endsWith("/summary")) return (options.documents ?? (() => Response.json([STORED])))(init?.method ?? "GET", url, init);
-    requests.push({ url, body: init?.body ? JSON.parse(String(init.body)) : {}, signal: init?.signal });
+    requests.push({ url, body: init?.body ? JSON.parse(String(init.body)) : {}, headers: init?.headers, signal: init?.signal });
     const reply = replies.shift();
     if (reply === undefined) throw new TypeError("offline");
     return typeof reply === "string" ? new Response(reply) : reply;

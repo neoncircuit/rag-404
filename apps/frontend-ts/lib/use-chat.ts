@@ -2,6 +2,7 @@ import { useCallback, useEffect, useReducer, useRef } from "react";
 import type { ChatEvent, ChatSettings } from "./api-types";
 import { buildHistory, chatReducer, type Exchange, type ExchangeLimits, type SummaryTarget } from "./chat-state";
 import { streamChat, streamSummary } from "./chat-stream";
+import type { ShownCollection } from "./request";
 
 /** Values and actions exposed to the chat page. */
 export interface UseChatResult {
@@ -19,9 +20,10 @@ export interface UseChatResult {
  * Run one answer at a time and keep the conversation in memory.
  *
  * @param limits - Server limits on the history sent with a question.
+ * @param shown - Collection that the questions and summaries are meant for.
  * @returns The conversation and its actions. Nothing from a stopped or cleared answer is added later.
  */
-export function useChat(limits: ExchangeLimits): UseChatResult {
+export function useChat(limits: ExchangeLimits, shown: ShownCollection): UseChatResult {
   const [exchanges, dispatch] = useReducer(chatReducer, []);
   const running = useRef<{ id: number; controller: AbortController } | null>(null);
   const lastId = useRef(0);
@@ -65,12 +67,12 @@ export function useChat(limits: ExchangeLimits): UseChatResult {
     if (question.trim() === "") return;
     run(question, null, (signal) => {
       const known = exchanges.filter(({ id }) => id > forgotten.current);
-      return streamChat({ question, history: buildHistory(known, limits), settings }, { signal });
+      return streamChat({ question, history: buildHistory(known, limits), settings }, { signal, collection: shown.current });
     });
   };
 
   const summarise = (target: SummaryTarget) =>
-    run(`Summary of ${target.filename}`, target, (signal) => streamSummary(target.document_id, { signal }));
+    run(`Summary of ${target.filename}`, target, (signal) => streamSummary(target.document_id, { signal, collection: shown.current }));
 
   const forget = useCallback(() => {
     forgotten.current = lastId.current;

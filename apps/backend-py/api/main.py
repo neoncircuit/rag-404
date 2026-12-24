@@ -57,8 +57,10 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-        threading.Thread(target=services.warm_up, name="warm-up", daemon=True).start()
+        stopped = threading.Event()
+        threading.Thread(target=services.warm_up, args=(stopped,), name="warm-up", daemon=True).start()
         yield
+        stopped.set()
 
     # The documentation pages load scripts from an outside server
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, telemetry=TELEMETRY_OFF, lifespan=lifespan)

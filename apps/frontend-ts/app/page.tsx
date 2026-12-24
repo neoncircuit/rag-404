@@ -50,10 +50,12 @@ export default function Home() {
   const isChat = view === "chat";
   const [chosen, setChosen] = useState<ChatDomain | null>(null);
   const domain = chosen ?? settings.domain.default;
-  const chat = useChat(settings.limits);
+  // The collection on the screen. Sent along, because the server may have opened another one
+  const known = useRef<string | null>(null);
+  const chat = useChat(settings.limits, known);
   const [changed, setChanged] = useState<ChangedSettings>({});
   const jobs = useJob(chat.isAnswering);
-  const documents = useDocuments(settings.limits, jobs);
+  const documents = useDocuments(settings.limits, jobs, known);
   const isWaiting = jobs.job !== null;
   const status = useStatus(chat.isAnswering || isWaiting);
   const look = useLook();
@@ -69,7 +71,6 @@ export default function Home() {
 
   // The server may open another collection by itself, for example "default" after a restart
   const collection = status?.collection ?? null;
-  const known = useRef<string | null>(null);
   const { reload } = documents;
   const { forget } = chat;
   useEffect(() => {

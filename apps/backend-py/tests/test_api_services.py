@@ -135,6 +135,42 @@ def test_recovers_when_ollama_comes_back(factory: MagicMock, llm: MagicMock, err
     assert services.status()["ready"] is True
 
 
+def test_warm_up_waits_for_ollama(factory: MagicMock, llm: MagicMock, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The page is ready without a first question when Ollama starts after the app."""
+    monkeypatch.setattr("api.warm_up.RETRY_SECONDS", 0)
+    installed = llm.list_models.return_value
+    refused = OllamaConnectionError("host", "refused")
+    llm.list_models.side_effect = [refused, refused, installed, installed]
+    services = PipelineServices()
+    services.warm_up(threading.Event())
+    assert services.status()["ready"] is True
+
+
+def test_warm_up_stops_with_the_server(factory: MagicMock, llm: MagicMock) -> None:
+    """The server does not keep a thread that asks for ever."""
+    llm.list_models.side_effect = OllamaConnectionError("host", "refused")
+    stopped = threading.Event()
+    stopped.set()
+    PipelineServices().warm_up(stopped)
+    assert llm.list_models.call_count == 1
+
+
+def test_warm_up_does_not_repeat_other_failures(factory: MagicMock, llm: MagicMock) -> None:
+    """A missing model does not appear by waiting."""
+    llm.list_models.return_value = []
+    PipelineServices().warm_up(threading.Event())
+    assert llm.list_models.call_count == 1
+
+
+def test_collection_is_known_without_a_model(factory: MagicMock, llm: MagicMock) -> None:
+    """Documents can be changed without a model, so the page must know where."""
+    llm.list_models.side_effect = OllamaConnectionError("host", "refused")
+    services_module.ChromaVectorStore.return_value.collection_name = "default"
+    services = PipelineServices()
+    services.warm_up()
+    assert (services.status()["ready"], services.status()["collection"]) == (False, "default")
+
+
 def test_status_fields(factory: MagicMock, monkeypatch: pytest.MonkeyPatch) -> None:
     """Status has the contract's fields."""
     memory = {"available_gb": 4.0, "total_gb": 8.0, "used_gb": 4.0}

@@ -62,6 +62,7 @@ def _is_free(client: httpx.Client) -> bool:
 def test_models_load_when_the_server_starts(client: httpx.Client, services: FakeServices) -> None:
     """The first question does not have to wait for the models."""
     assert services.warmed_up.wait(WAIT_SECONDS)
+    assert services.stopped is not None and not services.stopped.is_set()
 
 
 def test_disconnect_stops_the_answer(client: httpx.Client, services: FakeServices) -> None:

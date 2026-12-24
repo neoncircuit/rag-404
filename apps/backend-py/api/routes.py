@@ -3,8 +3,9 @@ Endpoints for health, status, settings and chat.
 """
 
 import asyncio
+from typing import Annotated
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Header
 from fastapi.responses import Response
 
 from api.answers import start_answer
@@ -12,6 +13,7 @@ from api.jobs import JobLock
 from api.schemas import ChatRequest, describe_settings
 from api.services import PipelineServices
 from api.settings import WebSettings, max_context_chunks
+from src.rag.answer_stream import AnswerStream
 
 
 def create_router(services: PipelineServices, lock: JobLock, web: WebSettings) -> APIRouter:
@@ -50,13 +52,14 @@ def create_router(services: PipelineServices, lock: JobLock, web: WebSettings) -
         return describe_settings(web.max_upload_mb, max_context_chunks())
 
     @router.post("/chat")
-    async def chat(body: ChatRequest) -> Response:
+    async def chat(body: ChatRequest, x_collection: Annotated[str | None, Header()] = None) -> Response:
         """
         Answer one question as a stream of events.
         """
-        return await start_answer(
-            lock,
-            lambda: services.get_pipeline().query_stream(
+
+        def prepare() -> AnswerStream:
+            services.check_collection(x_collection)
+            return services.get_pipeline().query_stream(
                 body.question,
                 n_results=body.settings.n_results,
                 max_tokens=body.settings.max_tokens,
@@ -64,7 +67,8 @@ def create_router(services: PipelineServices, lock: JobLock, web: WebSettings) -
                 system_prompt=body.settings.domain,
                 min_confidence=body.settings.min_confidence,
                 history=[item.model_dump() for item in body.history],
-            ),
-        )
+            )
+
+        return await start_answer(lock, prepare)
 
     return router

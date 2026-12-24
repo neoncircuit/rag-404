@@ -6,8 +6,9 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
+from typing import Annotated
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Header, Request, Response
 from fastapi.responses import JSONResponse
 
 from api.errors import error_body, error_response
@@ -125,7 +126,7 @@ def create_documents_router(services: PipelineServices, lock: JobLock, settings:
         return JSONResponse({"filename": filename, **preview})
 
     @router.post("/documents")
-    async def add_document(request: Request) -> Response:
+    async def add_document(request: Request, x_collection: Annotated[str | None, Header()] = None) -> Response:
         """
         Ingest one uploaded file. The same content again replaces the earlier copy.
         """
@@ -138,6 +139,7 @@ def create_documents_router(services: PipelineServices, lock: JobLock, settings:
         tmp_path, filename = received
 
         def work() -> dict:
+            services.check_collection(x_collection)
             result = services.get_pipeline().ingest(tmp_path, original_name=filename)
             if result.chunks_created <= 0:
                 raise DocumentIngestionError("upload", "No text was found")
@@ -150,7 +152,7 @@ def create_documents_router(services: PipelineServices, lock: JobLock, settings:
         return JSONResponse({"filename": filename, **payload})
 
     @router.delete("/documents/{document_id}")
-    async def delete_document(document_id: str) -> Response:
+    async def delete_document(document_id: str, x_collection: Annotated[str | None, Header()] = None) -> Response:
         """
         Delete a document from the vector store; the keyword index follows the store.
         """
@@ -159,6 +161,7 @@ def create_documents_router(services: PipelineServices, lock: JobLock, settings:
 
         def work() -> int:
             try:
+                services.check_collection(x_collection)
                 return services.get_store().delete_by_document_id(document_id)
             finally:
                 lock.release()

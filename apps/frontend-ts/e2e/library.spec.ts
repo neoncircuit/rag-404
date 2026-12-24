@@ -56,6 +56,24 @@ test("summarises a document and keeps collections apart", async ({ page }) => {
   await expect(page.getByText("Collection client-a was deleted.")).toBeVisible();
 });
 
+test.describe("with another tab", () => {
+  test.use({ refusal: 409 });
+  test("does nothing in a collection that it opened", async ({ page }) => {
+    await add(page, "case.txt");
+    await expect(page.getByText(/· 4 chunks$/)).toBeVisible();
+    await page.request.post("/api/collections", { data: { name: "client-b" } });
+    await page.request.put("/api/collections/current", { data: { name: "client-b" } });
+    await page.getByLabel("Choose files").setInputFiles([file("secret.txt")]);
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByText(/^Another collection was opened in the meantime/)).toBeVisible();
+    expect(await (await page.request.get("/api/documents")).json()).toEqual([]);
+    await expect(page.getByText(/collection client-b$/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Documents (0)" })).toBeVisible();
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Documents (1)" })).toBeVisible();
+  });
+});
+
 test("changes the model and a setting with the keyboard", async ({ page }) => {
   await page.getByRole("button", { name: "Settings" }).press("Enter");
   await page.getByLabel("Model", { exact: true }).selectOption("llama3.2:3b");

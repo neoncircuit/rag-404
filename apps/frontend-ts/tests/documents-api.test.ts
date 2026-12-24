@@ -16,7 +16,7 @@ describe("documents requests", () => {
   it.each(["Grüße.txt", "判決書.pdf", "100% #1?&.md", 'a"b\'.txt'])("sends %s unchanged, and not in the address", async (name) => {
     const fetch = reply(() => Response.json({ filename: name, chunks_created: 2, seconds: 0.1 }));
     const file = new File(["text"], name);
-    expect(await addDocument(file)).toEqual({ ok: true, value: 2 });
+    expect(await addDocument(file, null)).toEqual({ ok: true, value: 2 });
     const [url, init] = fetch.mock.calls[0]!;
     const headers = new Headers(init?.headers); // Throws for characters a header cannot hold
     expect(decodeURIComponent(headers.get("X-Filename") ?? "")).toBe(name);
@@ -28,7 +28,7 @@ describe("documents requests", () => {
     const fetch = reply(() => Response.json({}));
     const file = new File(["x"], "a.txt");
     Object.defineProperty(file, "name", { value: "\ud800.txt" }); // The constructor would replace it
-    expect(code(await addDocument(file))).toBe("invalid_name");
+    expect(code(await addDocument(file, null))).toBe("invalid_name");
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -57,7 +57,7 @@ describe("documents requests", () => {
     ["a known error", () => Response.json({ error: { code: "extraction_failed", message: "No text." } }, { status: 422 }), "extraction_failed"],
     ["no connection", () => Promise.reject(new TypeError("offline")), "network"],
   ])("gives an error text for %s", async (_name, response, expected) => {
-    for (const send of [listDocuments, () => addDocument(FILE), () => previewDocument(FILE)]) {
+    for (const send of [listDocuments, () => addDocument(FILE, null), () => previewDocument(FILE)]) {
       reply(response);
       const result = await send();
       expect(code(result)).toBe(expected);
@@ -77,9 +77,9 @@ describe("documents requests", () => {
 
   it("deletes by id, and a document that is already gone counts as deleted", async () => {
     const fetch = reply(() => new Response(null, { status: 204 }));
-    expect(code(await deleteDocument("a/b"))).toBe("ok");
+    expect(code(await deleteDocument("a/b", null))).toBe("ok");
     expect(fetch.mock.calls[0]?.[0]).toBe("/api/documents/a%2Fb");
     reply(() => Response.json({ error: { code: "not_found", message: "x" } }, { status: 404 }));
-    expect(code(await deleteDocument("a"))).toBe("ok");
+    expect(code(await deleteDocument("a", null))).toBe("ok");
   });
 });

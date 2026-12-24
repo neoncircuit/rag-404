@@ -25,6 +25,14 @@ async function readError(response: Response): Promise<{ ok: false; error: ApiErr
   return failure("unknown", `The server failed with status ${response.status}.`);
 }
 
+/** The collection the page shows, once the server has named it. Read it at the moment of a request. */
+export type ShownCollection = { readonly current: string | null };
+
+/** Header that makes the server refuse work meant for another collection than the open one. */
+export function collectionHeader(collection: string | null): Record<string, string> {
+  return collection === null ? {} : { "X-Collection": collection };
+}
+
 /** Send a request and check its reply. `read` returns null for a reply that cannot be used. */
 export async function request<T>(url: string, init: RequestInit, read: (body: unknown) => T | null, offline: string): Promise<ApiResult<T>> {
   let response: Response;

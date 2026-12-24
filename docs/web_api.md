@@ -90,6 +90,8 @@ The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page 
 - **One job at a time**, because the GPU fits one 7B model. Chat, summary, upload, preview, delete and every change of collections or the model share one lock. A second request gets 409 `busy` straight away; it does not queue. Reads such as status and documents still work.
 - **Run each stream from start to finish in one worker thread** and pass events through a queue. Letting the web framework resume the generator on different threads loses the MLflow run, because MLflow tracks it per thread.
 - **If the browser disconnects**, stop generating, close the generator in its own thread, and release the lock.
+- **The page names the collection it shows** in an `X-Collection` header with every question, summary, upload and deletion. If another one is open, for example after a restart or a change in a second tab, the server does nothing and answers 409 `collection_changed`. Without the header there is no check; the page leaves it out only until the first status reply.
+- **The models load when the server starts.** If Ollama does not answer yet, the server asks again every 5 seconds.
 - **Adding a document cannot be stopped halfway.** If the browser disconnects, the work goes on and keeps the lock until it ends.
 
 ## Other endpoints
@@ -121,7 +123,7 @@ The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page 
 |---|---|---|
 | 403 | `forbidden_origin` | Host or Origin check failed |
 | 404 | `not_found` | Unknown path, document, collection, model or results file |
-| 409 | `busy`, `in_use`, `exists` | Job running; deleting the current collection; creating one that exists |
+| 409 | `busy`, `in_use`, `exists`, `collection_changed` | Job running; deleting the current collection; creating one that exists; `X-Collection` names another collection than the open one |
 | 413, 415 | `file_too_large`, `unsupported_file` | Upload checks |
 | 422, 405 | `invalid_request` | Body failed validation; wrong method for the path |
 | 422 | `blocked_content` | `SecurityValidationError` or `ContentSanitizationError` from a security layer |

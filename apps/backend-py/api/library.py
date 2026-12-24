@@ -3,8 +3,9 @@ Endpoints for summaries, collections and models.
 """
 
 import asyncio
+from typing import Annotated
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Header, Response
 from fastapi.responses import JSONResponse
 
 from api.answers import start_answer
@@ -45,12 +46,13 @@ def create_library_router(services: PipelineServices, lock: JobLock) -> APIRoute
     router = APIRouter(prefix="/api")
 
     @router.post("/documents/{document_id}/summary")
-    async def summarize(document_id: str) -> Response:
+    async def summarize(document_id: str, x_collection: Annotated[str | None, Header()] = None) -> Response:
         """
         Summarize one document as a stream of events.
         """
 
         def prepare() -> AnswerStream | Response:
+            services.check_collection(x_collection)
             if all(item["document_id"] != document_id for item in services.get_store().list_documents()):
                 return _not_found("Document")
             return services.get_pipeline().summarize_document(document_id=document_id)

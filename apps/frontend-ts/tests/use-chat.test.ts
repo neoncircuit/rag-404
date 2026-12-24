@@ -4,7 +4,7 @@ import { useChat } from "../lib/use-chat";
 import { done, fakeServer, openReply, token } from "./fake-server";
 
 const LIMITS = { history_items: 20, history_item_chars: 20_000 };
-const start = () => renderHook(() => useChat(LIMITS)).result;
+const start = () => renderHook(() => useChat(LIMITS, { current: "work" })).result;
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 10)));
 
 afterEach(() => {
@@ -88,7 +88,7 @@ describe("useChat", () => {
 
   it("aborts when the page is left", () => {
     const { requests } = fakeServer([openReply().response]);
-    const { result, unmount } = renderHook(() => useChat(LIMITS));
+    const { result, unmount } = renderHook(() => useChat(LIMITS, { current: "work" }));
     act(() => result.current.ask("q", { domain: "default" }));
     unmount();
     expect(requests[0]?.signal?.aborted).toBe(true);

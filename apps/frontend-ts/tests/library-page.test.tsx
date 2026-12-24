@@ -114,6 +114,40 @@ describe("collections", () => {
     expect(requests[1]?.body.history).toEqual([]);
   });
 
+  it("names the collection it shows, and starts afresh when the server has another one open", async () => {
+    const calls: { method: string; collection: unknown }[] = [];
+    const moved = () => failure(409, "collection_changed", "Another collection was opened.");
+    const documents = (method: string, _url: string, init?: RequestInit) => {
+      if (method === "GET") return Response.json([STORED]);
+      calls.push({ method, collection: new Headers(init?.headers).get("X-Collection") });
+      return moved();
+    };
+    const work = { ...STATUS, collection: "work" };
+    const { requests, state } = await open("Documents", [token("one") + done(), moved(), moved(), token("two") + done()], { documents, status: work });
+    const sent = (index: number) => new Headers(requests[index]?.headers).get("X-Collection");
+    await ask("first?", "one");
+    fireEvent.change(screen.getByLabelText("Choose files"), { target: { files: [new File(["x"], "a.txt"), new File(["y"], "b.txt")] } });
+    click("Add");
+    expect(await screen.findByText("Another collection was opened.")).toBeTruthy();
+    expect(calls).toEqual([{ method: "POST", collection: "work" }]);
+    click("Delete case.pdf");
+    click("Delete case.pdf now");
+    await waitFor(() => expect(calls[1]).toEqual({ method: "DELETE", collection: "work" }));
+    click("Cancel");
+    await waitFor(() => expect(isOff("Summarise case.pdf")).toBe(false));
+    click("Summarise case.pdf");
+    await waitFor(() => expect(requests).toHaveLength(2));
+    await waitFor(() => expect(isOff("Summarise case.pdf")).toBe(false));
+    state.status = STATUS;
+    pick("Question", "second?");
+    click("Send");
+    await screen.findByText("qwen2.5:7b · 4 chunks");
+    expect([sent(0), sent(1), sent(2)]).toEqual(["work", "work", "work"]);
+    click("Ask again");
+    expect(await screen.findByText("two")).toBeTruthy();
+    expect([sent(3), requests[3]?.body.history]).toEqual(["default", []]);
+  });
+
   it("creates one with Enter and opens it, but sends no wrong name", async () => {
     await open("Documents", []);
     for (const name of ["ab", "with space", "-abc", "abc."]) {

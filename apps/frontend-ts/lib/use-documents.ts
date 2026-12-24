@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { checkFile, type ChosenFile, describeState, type FileState, type UploadLimits } from "./chosen-files";
 import { addDocument, deleteDocument, listDocuments, previewDocument, type StoredDocument } from "./documents-api";
-import type { ApiError } from "./request";
+import type { ApiError, ShownCollection } from "./request";
 import type { Job, UseJobResult } from "./use-job";
 
 /** The stored documents. A failed read is never shown as an empty list. */
@@ -32,8 +32,9 @@ export interface UseDocumentsResult {
  *
  * @param limits - File types and size that the server accepts.
  * @param jobs - Shared with everything else that changes the server.
+ * @param shown - Collection that the changes are meant for.
  */
-export function useDocuments(limits: UploadLimits, jobs: UseJobResult): UseDocumentsResult {
+export function useDocuments(limits: UploadLimits, jobs: UseJobResult, shown: ShownCollection): UseDocumentsResult {
   const [list, setList] = useState<DocumentList>({ state: "loading" });
   const [startedEmpty, setStartedEmpty] = useState(false);
   const [files, setFiles] = useState<ChosenFile[]>([]);
@@ -87,7 +88,7 @@ export function useDocuments(limits: UploadLimits, jobs: UseJobResult): UseDocum
       return work();
     });
 
-  /** After "busy" every other file would get the same reply, so all of them wait for the next "Add". */
+  /** After "busy" or a change of collection every other file would get the same reply, so all of them wait for the next "Add". */
   const pauseQueue = (error: ApiError) => {
     update(latest.current.map((item) =>
       item.state.name === "waiting" || item.state.name === "adding" ? { ...item, state: { name: "ready" } } : item,
@@ -100,8 +101,8 @@ export function useDocuments(limits: UploadLimits, jobs: UseJobResult): UseDocum
       const next = latest.current.find((item) => item.state.name === "waiting");
       if (!next) return;
       setState(next, { name: "adding" });
-      const result = await addDocument(next.file);
-      if (!result.ok && result.error.code === "busy") return pauseQueue(result.error);
+      const result = await addDocument(next.file, shown.current);
+      if (!result.ok && (result.error.code === "busy" || result.error.code === "collection_changed")) return pauseQueue(result.error);
       setState(next, result.ok ? { name: "added", chunks: result.value } : { name: "failed", reason: result.error.message });
       await readList();
     }
@@ -136,7 +137,7 @@ export function useDocuments(limits: UploadLimits, jobs: UseJobResult): UseDocum
   const remove = (documents: StoredDocument[]) => {
     void run("delete", async () => {
       for (const { document_id, filename } of documents) {
-        const result = await deleteDocument(document_id);
+        const result = await deleteDocument(document_id, shown.current);
         if (!result.ok) {
           setNotice(`${filename} was not deleted. ${result.error.message}`);
           break;

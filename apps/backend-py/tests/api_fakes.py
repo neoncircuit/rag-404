@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from api.main import create_app
 from api.settings import WebSettings
+from src.handlers.error_handler import CollectionChangedError
 from src.rag.answer_stream import AnswerStream
 from src.rag.chunker import Chunk
 from src.rag.retriever import RetrievalResult
@@ -108,11 +109,16 @@ class FakeServices:
         self.store = FakeStore()
         self.error: Exception | None = None
         self.warmed_up = threading.Event()
+        self.stopped: threading.Event | None = None
         self.model = "qwen2.5:7b"
         self.models = ["qwen2.5:7b", "llama3.2:3b"]
 
     def get_store(self) -> FakeStore:
         return self.store
+
+    def check_collection(self, expected: str | None) -> None:
+        if expected not in (None, self.store.collection_name):
+            raise CollectionChangedError
 
     def get_pipeline(self) -> FakePipeline:
         if self.error:
@@ -131,7 +137,8 @@ class FakeServices:
             self.model = name
         return name in self.models
 
-    def warm_up(self) -> None:
+    def warm_up(self, stopped: threading.Event | None = None) -> None:
+        self.stopped = stopped
         self.warmed_up.set()
 
     def status(self) -> dict:

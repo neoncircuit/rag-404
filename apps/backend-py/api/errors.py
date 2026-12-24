@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
 from src.handlers.error_handler import (
+    CollectionChangedError,
     ContentSanitizationError,
     DocumentIngestionError,
     InsufficientMemoryError,
@@ -61,6 +62,9 @@ def describe_error(error: Exception, *, upload: bool = False) -> tuple[int, str,
         if upload:
             message += " Plain text documents are limited to 500,000 characters."
         return 422, "blocked_content", message
+    if isinstance(error, CollectionChangedError):
+        message = "Another collection was opened in the meantime, so this was not done. Check which one is open and try again."
+        return 409, "collection_changed", message
     if isinstance(error, DocumentIngestionError):
         cause = type(error.__cause__).__name__ if error.__cause__ else "no text or damaged file"
         logger.warning("Document could not be extracted: %s", cause)

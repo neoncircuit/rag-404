@@ -12,7 +12,7 @@ afterEach(() => {
 it("starts no document job while an answer is written, whatever the buttons do", async () => {
   const calls: string[] = [];
   fakeServer([], { documents: (method) => (calls.push(method), Response.json([STORED])) });
-  const { result } = renderHook(() => useDocuments({ upload_mb: 50, upload_types: [".txt"] }, useJob(true)));
+  const { result } = renderHook(() => useDocuments({ upload_mb: 50, upload_types: [".txt"] }, useJob(true), { current: null }));
   await waitFor(() => expect(result.current.list.state).toBe("ready"));
   act(() => result.current.choose([new File(["x"], "a.txt")]));
   act(() => {

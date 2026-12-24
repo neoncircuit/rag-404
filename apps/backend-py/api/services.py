@@ -7,7 +7,9 @@ from collections.abc import Callable
 from typing import TypeVar
 
 from api.llm_models import default_model, find_model, installed_models, load_llm, ollama_answers, switch_llm
+from api.warm_up import build_early
 from config import get_model_config
+from src.handlers.error_handler import CollectionChangedError
 from src.llm.base import LocalLLMBase
 from src.llm.embedding_client import LocalEmbeddingClient
 from src.rag.pipeline import RAGPipeline
@@ -48,6 +50,16 @@ class PipelineServices:
             if self._store is None:
                 self._store = ChromaVectorStore()
             return self._store
+
+    def check_collection(self, expected: str | None) -> None:
+        """
+        Refuse work meant for another collection. Call it while holding the job lock.
+
+        Args:
+            expected: Collection the page shows, or None if it does not know yet.
+        """
+        if expected is not None and expected != self.get_store().collection_name:
+            raise CollectionChangedError
 
     def get_pipeline(self) -> RAGPipeline:
         """
@@ -113,14 +125,14 @@ class PipelineServices:
             self._model = entry["path"]
         return True
 
-    def warm_up(self) -> None:
+    def warm_up(self, stopped: threading.Event | None = None) -> None:
         """
         Build the pipeline ahead of the first question. A failure is only logged.
+
+        Args:
+            stopped: Set when the server stops. If given, wait for an Ollama that is not running yet.
         """
-        try:
-            self.get_pipeline()
-        except Exception as err:
-            logger.warning("Warm-up failed, will retry on the first question: %s", err)
+        build_early(self.get_pipeline, stopped)
 
     def status(self) -> dict:
         """
@@ -143,7 +155,8 @@ class PipelineServices:
             "llm_reachable": bool(_or_none(lambda: ollama_answers(config)))
             if backend == "ollama"
             else pipeline is not None,
-            "collection": stats.get("collection_name"),
+            # Documents can be changed before the models are ready
+            "collection": stats.get("collection_name") or (self._store.collection_name if self._store else None),
             "chunks": stats.get("document_count"),
             "ram": {key: ram[key] for key in ("available_gb", "total_gb")} if ram else None,
             "gpu": {key: gpu[key] for key in ("free_mb", "total_mb")} if gpu else None,

@@ -1,5 +1,6 @@
 import type { ChatEvent, ChatRequest } from "./api-types";
 import { parseErrorBody, parseEvent } from "./chat-events";
+import { collectionHeader } from "./request";
 
 const EVENT_END = "\n\n";
 
@@ -23,6 +24,8 @@ const INTERRUPTED: ChatEvent = {
 export interface ChatStreamOptions {
   /** Stops the answer. The generator then ends without an event. */
   signal?: AbortSignal;
+  /** Collection the page shows. The server refuses the request if another one is open. */
+  collection?: string | null;
   /** Replaces the browser's `fetch`, for tests. */
   fetch?: typeof globalThis.fetch;
 }
@@ -64,11 +67,11 @@ async function* readEvents(
 
 async function* streamEvents(
   url: string,
-  init: RequestInit,
-  { signal, fetch = globalThis.fetch }: ChatStreamOptions,
+  { headers, ...init }: { headers?: Record<string, string>; body?: string },
+  { signal, collection = null, fetch = globalThis.fetch }: ChatStreamOptions,
 ): AsyncGenerator<ChatEvent, void, undefined> {
   try {
-    const response = await fetch(url, { ...init, method: "POST", signal });
+    const response = await fetch(url, { ...init, headers: { ...headers, ...collectionHeader(collection) }, method: "POST", signal });
     if (response.status !== 200) {
       const error = parseErrorBody(await response.text()) ?? INTERNAL;
       if (!signal?.aborted) yield error;
