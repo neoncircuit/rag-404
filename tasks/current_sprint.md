@@ -16,6 +16,7 @@ Each entry maps to a folder in `tasks/active/`.
 - [x] Refuse questions that tell the model to ignore its sources (`sprints/sprint-003/tasks/p2-injection-guard/`)
 - [x] Protect answers from instructions hidden in documents (`sprints/sprint-003/tasks/p2-document-injection/`)
 - [x] Keep footnotes apart from the main text (`sprints/sprint-003/tasks/p2-footnote-region/`)
+- [x] Give the re-ranker more results to choose from (`sprints/sprint-003/tasks/p2-rerank-candidates/`)
 
 ## Constraints
 
