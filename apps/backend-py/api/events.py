@@ -56,4 +56,5 @@ def describe_source(index: int, result: RetrievalResult) -> dict:
         "score": float(result.score),
         "snippet": result.chunk.content[:SNIPPET_CHARS],
         "ocr_backend": metadata.get("ocr_backend"),
+        "region": metadata.get("region"),
     }

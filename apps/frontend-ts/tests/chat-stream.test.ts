@@ -3,7 +3,7 @@ import type { ChatEvent } from "../lib/api-types";
 import { type ChatStreamOptions, streamChat } from "../lib/chat-stream";
 
 const DONE = { refusal: null, validation: { passed: true, warnings: [] }, latency_ms: 12 };
-const SOURCE = { index: 1, filename: "case.pdf", page: 3, score: 0.57, snippet: "s", ocr_backend: null };
+const SOURCE = { index: 1, filename: "case.pdf", page: 3, score: 0.57, snippet: "s", ocr_backend: null, region: null };
 const encode = (text: string) => new TextEncoder().encode(text);
 
 /** Same text as `format_event` in apps/backend-py/api/events.py, except that `é` stays unescaped. */

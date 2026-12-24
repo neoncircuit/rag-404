@@ -51,10 +51,11 @@ describe("chat page", () => {
     fakeServer([reply.response]);
     await ask();
     expect(await screen.findByText("Searching your documents…")).toBeTruthy();
-    const source = { index: 1, filename: "scan.pdf", page: null, score: 0.5, snippet: "s", ocr_backend: "tesseract" };
-    act(() => reply.send(wire("sources", { sources: [source] })));
+    const source = { index: 1, filename: "scan.pdf", page: null, score: 0.5, snippet: "s", ocr_backend: "tesseract", region: null };
+    const footnote = { index: 2, filename: "case.pdf", page: 4, score: 0.4, snippet: "s", ocr_backend: null, region: "footnote" };
+    act(() => reply.send(wire("sources", { sources: [source, footnote] })));
     await screen.findByRole("region", { name: "Sources" });
-    expect(sourceLines()).toEqual(["[1] scan.pdf · score 0.50 · OCR"]);
+    expect(sourceLines()).toEqual(["[1] scan.pdf · score 0.50 · OCR", "[2] case.pdf · page 4 · footnote · score 0.40"]);
     expect(screen.getByText("Writing the answer…")).toBeTruthy();
   });
 

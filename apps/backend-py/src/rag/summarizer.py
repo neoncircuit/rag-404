@@ -14,6 +14,7 @@ from src.rag.answer_stream import AnswerStream
 from src.rag.context_assembler import ContextAssembler
 from src.rag.document_guard import removal_notes
 from src.rag.output_validator import OutputValidator
+from src.rag.pdf_regions import label_region
 from src.rag.retrieval_filter import RetrievalSecurityFilter
 from src.rag.summary_sections import BYTES_PER_TOKEN, group_texts, split_chunks, text_size
 from src.rag.vectorstore import ChromaVectorStore
@@ -88,7 +89,8 @@ class DocumentSummarizer:
             total = len(parts)
 
             # Layer 2, for every part: the usual limit of a few chunks is meant for questions
-            kept = [result.chunk.content for result in self._filter.filter_results(parts, max_chunks=total)]
+            results = self._filter.filter_results(parts, max_chunks=total)
+            kept = [label_region(result.chunk.content, result.chunk.metadata) for result in results]
             if not kept:
                 raise SecurityValidationError("retrieval", "Every part of the document was filtered out")
             sections = group_texts(kept, limit)

@@ -33,20 +33,25 @@ CONFIGURATIONS: dict[str, dict] = {
 
 
 # Section of ``security`` and its key
-INJECTION_SWITCHES = (
+SECURITY_SWITCHES = (
     ("query", "refuse_injection"),
     ("retrieval", "remove_instructions"),
     ("context_assembly", "sandwich_instructions"),
 )
 
 
-def _injection_settings() -> dict[str, bool]:
+def _config_switches() -> dict[str, bool]:
     """
     Read the switches that change answers but are not part of a configuration, so results files show them.
     """
-    security = get_model_config().get("security", {})
+    config = get_model_config()
+    security = config.get("security", {})
     is_on = security.get("enabled", True)
-    return {key: bool(is_on and (security.get(section) or {}).get(key, False)) for section, key in INJECTION_SWITCHES}
+    switches = {
+        key: bool(is_on and (security.get(section) or {}).get(key, False)) for section, key in SECURITY_SWITCHES
+    }
+    pdf = config.get("ingestion", {}).get("pdf") or {}
+    return {**switches, "footnote_detection": bool(pdf.get("footnote_detection", False))}
 
 
 def build_pipeline(settings: dict, persist_dir: str, generation_model: str):
@@ -133,7 +138,7 @@ def run_configuration(
     Returns:
         Configuration block for the results JSON.
     """
-    settings = {**CONFIGURATIONS[name], **_injection_settings()}
+    settings = {**CONFIGURATIONS[name], **_config_switches()}
     evaluation = get_model_config()["advanced_rag"]["evaluation"]
     criteria = dict.fromkeys(JUDGE_CRITERIA, True)
     evaluator = RAGEvaluator(config={"enabled": True, "k": TOP_K, "scoring_criteria": criteria}, judge=judge)

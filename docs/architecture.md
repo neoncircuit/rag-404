@@ -102,13 +102,24 @@ graph TD
 flowchart TD
     A[User uploads file] --> B[DocumentLoader\nDetect file type]
     B --> C[Extract text + metadata\nSource, pages, dates]
-    C --> D[TextChunker\nSplit into overlapping passages]
+    C --> R[Optional: footnotes of a PDF apart\nregion = footnote]
+    R --> D[TextChunker\nSplit into overlapping passages]
     D --> N[One content-based document_id per file\nchunk_index numbered across the whole file]
     N --> E[LocalEmbeddingClient\nGenerate vector per chunk]
     E --> F[(ChromaVectorStore\nReplace chunks with the same id)]
 ```
 
 All pages of a file share one `document_id` made from the file's bytes, not its path or name, and `chunk_index` runs through the whole file. New embeddings are generated before chunks with the same id are deleted, so a failed embedding keeps the old copy. The API and the scripts call the same `pipeline.ingest()`.
+
+#### Footnotes in PDFs
+
+With `ingestion.pdf.footnote_detection: true`, the footnotes of a page get their own chunks (`src/rag/pdf_regions.py`). Off by default. Documents that are already stored must be added again.
+
+- **What counts as a footnote:** text smaller than 90% of the body size, below the last body line of the page, with a footnote number at the start of a line. Lines that repeat at the bottom of many pages are the footer, not a footnote.
+- **What changes:** the chunks have `region: "footnote"`. The model reads a line before them that says so, in questions and summaries, and the page shows "footnote" in the source list. Footnotes stay searchable, because some facts are only there.
+- **When in doubt, the page stays whole:** no footnote number, mostly small print, or text from OCR. No text is lost in either case.
+- **It does not stop the model from mixing up cases.** In tests with `qwen2.5:7b`, a broad question about the case still got facts from a footnote about another one. What improves are questions about facts that stand only in a footnote.
+- **Limits:** footnotes in body size, endnotes, and notes in one column beside longer main text are not found. A small numbered table at the bottom of a page can be taken for footnotes.
 
 ### Query Processing
 ```mermaid

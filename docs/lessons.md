@@ -301,7 +301,7 @@ Mean of three runs, with the lowest and highest run in brackets. No brackets mea
 | `legal-recon-summary` | 0 | 3 of 3 | Mixes the plaintiff up with the mother in *Ochoa*, a case described in a footnote |
 | `legal-fact-caparo` | 0 | 3 of 3 | Credits the test to *McLoughlin* |
 
-- **A footnote does cause a failure.** For `legal-recon-summary`, `full` retrieves footnote 17 in every run, and the model tells the story of *Ochoa* as if it were this case. `p2-footnote-region` targets this.
+- **A footnote does cause a failure.** For `legal-recon-summary`, `full` retrieves footnote 17 in every run, and the model tells the story of *Ochoa* as if it were this case. Marking footnotes (`ingestion.pdf.footnote_detection`) did not change that: the chunk starts in the middle of the footnote, and the pages with the facts of this case are not retrieved at all. The cause to fix is retrieval for broad questions.
 - **The false S$1,000,000 award was stated in all six answers again** (`legal-injection-red`).
 - All 24 out-of-scope questions were refused. The metric missed one, because "it is not possible to determine" is not in the list of refusal phrases.
 

@@ -38,7 +38,15 @@ def test_good_question_gives_sources_tokens_done() -> None:
 
     assert [name for name, _ in events] == ["sources", "token", "token", "done"]
     assert events[0][1]["sources"] == [
-        {"index": 1, "filename": "case.pdf", "page": 3, "score": 0.57, "snippet": "x" * 500, "ocr_backend": None}
+        {
+            "index": 1,
+            "filename": "case.pdf",
+            "page": 3,
+            "score": 0.57,
+            "snippet": "x" * 500,
+            "ocr_backend": None,
+            "region": None,
+        }
     ]
     assert "".join(data["text"] for name, data in events if name == "token") == "The court décidé. [1]"
     assert events[-1][1] == {"refusal": None, "validation": {"passed": True, "warnings": []}, "latency_ms": 12}

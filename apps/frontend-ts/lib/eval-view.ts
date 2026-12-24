@@ -91,7 +91,7 @@ export function nameConfig({ name }: RunConfig, index: number): string {
 
 /** Say what a configuration switches on. */
 export function describeConfig({ settings, chunks }: RunConfig): string {
-  const features = [["use_hybrid", "hybrid search"], ["use_hyde", "HyDE"], ["use_reranking", "reranking"], ["refuse_injection", "question guard"], ["remove_instructions", "document guard"], ["sandwich_instructions", "reminder"]] as const;
+  const features = [["use_hybrid", "hybrid search"], ["use_hyde", "HyDE"], ["use_reranking", "reranking"], ["refuse_injection", "question guard"], ["remove_instructions", "document guard"], ["sandwich_instructions", "reminder"], ["footnote_detection", "footnotes apart"]] as const;
   const on = features.filter(([key]) => settings[key] === true).map(([, label]) => label);
   return [`chunks by ${settings.chunk_strategy ?? "unknown rule"} (${chunks})`, on.length > 0 ? on.join(", ") : "vector search only"].join(" · ");
 }

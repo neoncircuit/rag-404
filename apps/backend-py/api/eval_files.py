@@ -23,6 +23,7 @@ SETTINGS = (
     "refuse_injection",
     "remove_instructions",
     "sandwich_instructions",
+    "footnote_detection",
     "min_confidence",
 )
 

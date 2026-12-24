@@ -38,7 +38,10 @@ def split_chunks(chunks: list[Chunk], max_chars: int) -> list[RetrievalResult]:
     """
     size = min(max_chars, MAX_PART_CHARS)
     return [
-        RetrievalResult(chunk=Chunk(content=chunk.content[at : at + size], document_id=chunk.document_id), score=0.0)
+        RetrievalResult(
+            chunk=Chunk(content=chunk.content[at : at + size], metadata=chunk.metadata, document_id=chunk.document_id),
+            score=0.0,
+        )
         for chunk in chunks
         for at in range(0, len(chunk.content), size)
     ]

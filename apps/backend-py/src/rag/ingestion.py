@@ -17,6 +17,7 @@ from src.rag.ocr import (
     run_pdf_ocr,
     should_run_ocr,
 )
+from src.rag.pdf_regions import separate_footnotes
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -66,7 +67,7 @@ class DocumentLoader:
     PDF text extraction defaults to pypdf; optional OCR is config-gated.
     """
 
-    def __init__(self, ocr_config: dict[str, Any] | None = None) -> None:
+    def __init__(self, ocr_config: dict[str, Any] | None = None, pdf_config: dict[str, Any] | None = None) -> None:
         """
         Initialize the document loader.
 
@@ -74,8 +75,11 @@ class DocumentLoader:
             ocr_config: Optional OCR settings override (keys: enabled, backend,
                 trigger, language). When None, values are loaded from
                 ``config/model_config.yaml`` under ``ingestion.ocr``.
+            pdf_config: Optional PDF settings override (key: footnote_detection).
+                When None, ``ingestion.pdf`` is used.
         """
         self._ocr_config = ocr_config
+        self._pdf_config = pdf_config
 
     def _resolved_ocr_config(self) -> dict[str, Any]:
         """
@@ -166,9 +170,11 @@ class DocumentLoader:
                     documents,
                     documents[0].metadata.get("total_pages", total_pages) if documents else total_pages,
                 )
+            else:
+                documents = separate_footnotes(documents, file_path, self._pdf_config)
 
             self._warn_pdf_quality(quality)
-            logger.info(f"Loaded PDF ({len(documents)} pages with text)")
+            logger.info(f"Loaded PDF ({quality['extracted_pages']} pages with text)")
             return documents
         except DocumentIngestionError:
             raise
@@ -266,7 +272,8 @@ class DocumentLoader:
                 "chars_per_page": 0.0,
             }
 
-        extracted_pages = len(documents)
+        # A page with footnotes can have two Documents
+        extracted_pages = len({doc.metadata.get("page", index) for index, doc in enumerate(documents)})
         total_chars = sum(len(doc.content) for doc in documents)
         chars_per_page = total_chars / total_pages
 

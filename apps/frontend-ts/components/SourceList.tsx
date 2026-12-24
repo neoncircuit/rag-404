@@ -5,8 +5,8 @@ export interface SourceListProps {
   sources: Source[];
 }
 
-function describe({ filename, page, score, ocr_backend }: Source): string {
-  const parts = [filename, page === null ? "" : `page ${page}`, `score ${score.toFixed(2)}`, ocr_backend ? "OCR" : ""];
+function describe({ filename, page, score, ocr_backend, region }: Source): string {
+  const parts = [filename, page === null ? "" : `page ${page}`, region ?? "", `score ${score.toFixed(2)}`, ocr_backend ? "OCR" : ""];
   return parts.filter((part) => part !== "").join(" · ");
 }
 

@@ -31,6 +31,7 @@ export interface Source {
   score: number;
   snippet: string;
   ocr_backend: string | null;
+  region: "footnote" | null;
 }
 
 /** Position in the work before the text of a summary starts. */

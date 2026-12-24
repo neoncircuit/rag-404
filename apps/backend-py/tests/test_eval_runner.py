@@ -231,7 +231,7 @@ def test_runs_basic_full_and_writes_json(tmp_path: Path) -> None:
             "errors",
             "questions",
         }
-        for switch in ("refuse_injection", "remove_instructions", "sandwich_instructions"):
+        for switch in ("refuse_injection", "remove_instructions", "sandwich_instructions", "footnote_detection"):
             assert config["settings"][switch] is False
         assert len(config["questions"]) == 5
         first = config["questions"][0]

@@ -8,6 +8,7 @@ import numpy as np
 
 from src.llm.embedding_client import LocalEmbeddingClient
 from src.rag.chunker import Chunk
+from src.rag.pdf_regions import label_region
 from src.rag.vectorstore import ChromaVectorStore
 from src.utils.logger import get_logger
 
@@ -211,7 +212,7 @@ class Retriever:
         total_chars = 0
 
         for i, result in enumerate(results):
-            content = result.chunk.content.strip()
+            content = label_region(result.chunk.content.strip(), result.chunk.metadata)
 
             if max_chars and total_chars + len(content) > max_chars:
                 # Truncate last chunk to fit

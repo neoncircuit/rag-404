@@ -49,7 +49,7 @@ Ranked by expected impact on known failures. Each one is tagged with whether a l
 ### F1 — Footnotes are indistinguishable from body text · high · parser would help, but we can do it now
 The backlog's **5→1 faithfulness failure** was blamed on a footnote chunk, but it did not reproduce in the [legal baseline](lessons.md#legal-baseline-2026-12-22). Footnote fragments did still take up context slots there, and in the [newer runs](lessons.md#legal-baseline-judged-with-notes-2026-12-24) one made the full setup mix this case up with another. Footnote text gets chunked with no marker saying what it is, so nothing downstream can tell it apart from body text. Sprint 002's `p2-rerank-fusion` treats the symptom at ranking time, while this is the cause at ingestion time.
 - **Fix with no new dependencies:** pypdf `extract_text(visitor_text=...)` exposes font size and y-position. Text below the page's dominant body size, sitting in the lower region, counts as a footnote. Emit those as separate chunks with `metadata["region"] = "footnote"`, so retrieval or the reranker can down-weight them, or the router can exclude them for "principles" queries.
-- **Ship as:** `ingestion.pdf.footnote_detection: false` (rule 4), with tests for both states.
+- **Shipped as:** `ingestion.pdf.footnote_detection: false` (2026-12-25, `src/rag/pdf_regions.py`). Footnotes are marked, not hidden: see [Footnotes in PDFs](architecture.md#footnotes-in-pdfs).
 
 ### F2 — Running headers/footers pollute chunks · medium · parser would help, but we can do it now
 Journal headers, page numbers and article titles repeat on every page and get glued to real sentences, which adds noise to both BM25 and embeddings.
@@ -108,7 +108,7 @@ Suggested order: F9 first, so every later item can be measured.
 |---|---|---|
 | `p2-pdf-eval-fixtures` | F9 | ≥3 PDF-sourced golden items incl. a footnote-adjacent question; eval runner ingests PDFs; results JSON logged |
 | `p2-pdf-normalise` | F2, F4 | New module (e.g. `src/rag/pdf_text.py`); flag default off; tests show header removed and `witnessed` rejoined on a fixture; both flag states tested |
-| `p2-footnote-region` | F1 | `region` metadata on chunks; flag default off; eval on the footnote question compared against `p2-rerank-fusion` |
+| `p2-footnote-region` (built) | F1 | `region` metadata on chunks; flag default off; eval on the footnote question compared against `p2-rerank-fusion` |
 | `p2-cross-page-chunking` | F3 | `page_start`/`page_end` metadata; `page` unchanged; citation tests green; `query()`/`query_stream()` parity untouched |
 | `p2-docx-tables` | F5 | Table cell text present in loaded content; fixture with a table |
 | `p2-ocr-skip-text` | F6, F7 | `skip_text` default, `force_ocr` opt-in; per-page quality report; kwargs asserted via `ocr_callable` |

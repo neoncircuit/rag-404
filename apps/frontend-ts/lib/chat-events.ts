@@ -26,7 +26,8 @@ function isSource(value: unknown): value is Source {
     (value.page === null || typeof value.page === "number") &&
     typeof value.score === "number" &&
     isString(value.snippet) &&
-    (value.ocr_backend === null || isString(value.ocr_backend))
+    (value.ocr_backend === null || isString(value.ocr_backend)) &&
+    (value.region === null || value.region === "footnote")
   );
 }
 
