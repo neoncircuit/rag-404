@@ -2,7 +2,10 @@
 Shared test fixtures for the RAG-404 test suite.
 """
 
+import logging
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -11,6 +14,42 @@ import pytest
 
 # Add project root to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
+
+import config
+from src.utils import logger  # Nothing here may log on import, see pytest_configure()
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _audit_log_in_temporary_folder(tmp_path_factory):
+    """
+    Keep made-up security events out of the real audit log.
+    """
+    folder = tmp_path_factory.mktemp("audit")
+    real_root = config.PROJECT_ROOT
+
+    def redirected(path):
+        target = config.resolve_path(path)
+        return folder / target.relative_to(real_root) if target.is_relative_to(real_root) else target
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr("src.utils.security_logger.resolve_path", redirected)
+        (folder / "data").mkdir()
+        yield
+
+
+def pytest_configure():
+    """
+    Send the app log to a temporary folder. Runs before the test modules, whose imports open the log file.
+    """
+    logger.PROJECT_ROOT = Path(tempfile.mkdtemp(prefix="rag404-test-logs-"))
+
+
+def pytest_unconfigure():
+    """
+    Close and delete the temporary app log.
+    """
+    logging.shutdown()
+    shutil.rmtree(logger.PROJECT_ROOT, ignore_errors=True)
 
 
 @pytest.fixture
