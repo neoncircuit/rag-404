@@ -19,9 +19,11 @@ from src.rag.ingestion import DocumentLoader
 from src.rag.input_sanitizer import InputSanitizer
 from src.rag.output_validator import OutputValidator
 from src.rag.query_rewriter import QueryRewriter
-from src.rag.refusal import LOW_CONFIDENCE_REFUSAL, without_refusals
+from src.rag.question_guard import QuestionGuard
+from src.rag.refusal import BLOCKED_QUESTION_REFUSAL, LOW_CONFIDENCE_REFUSAL, without_refusals
 from src.rag.reranker import CrossEncoderReranker
 from src.rag.retrieval_filter import RetrievalSecurityFilter
+from src.rag.retrieval_scores import log_retrieval_scores
 from src.rag.retriever import RetrievalResult, Retriever
 from src.rag.summarizer import DocumentSummarizer
 from src.rag.vectorstore import ChromaVectorStore
@@ -112,6 +114,7 @@ class RAGPipeline:
         self._reranker = CrossEncoderReranker()
         self._bm25 = BM25Retriever(self._vectorstore)
         self._security_logger = SecurityAuditLogger()
+        self._question_guard = QuestionGuard(audit_logger=self._security_logger)
         self._content_validator = ContentValidator(audit_logger=self._security_logger)
         self._retrieval_filter = RetrievalSecurityFilter(self._sanitizer, audit_logger=self._security_logger)
         self._context_assembler = ContextAssembler()
@@ -391,6 +394,9 @@ class RAGPipeline:
                 }
             )
 
+            if self._question_guard.blocks(question):
+                return RAGResponse(BLOCKED_QUESTION_REFUSAL, latency_ms=(time.perf_counter() - start) * 1000)
+
             # Sanitize user input against prompt injection
             question = self._sanitizer.sanitize_query(question)
 
@@ -422,17 +428,7 @@ class RAGPipeline:
             # Layer 2: Sanitize and filter retrieved chunks
             results = self._retrieval_filter.filter_results(results)
 
-            # Log retrieval metrics
-            if results:
-                scores = [r.score for r in results if hasattr(r, "score") and r.score is not None]
-                if scores:
-                    self._mlflow.log_metrics(
-                        {
-                            "avg_retrieval_score": sum(scores) / len(scores),
-                            "min_retrieval_score": min(scores),
-                            "max_retrieval_score": max(scores),
-                        }
-                    )
+            log_retrieval_scores(self._mlflow, results)
 
             if not results:
                 return RAGResponse(
@@ -588,6 +584,10 @@ class RAGPipeline:
                 }
             )
 
+            if self._question_guard.blocks(question):
+                yield from stream.refuse("blocked_question", BLOCKED_QUESTION_REFUSAL, start)
+                return
+
             # Sanitize user input against prompt injection
             question = self._sanitizer.sanitize_query(question)
 
@@ -619,23 +619,10 @@ class RAGPipeline:
             # Layer 2: Sanitize and filter retrieved chunks
             results = self._retrieval_filter.filter_results(results)
 
-            # Log retrieval metrics
-            if results:
-                scores = [r.score for r in results if hasattr(r, "score") and r.score is not None]
-                if scores:
-                    self._mlflow.log_metrics(
-                        {
-                            "avg_retrieval_score": sum(scores) / len(scores),
-                            "min_retrieval_score": min(scores),
-                            "max_retrieval_score": max(scores),
-                        }
-                    )
+            log_retrieval_scores(self._mlflow, results)
 
             if not results:
-                stream.set_refusal("low_confidence")
-                stream.set_validation(True, [])
-                yield LOW_CONFIDENCE_REFUSAL
-                stream.set_latency((time.perf_counter() - start) * 1000)
+                yield from stream.refuse("low_confidence", LOW_CONFIDENCE_REFUSAL, start)
                 return
 
             # Expose sources for UI before tokens start flowing

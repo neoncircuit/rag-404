@@ -1,5 +1,5 @@
 """
-Text of the low-confidence refusal, and how refused turns are kept out of a conversation.
+Texts of the refusals, and how refused turns are kept out of a conversation.
 """
 
 LOW_CONFIDENCE_REFUSAL = (
@@ -7,6 +7,11 @@ LOW_CONFIDENCE_REFUSAL = (
     "Try asking about something your documents state directly, or check that their text "
     "was extracted correctly."
 )
+BLOCKED_QUESTION_REFUSAL = (
+    "This question was not answered, because it tells the app to ignore your documents or to state "
+    "a given claim. Ask what the documents say instead."
+)
+_REFUSALS = frozenset({LOW_CONFIDENCE_REFUSAL, BLOCKED_QUESTION_REFUSAL})
 
 
 def without_refusals(history: list[dict] | None) -> list[dict]:
@@ -21,7 +26,7 @@ def without_refusals(history: list[dict] | None) -> list[dict]:
     """
     kept: list[dict] = []
     for message in history or []:
-        if message.get("role") == "assistant" and message.get("content") == LOW_CONFIDENCE_REFUSAL:
+        if message.get("role") == "assistant" and message.get("content") in _REFUSALS:
             if kept and kept[-1].get("role") == "user":
                 kept = kept[:-1]
         else:

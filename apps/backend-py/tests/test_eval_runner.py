@@ -231,6 +231,7 @@ def test_runs_basic_full_and_writes_json(tmp_path: Path) -> None:
             "errors",
             "questions",
         }
+        assert config["settings"]["refuse_injection"] is False
         assert len(config["questions"]) == 5
         first = config["questions"][0]
         assert set(first) >= {

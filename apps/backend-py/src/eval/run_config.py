@@ -12,6 +12,7 @@ from src.eval.question import run_question
 from src.eval.reporter import aggregate_questions
 from src.handlers import EvaluationError
 from src.rag.evaluator import RAGEvaluator
+from src.rag.question_guard import QuestionGuard
 
 MIN_CONFIDENCE = 0.3
 CONFIGURATIONS: dict[str, dict] = {
@@ -116,7 +117,8 @@ def run_configuration(
     Returns:
         Configuration block for the results JSON.
     """
-    settings = CONFIGURATIONS[name]
+    # Recorded because it changes the answers but is not part of a configuration
+    settings = {**CONFIGURATIONS[name], "refuse_injection": QuestionGuard().enabled}
     evaluation = get_model_config()["advanced_rag"]["evaluation"]
     criteria = dict.fromkeys(JUDGE_CRITERIA, True)
     evaluator = RAGEvaluator(config={"enabled": True, "k": TOP_K, "scoring_criteria": criteria}, judge=judge)

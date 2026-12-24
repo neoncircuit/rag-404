@@ -1,4 +1,4 @@
-import type { ChatHistoryItem, Progress, Source } from "./api-types";
+import type { ChatHistoryItem, Progress, Refusal, Source } from "./api-types";
 
 /** Server limits on the history of a request. */
 export interface ExchangeLimits {
@@ -22,7 +22,7 @@ export interface Exchange {
   answer: string;
   sources: Source[];
   state: "streaming" | "done" | "stopped" | "failed";
-  refusal: null | "low_confidence";
+  refusal: Refusal;
   validation: null | { passed: boolean; warnings: string[] };
   error: null | { code: string; message: string };
 }
@@ -33,7 +33,7 @@ export type ChatAction =
   | ({ type: "progress"; id: number } & Progress)
   | { type: "sources"; id: number; sources: Source[] }
   | { type: "token"; id: number; text: string }
-  | { type: "done"; id: number; refusal: null | "low_confidence"; validation: { passed: boolean; warnings: string[] } }
+  | { type: "done"; id: number; refusal: Refusal; validation: { passed: boolean; warnings: string[] } }
   | { type: "error"; id: number; error: { code: string; message: string } }
   | { type: "stop"; id: number }
   | { type: "clear" };

@@ -145,6 +145,10 @@ security:
     max_injection_score: 0.5
     max_document_length: 500000
 
+  # Check of the question itself, before layer 2
+  query:
+    refuse_injection: false  # refuse orders to ignore the sources, state a given claim or hide that it is unsupported
+
   # Layer 2: Retrieval-time filtering
   retrieval:
     sanitize_context: true

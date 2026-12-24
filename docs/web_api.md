@@ -70,14 +70,14 @@ The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page 
 
 | Event | Data | Count |
 |---|---|---|
-| `sources` | `{"sources": [Source]}`; an empty list for a low-confidence refusal | 1, unless `error` comes first |
+| `sources` | `{"sources": [Source]}`; an empty list for a refusal | 1, unless `error` comes first |
 | `progress` | `{"stage": "read" \| "combine", "step": 3, "steps": 12}`; summaries only, before the text starts | 0 or more |
 | `token` | `{"text": "..."}` | 0 or more |
-| `done` | `{"refusal": null \| "low_confidence", "validation": {"passed": true, "warnings": []}, "latency_ms": 3600}` | 1, unless `error` |
+| `done` | `{"refusal": null \| "low_confidence" \| "blocked_question", "validation": {"passed": true, "warnings": []}, "latency_ms": 3600}` | 1, unless `error` |
 | `error` | `{"code": "...", "message": "..."}`; ends the stream | 0 or 1 |
 
 - `Source` = `{"index": 1, "filename": "case.pdf", "page": 3, "score": 0.57, "snippet": "first 500 characters", "ocr_backend": null}`. `index` matches the `[1]` in the answer. File paths on disk are never sent.
-- `refusal` covers only the pipeline's own confidence check. When the model itself says the context has no answer, that is normal answer text.
+- `refusal` covers only the pipeline's own checks: too little evidence (`low_confidence`), or a question refused by the question guard (`blocked_question`, only with `security.query.refuse_injection`). When the model itself says the context has no answer, that is normal answer text.
 - **Layer 4 runs after the text has been shown**. If `validation.passed` is false, the page must show the warning on that answer.
 - If the check did not run, `passed` is false and a warning says so. It is never reported as passed.
 - The server is free again before `done` or `error` is sent, so the page can ask the next question at once.

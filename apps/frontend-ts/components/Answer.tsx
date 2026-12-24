@@ -37,6 +37,11 @@ export function Answer({ exchange, canAsk, onAskAgain }: AnswerProps) {
           <strong>404: answer not found</strong> Not enough evidence in your documents.
         </p>
       )}
+      {refusal === "blocked_question" && (
+        <p role="alert" className={WARNING}>
+          <strong>Question refused</strong> It tells the app to ignore your documents or to state a given claim.
+        </p>
+      )}
       {answer !== "" && <div className="leading-relaxed whitespace-pre-wrap"><TextWithBold text={answer} /></div>}
       {state === "streaming" && answer === "" && (
         <p role="status" className="text-muted">{describeWait(exchange)}</p>

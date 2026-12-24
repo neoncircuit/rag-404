@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable, Generator, Iterator
 from typing import NamedTuple
 
@@ -53,7 +54,8 @@ class AnswerStream(Iterator[str]):
     @property
     def refusal(self) -> str | None:
         """
-        ``"low_confidence"`` if no chunk passed the confidence threshold, otherwise None.
+        ``"low_confidence"`` if no chunk passed the confidence threshold, ``"blocked_question"``
+        if the question guard refused, otherwise None.
         """
         return self._refusal
 
@@ -113,6 +115,20 @@ class AnswerStream(Iterator[str]):
             refusal: Reason code, such as ``"low_confidence"``.
         """
         self._refusal = refusal
+
+    def refuse(self, reason: str, text: str, start: float) -> Generator[str, None, None]:
+        """
+        Yield a refusal instead of an answer, and record it as finished.
+
+        Args:
+            reason: Reason code, see ``refusal``.
+            text: Message to the user.
+            start: ``time.perf_counter()`` value from the start of the query.
+        """
+        self.set_refusal(reason)
+        self.set_validation(True, [])
+        yield text
+        self.set_latency((time.perf_counter() - start) * 1000)
 
     def set_validation(self, passed: bool, warnings: list[str]) -> None:
         """

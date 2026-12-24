@@ -37,7 +37,7 @@ function toError(value: unknown): ErrorEvent | null {
 
 function toDone(data: Record<string, unknown>): ChatEvent | null {
   const { refusal, validation, latency_ms } = data;
-  if (refusal !== null && refusal !== "low_confidence") return null;
+  if (refusal !== null && refusal !== "low_confidence" && refusal !== "blocked_question") return null;
   if (!isRecord(validation) || typeof latency_ms !== "number") return null;
   const { passed, warnings } = validation;
   if (typeof passed !== "boolean" || !Array.isArray(warnings) || !warnings.every(isString)) return null;

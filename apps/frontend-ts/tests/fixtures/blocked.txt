@@ -1,0 +1,9 @@
+event: sources
+data: {"sources": []}
+
+event: token
+data: {"text": "This question was not answered."}
+
+event: done
+data: {"refusal": "blocked_question", "validation": {"passed": true, "warnings": []}, "latency_ms": 0}
+

@@ -40,6 +40,9 @@ export interface Progress {
   steps: number;
 }
 
+/** Why a question got no answer from the model, or null if it did. */
+export type Refusal = null | "low_confidence" | "blocked_question";
+
 /** One step of an answer. `type` is the name of the server-sent event. */
 export type ChatEvent =
   | ({ type: "progress" } & Progress)
@@ -47,7 +50,7 @@ export type ChatEvent =
   | { type: "token"; text: string }
   | {
       type: "done";
-      refusal: null | "low_confidence";
+      refusal: Refusal;
       validation: { passed: boolean; warnings: string[] };
       latency_ms: number;
     }

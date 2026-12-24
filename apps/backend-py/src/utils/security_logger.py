@@ -54,6 +54,19 @@ class SecurityAuditLogger:
         """
         return self._security_enabled and self._audit_config.get("enabled", True)
 
+    def log_question_event(self, query: str, rule: str) -> None:
+        """
+        Log a question that was refused before retrieval.
+
+        Args:
+            query: The question as typed (truncated for logging).
+            rule: Name of the rule that matched.
+        """
+        if not self.enabled:
+            return
+
+        self._write_event({"layer": "query", "action": "refused", "rule": rule, "query": query[:200]})
+
     def log_ingestion_event(
         self,
         source: str,

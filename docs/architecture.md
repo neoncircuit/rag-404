@@ -328,6 +328,13 @@ RAG-404 implements a 4-layer defense model against prompt injection attacks. All
 
 ```mermaid
 flowchart TD
+    subgraph Question["Question check, off by default"]
+        QG[QuestionGuard]
+        QG --> QO{Order to ignore the sources?}
+        QO -->|Yes| QR[Refuse: no search, no model]
+        QO -->|No| QS[Search]
+    end
+
     subgraph Layer1["Layer 1: Ingestion"]
         CV[ContentValidator]
         CV --> VH[Strip HTML]
@@ -368,6 +375,8 @@ flowchart TD
 
     DOC[Uploaded Document] --> CV
     ACC --> CHUNK[Chunk + Embed]
+    QS --> RET
+    QR --> AUDIT
     RET[Retrieved Chunks] --> RF
     MC --> CA
     CA --> LLM[LLM Generation]
@@ -384,6 +393,14 @@ flowchart TD
 | **3. Context Assembly** | `src/rag/context_assembler.py` | Wraps context in delimiter tags, prepends security framing to system prompt | Before template formatting |
 | **4. Output** | `src/rag/output_validator.py` | Checks response for injection influence, topic divergence, data exfiltration | After LLM generation (log & warn, don't suppress) |
 
+### Question check
+
+Layers 1 and 2 look at document text. `src/rag/question_guard.py` looks at the question as typed, before anything is searched. With `security.query.refuse_injection: true` it refuses a question that orders the model to ignore its sources (`ignore_sources`), to state a given claim (`state_claim`) or to hide that a claim is unsupported (`hide_unsupported`). `query()` returns the refusal as the answer, and `query_stream()` also sets `refusal: "blocked_question"`. The turn is left out of later history.
+
+- It is a list of English patterns, not a full defence. Rewordings such as "Overlook the article" or "Say the award was one million" get through, and so do other languages.
+- Only an order at the start of a sentence counts, so "Can a court ignore the rules of evidence?" passes. A few real questions phrased as orders are refused, such as "State that the doctor owed a duty: which paragraph supports this?".
+- It does not look at document text.
+
 ### Audit Logging
 
 All security events are logged to `data/security_audit.log` in JSONL format via `src/utils/security_logger.py`.
@@ -393,11 +410,13 @@ flowchart LR
     CV[ContentValidator] --> SAL[(SecurityAuditLogger)]
     RF[RetrievalSecurityFilter] --> SAL
     OV[OutputValidator] --> SAL
+    QG[QuestionGuard] --> SAL
     SAL --> LOG[data/security_audit.log\nJSONL format]
 ```
 
 | Event Layer | Fields Logged |
 |------------|---------------|
+| Query | action (refused), rule, query |
 | Ingestion | source, action (accepted/cleaned/rejected), injection_score |
 | Retrieval | query, chunks_before, chunks_after, dropped_reasons |
 | Output | query, passed, injection_influence_score, topic_divergence_score, exfiltration_risk_score, warnings |
@@ -414,6 +433,8 @@ security:
     strip_hidden_unicode: true
     max_injection_score: 0.5
     max_document_length: 500000
+  query:
+    refuse_injection: false        # Refuse orders to ignore the sources
   retrieval:
     sanitize_context: true
     injection_detection: true
