@@ -247,12 +247,14 @@ flowchart TD
     C --> C1[Faithfulness 1-5]
     C --> C2[Relevance 1-5]
     C --> C3[Completeness 1-5]
+    C --> C4[Correctness 1-5\nneeds checked notes]
     B1 --> D[RAGEvaluator]
     B2 --> D
     B3 --> D
     C1 --> D
     C2 --> D
     C3 --> D
+    C4 --> D
     D --> MLF[(MLflow\nper-sample + aggregates)]
 ```
 
@@ -302,6 +304,7 @@ The web page only shows finished runs.
 | `faithfulness` | Judge (1-5) | Every claim supported by context? |
 | `relevance` | Judge (1-5) | Answer addresses the question? |
 | `completeness` | Judge (1-5) | All key points covered? |
+| `correctness` | Judge (1-5) | Agrees with the checked notes? Only with notes |
 | `latency_ms` | Timing | Evaluation time per sample |
 
 Enable tracking in `config/model_config.yaml`:

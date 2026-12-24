@@ -46,7 +46,7 @@ def test_run_has_means_with_their_counts(client: TestClient, tmp_path: Path) -> 
         "latency_ms": {"mean": 2000.0, "n": None},
         "refusal_correct": {"mean": 0.5, "n": 2},
     }
-    assert full["judge_failures"] == 3
+    assert full["judge_failures"] == 4
 
 
 def test_no_error_text_answer_or_path_is_sent(client: TestClient, tmp_path: Path) -> None:

@@ -16,6 +16,7 @@ interface MeasureText {
 const twoDigits = ({ mean }: Measure) => mean.toFixed(2);
 
 const MEASURES: Record<string, MeasureText> = {
+  correctness: { label: "Correctness", hint: "1–5, the answer agrees with the checked notes", format: twoDigits },
   faithfulness: { label: "Faithfulness", hint: "1–5, the answer matches the retrieved text", format: twoDigits },
   relevance: { label: "Relevance", hint: "1–5, the answer fits the question", format: twoDigits },
   completeness: { label: "Completeness", hint: "1–5, the key points are covered", format: twoDigits },
@@ -116,11 +117,18 @@ function countText(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
+/** Runs from before the judge got the notes have completeness, which it measured differently, but no correctness. */
+function isJudgedWithoutNotes({ configs }: Run): boolean {
+  const has = (name: string) => configs.some(({ overall }) => overall.measures[name] !== undefined);
+  return has("completeness") && !has("correctness");
+}
+
 /** Everything that makes the numbers of a run weaker. */
 export function findWarnings(run: Run): string[] {
   const warnings: string[] = [];
   if (run.limit !== null) warnings.push(`Short test run: only the first ${run.limit === 1 ? "question" : `${run.limit} questions`} of each category.`);
   if (run.judge.backend === "ollama" && run.judge.model === run.generation_model) warnings.push("The model judged its own answers.");
+  if (isJudgedWithoutNotes(run)) warnings.push("Judged without the checked notes: wrong answers may score high, and completeness cannot be compared with newer runs.");
   if (run.git_commit.endsWith("-dirty")) warnings.push("The code had changes that were not committed, so this run cannot be repeated exactly.");
   if (run.allow_unverified) warnings.push("The run accepted questions that nobody had checked.");
   if (run.configs.some(({ mlflow_run_id }) => mlflow_run_id === null)) warnings.push("Not recorded in MLflow, so these numbers must not be quoted.");

@@ -7,6 +7,8 @@ and evaluation results used throughout the evaluation framework.
 
 from dataclasses import dataclass, field
 
+JUDGE_CRITERIA = ("faithfulness", "relevance", "completeness", "correctness")
+
 
 @dataclass
 class JudgeScore:
@@ -31,7 +33,7 @@ class EvaluationSample:
 
     Attributes:
         query: The user question.
-        expected_answer: Reference answer from domain expert (optional).
+        expected_answer: Reference answer or notes from a domain expert (optional).
         relevant_chunk_ids: Chunk IDs labeled relevant by a domain expert.
         retrieved_chunk_ids: Chunk IDs returned by the retriever, ranked by score.
         context: The context text that was provided to the generator.
@@ -61,6 +63,7 @@ class EvaluationResult:
         faithfulness: Judge score for answer-to-context faithfulness.
         relevance: Judge score for answer-to-query relevance.
         completeness: Judge score for coverage of key points.
+        correctness: Judge score for agreement with the expected answer, None without one.
         latency_ms: Time taken for evaluation in milliseconds.
     """
 
@@ -73,4 +76,5 @@ class EvaluationResult:
     faithfulness: JudgeScore | None = None
     relevance: JudgeScore | None = None
     completeness: JudgeScore | None = None
+    correctness: JudgeScore | None = None
     latency_ms: float = 0.0

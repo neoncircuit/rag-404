@@ -126,6 +126,7 @@ advanced_rag:
       faithfulness: true
       relevance: true
       completeness: true
+      correctness: true
 
 # MLflow experiment tracking
 mlflow:

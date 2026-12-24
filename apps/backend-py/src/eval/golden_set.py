@@ -28,6 +28,8 @@ def load_golden_set(path: str | Path) -> list[dict]:
             missing = REQUIRED_FIELDS - set(row)
             if missing:
                 raise EvaluationError("golden set", f"{golden_path}:{line_number}: missing fields: {sorted(missing)}")
+            if not str(row["expected_answer_notes"] or "").strip():
+                raise EvaluationError("golden set", f"{golden_path}:{line_number}: expected_answer_notes is empty")
             if row["category"] not in ALLOWED_CATEGORIES:
                 raise EvaluationError("golden set", f"{golden_path}:{line_number}: invalid category {row['category']}")
             if row["id"] in ids:

@@ -396,6 +396,7 @@ flowchart TD
         G1[Faithfulness\nNo hallucination]
         G2[Relevance\nAnswers the question]
         G3[Completeness\nCovers key points]
+        G4[Correctness\nAgrees with checked notes]
     end
 
     subgraph Production["Production Metrics"]
@@ -408,7 +409,7 @@ flowchart TD
 **In this project**: `docs/evaluation.md` documents the implemented framework:
 
 - **Retrieval**: Precision@K, Recall@K, MRR — pure Python functions in `src/eval/retrieval_metrics.py`, no external dependencies
-- **Generation**: Faithfulness (every claim grounded in context), Relevance (answers the question), Completeness (covers all key points)
+- **Generation**: Faithfulness (every claim grounded in context), Relevance (answers the question), Completeness (covers all key points), Correctness (agrees with notes a human checked)
 - **Judge**: the local Ollama judge (`qwen2.5:7b` by default) scores each criterion 1-5 via the prompts in `config/prompt_templates.yaml`; Gemini and Anthropic judges are opt-in for evaluation only
 - **Orchestration**: `RAGEvaluator` in `src/rag/evaluator.py` combines metrics and judge scores and logs per-sample and aggregate metrics to MLflow
 
@@ -438,7 +439,7 @@ Diagnostic approach:
 
 Use a (typically stronger) LLM to evaluate another LLM's outputs. The judge receives the generated answer and source context, then scores on specific criteria with a structured rubric.
 
-**In this project**: The judge prompts live in `config/prompt_templates.yaml` (`judge_faithfulness`, `judge_relevance`, `judge_completeness`) and use a 1-5 scale for each criterion. Faithfulness, for example:
+**In this project**: The judge prompts live in `config/prompt_templates.yaml` (`judge_faithfulness`, `judge_relevance`, `judge_completeness_notes`, `judge_correctness`) and use a 1-5 scale for each criterion. Faithfulness, for example:
 
 ```
 Score (1-5):
@@ -448,6 +449,8 @@ Score (1-5):
 4 = Nearly all claims supported, minor gaps
 5 = Every claim is directly supported by the context
 ```
+
+**Why correctness is separate from faithfulness**: a judge that sees only the retrieved text gives "the documents do not say" a top score even when retrieval missed the passage. Comparing with notes a human checked shows that failure, and the pair tells where to look: faithful but wrong points to retrieval, unfaithful points to generation.
 
 Limitations acknowledged: the judge model has its own biases. For legal/medical domains, human review remains the gold standard. LLM-as-a-judge is a scalable first-pass filter.
 

@@ -6,6 +6,7 @@ import tempfile
 from pathlib import Path
 
 from config import get_model_config
+from src.eval.data_models import JUDGE_CRITERIA
 from src.eval.page_metrics import TOP_K
 from src.eval.question import run_question
 from src.eval.reporter import aggregate_questions
@@ -117,7 +118,7 @@ def run_configuration(
     """
     settings = CONFIGURATIONS[name]
     evaluation = get_model_config()["advanced_rag"]["evaluation"]
-    criteria = {"faithfulness": True, "relevance": True, "completeness": True}
+    criteria = dict.fromkeys(JUDGE_CRITERIA, True)
     evaluator = RAGEvaluator(config={"enabled": True, "k": TOP_K, "scoring_criteria": criteria}, judge=judge)
     # Windows can keep Chroma's files locked until the process exits
     with tempfile.TemporaryDirectory(prefix=f"rag404-{name}-", ignore_cleanup_errors=True) as persist_dir:

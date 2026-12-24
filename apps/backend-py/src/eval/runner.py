@@ -171,7 +171,7 @@ def run_evaluation(
         "git_commit": _git_commit(),
         "golden_file": {"path": str(golden_path), "sha256": hashlib.sha256(golden_path.read_bytes()).hexdigest()},
         "generation_model": generator,
-        "judge": {"backend": backend, "model": judge_name},
+        "judge": {"backend": backend, "model": judge_name, "uses_notes": True},
         "allow_unverified": allow_unverified,
         "limit": limit,
         "output_path": str(json_path),

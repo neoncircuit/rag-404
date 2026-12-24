@@ -60,6 +60,7 @@ def log_configuration(mlflow, payload: dict, block: dict) -> str | None:
         "generation_model": payload["generation_model"],
         "judge_backend": payload["judge"]["backend"],
         "judge_model": payload["judge"]["model"],
+        "judge_uses_notes": payload["judge"]["uses_notes"],
         "git_commit": payload["git_commit"],
         "golden_sha256": payload["golden_file"]["sha256"],
         "limit": payload["limit"],

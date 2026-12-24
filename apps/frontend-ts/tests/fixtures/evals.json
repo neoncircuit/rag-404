@@ -88,6 +88,10 @@
               "mean": 4.5,
               "n": 2
             },
+            "correctness": {
+              "mean": 4.5,
+              "n": 2
+            },
             "latency_ms": {
               "mean": 2000.0,
               "n": null
@@ -119,6 +123,10 @@
                 "n": 2
               },
               "completeness": {
+                "mean": 4.5,
+                "n": 2
+              },
+              "correctness": {
                 "mean": 4.5,
                 "n": 2
               },
@@ -154,7 +162,7 @@
         },
         "chunks": 118,
         "mlflow_run_id": "run-1",
-        "judge_failures": 3,
+        "judge_failures": 4,
         "failed_questions": 0,
         "overall": {
           "questions": 4,
@@ -176,6 +184,10 @@
               "n": 1
             },
             "completeness": {
+              "mean": 3.0,
+              "n": 1
+            },
+            "correctness": {
               "mean": 3.0,
               "n": 1
             },
@@ -210,6 +222,10 @@
                 "n": 1
               },
               "completeness": {
+                "mean": 3.0,
+                "n": 1
+              },
+              "correctness": {
                 "mean": 3.0,
                 "n": 1
               },

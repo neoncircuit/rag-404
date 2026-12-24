@@ -5,13 +5,16 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from src.eval.data_models import JUDGE_CRITERIA
 from src.eval.reporter import aggregate_questions
 from src.eval.run_config import CONFIGURATIONS
 
 SECRET = "secret-key-in-an-error"
 
 
-def question(category: str, score: float | None, refused: bool | None = None) -> dict:
+def question(
+    category: str, score: float | None, refused: bool | None = None, criteria: tuple[str, ...] = JUDGE_CRITERIA
+) -> dict:
     """One asked question. Without a score the judge failed, unless it is a refusal question."""
     judged = refused is None
     entry = {"score": score, "reasoning": "r", "raw_response": "r", "error": None if score else f"/tmp/{SECRET}"}
@@ -20,9 +23,9 @@ def question(category: str, score: float | None, refused: bool | None = None) ->
         "category": category,
         "query": "Question?",
         "answer": f"Answer {SECRET}",
-        "retrieved": [{"page_key": "case.pdf#1", "score": 0.5}],
+        "retrieved": [{"page_key": "case.pdf#1", "score": 0.5, "text": f"Text {SECRET}"}],
         "retrieval": {"recall_at_k": 0.5, "ndcg_at_k": 0.25} if judged else None,
-        "judge": {name: dict(entry) for name in ("faithfulness", "relevance", "completeness")} if judged else {},
+        "judge": {name: dict(entry) for name in criteria} if judged else {},
         "refusal_correct": refused,
         "blocked": False,
         "latency_ms": 2000.0,
@@ -57,7 +60,7 @@ def results(**changes: object) -> dict:
         "git_commit": "a" * 40,
         "golden_file": {"path": "data/eval/legal_golden.jsonl", "sha256": "0"},
         "generation_model": "qwen2.5:7b",
-        "judge": {"backend": "gemini", "model": "cloud-judge"},
+        "judge": {"backend": "gemini", "model": "cloud-judge", "uses_notes": True},
         "allow_unverified": False,
         "limit": None,
         "output_path": "data/outputs/eval/x.json",
@@ -67,8 +70,8 @@ def results(**changes: object) -> dict:
 
 
 def write_results(folder: Path) -> None:
-    """Write a good run, an older weak one and a damaged file."""
-    old = config_block("basic", [question("factoid_exact", 5.0)])
+    """Write a good run, an older weak one from before the judge saw the notes, and a damaged file."""
+    old = config_block("basic", [question("factoid_exact", 5.0, criteria=JUDGE_CRITERIA[:3])])
     weak = results(
         started_at="2026-01-01T10:00:00+00:00",
         git_commit=f"{'b' * 40}-dirty",

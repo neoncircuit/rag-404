@@ -3,6 +3,8 @@
 from collections import defaultdict
 from collections.abc import Iterable
 
+from src.eval.data_models import JUDGE_CRITERIA
+
 METRIC_NAMES = (
     "precision_at_k",
     "recall_at_k",
@@ -10,7 +12,6 @@ METRIC_NAMES = (
     "ndcg_at_k",
     "hit_rate_at_k",
 )
-JUDGE_NAMES = ("faithfulness", "relevance", "completeness")
 
 
 def _average(values: Iterable[float]) -> float:
@@ -48,7 +49,7 @@ def _aggregate(questions: list[dict]) -> dict:
         if values:
             result[f"mean_{metric}"] = _average(values)
 
-    for judge_name in JUDGE_NAMES:
+    for judge_name in JUDGE_CRITERIA:
         values = []
         for question in questions:
             judge = question.get("judge") or {}

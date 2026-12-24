@@ -30,6 +30,7 @@ describe("results view", () => {
     expect(lines()).toEqual([
       ["Measure", "basic", "full"],
       ["Factual · 2 questions"],
+      ["Correctness1–5, the answer agrees with the checked notes", "4.50", "3.00from 1 of 2"],
       ["Faithfulness1–5, the answer matches the retrieved text", "4.50", "3.00from 1 of 2"],
       ["Relevance1–5, the answer fits the question", "4.50", "3.00from 1 of 2"],
       ["Completeness1–5, the key points are covered", "4.50", "3.00from 1 of 2"],
@@ -49,10 +50,11 @@ describe("results view", () => {
 
   it("changes the run and warns about a weak one", async () => {
     openResults();
-    await screen.findByText("full: 3 judge scores are missing.");
+    await screen.findByText("full: 4 judge scores are missing.");
     fireEvent.change(screen.getByLabelText("Run"), { target: { value: WEAK.name } });
     expect(await screen.findByText("The model judged its own answers.")).toBeTruthy();
     expect(screen.getByText("Not recorded in MLflow, so these numbers must not be quoted.")).toBeTruthy();
+    expect(screen.getByText(/^Judged without the checked notes/)).toBeTruthy();
     expect(lines()[0]).toEqual(["Measure", "Setup 1 (no name in the file)"]);
   });
 
@@ -124,6 +126,15 @@ describe("results data", () => {
     ] as const) {
       expect(findWarnings(run)).toEqual([expect.stringMatching(text)]);
     }
+  });
+
+  it("warns about completeness only when a run has it without correctness", () => {
+    const [basic] = GOOD.configs;
+    const { correctness, ...older } = basic!.overall.measures;
+    expect(correctness).toBeDefined();
+    const withMeasures = (measures: object) => withConfig({ overall: { questions: 2, measures } });
+    expect(findWarnings(withMeasures(older))).toEqual([expect.stringMatching(/^Judged without the checked notes/)]);
+    expect(findWarnings(withMeasures({}))).toEqual([]);
   });
 
   it("shows a value that one configuration lacks as missing, never as 0", () => {

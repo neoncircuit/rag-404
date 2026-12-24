@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from src.eval.data_models import JUDGE_CRITERIA
 from src.handlers import EvaluationError
 from src.rag.evaluator import RAGEvaluator
 
@@ -33,11 +34,11 @@ def preflight_judge(judge) -> None:
 
 
 def judge_question(evaluator: RAGEvaluator, row: dict, answer: str, context: str) -> dict:
-    """Score three criteria independently and retain failures as null."""
+    """Score each criterion on its own, with the row's notes, and retain failures as null."""
     judge = {}
-    for criterion in ("faithfulness", "relevance", "completeness"):
+    for criterion in JUDGE_CRITERIA:
         try:
-            result = evaluator.score_criterion(criterion, row["query"], context, answer)
+            result = evaluator.score_criterion(criterion, row["query"], context, answer, row["expected_answer_notes"])
             if result is None:
                 judge[criterion] = {"score": None, "reasoning": None, "raw_response": None, "error": None}
             elif not isinstance(result.score, (int, float)) or not 1.0 <= float(result.score) <= 5.0:

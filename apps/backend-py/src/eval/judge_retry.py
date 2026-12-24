@@ -1,5 +1,5 @@
 """
-Retry wrapper for rate-limited LLM judge backends.
+Retry wrapper for LLM judge backends that are rate limited or busy.
 """
 
 import logging
@@ -9,14 +9,14 @@ from collections.abc import Callable
 
 from src.eval.data_models import JudgeScore
 from src.eval.judge_base import JudgeBase
-from src.handlers import JudgeRateLimitError
+from src.handlers import JudgeRateLimitError, JudgeUnavailableError
 
 logger = logging.getLogger(__name__)
 
 
 class RetryJudgeWrapper(JudgeBase):
     """
-    Delegate judge calls and retry only rate-limit failures.
+    Delegate judge calls and retry only when the service is rate limited or busy.
 
     Args:
         judge: The judge backend to wrap.
@@ -74,7 +74,7 @@ class RetryJudgeWrapper(JudgeBase):
 
     def score(self, prompt: str) -> JudgeScore:
         """
-        Score through the wrapped judge, retrying rate limits only.
+        Score through the wrapped judge, trying again when it is rate limited or busy.
 
         Args:
             prompt: Fully formatted judge prompt.
@@ -84,12 +84,13 @@ class RetryJudgeWrapper(JudgeBase):
 
         Raises:
             JudgeRateLimitError: If the last attempt is still rate limited.
+            JudgeUnavailableError: If the service is still busy at the last attempt.
             JudgeBackendError: On any other backend failure, without retrying.
         """
         for attempt in range(1, self._max_attempts):
             try:
                 return self._judge.score(prompt)
-            except JudgeRateLimitError as err:
+            except (JudgeRateLimitError, JudgeUnavailableError) as err:
                 exponential = self._base_delay_s * 2 ** (attempt - 1)
                 delay = min(exponential + self._jitter(), self._max_delay_s)
                 logger.warning(f"{err} (attempt {attempt}/{self._max_attempts}); retrying in {delay:.1f}s")

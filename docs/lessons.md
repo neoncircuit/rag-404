@@ -330,7 +330,12 @@ The judge sees only the retrieved chunks, never the article or the verified note
 - `legal-recon-principles`: basic said the court treated the three proximities as policy considerations, the opposite of what it held (3 of 3). Full presented the author's criticism as the court's own reasoning (2 of 3).
 - `legal-analytical-author-position`: full said the author takes no clear position (3 of 3). The author does.
 
-Use judge scores to compare setups, not as accuracy. The next evaluation change should give the judge the verified notes.
+Use the judge scores in this table to compare setups, not as accuracy.
+
+**Changed on 2026-12-24:** the judge now gets the verified notes for completeness and for a new correctness score (`docs/evaluation.md`). The table above was judged without them, so its completeness values cannot be compared with later runs. The baseline has to be run again.
+
+- **A judge needs a yardstick the system did not produce.** Judging against the retrieved text hides every retrieval miss.
+- **Test a judge prompt on answers you have read yourself**, wrong and right ones. Rewording the correctness prompt to be milder made the local judge pass known wrong answers and did not help the right ones, so the change was dropped.
 
 ## RAG Evaluation Observations (Real Legal Document)
 

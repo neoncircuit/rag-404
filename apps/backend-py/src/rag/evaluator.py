@@ -10,7 +10,7 @@ import time
 from statistics import mean
 
 from config import get_model_config, get_prompt_config
-from src.eval.data_models import EvaluationResult, EvaluationSample, JudgeScore
+from src.eval.data_models import JUDGE_CRITERIA, EvaluationResult, EvaluationSample, JudgeScore
 from src.eval.judge_base import JudgeBase
 from src.eval.judge_factory import create_judge
 from src.eval.retrieval_metrics import compute_retrieval_metrics
@@ -24,7 +24,7 @@ class RAGEvaluator:
     Orchestrates RAG evaluation: retrieval metrics and LLM-as-a-judge scoring.
 
     Integrates retrieval metrics (Precision@K, Recall@K, MRR) with
-    LLM-judge scoring (faithfulness, relevance, completeness) and
+    LLM-judge scoring (faithfulness, relevance, completeness, correctness) and
     logs all metrics to MLflow.
 
     Args:
@@ -107,7 +107,7 @@ class RAGEvaluator:
 
         Args:
             template_name: Key in prompt_templates.yaml (e.g., "judge_faithfulness").
-            **kwargs: Template variables (context, answer, query).
+            **kwargs: Template variables (context, answer, query, notes). Unused ones are ignored.
 
         Returns:
             Formatted prompt string.
@@ -115,43 +115,44 @@ class RAGEvaluator:
         template = self._prompt_config.get(template_name, "")
         return template.format(**kwargs)
 
-    def score_criterion(self, criterion: str, query: str, context: str, answer: str) -> JudgeScore | None:
+    def score_criterion(
+        self, criterion: str, query: str, context: str, answer: str, notes: str = ""
+    ) -> JudgeScore | None:
         """
         Score a single criterion using the judge.
 
         Args:
-            criterion: Criterion name (faithfulness, relevance, completeness).
+            criterion: One of ``JUDGE_CRITERIA``.
             query: The user question.
             context: Retrieved context text.
             answer: Generated answer text.
+            notes: Checked notes on the right answer. With them, completeness is measured
+                against the notes instead of the context. Correctness needs them.
 
         Returns:
-            JudgeScore if criterion is enabled and judge is available, None otherwise.
+            JudgeScore, or None if the criterion is off, has no notes to compare with, or there is no judge.
         """
         if not self._criteria.get(criterion, True):
             return None
         if self._judge is None:
             return None
 
-        template_name = f"judge_{criterion}"
-        kwargs: dict[str, str] = {"answer": answer}
+        has_notes = bool(notes.strip())
+        if criterion == "correctness" and not has_notes:
+            return None
 
-        if criterion == "faithfulness":
-            kwargs["context"] = context
-        elif criterion == "relevance":
-            kwargs["query"] = query
-        elif criterion == "completeness":
-            kwargs["query"] = query
-            kwargs["context"] = context
-
-        prompt = self._format_prompt(template_name, **kwargs)
-        return self._judge.score(prompt)
+        uses_notes = criterion == "completeness" and has_notes
+        template_name = f"judge_{criterion}_notes" if uses_notes else f"judge_{criterion}"
+        return self._judge.score(
+            self._format_prompt(template_name, query=query, context=context, answer=answer, notes=notes)
+        )
 
     def evaluate_generation(
         self,
         query: str,
         context: str,
         answer: str,
+        notes: str = "",
     ) -> dict[str, JudgeScore]:
         """
         Score a generated answer on all configured criteria.
@@ -160,14 +161,15 @@ class RAGEvaluator:
             query: The user question.
             context: Retrieved context text.
             answer: Generated answer text.
+            notes: Checked notes on the right answer (optional).
 
         Returns:
             Dict mapping criterion name to JudgeScore.
         """
         scores: dict[str, JudgeScore] = {}
-        for criterion in ("faithfulness", "relevance", "completeness"):
+        for criterion in JUDGE_CRITERIA:
             try:
-                score = self.score_criterion(criterion, query, context, answer)
+                score = self.score_criterion(criterion, query, context, answer, notes)
             except Exception:
                 logger.warning("Judge criterion %s failed", criterion, exc_info=True)
                 continue
@@ -199,6 +201,7 @@ class RAGEvaluator:
             query=sample.query,
             context=sample.context,
             answer=sample.generated_answer,
+            notes=sample.expected_answer,
         )
 
         elapsed_ms = (time.perf_counter() - start) * 1000
@@ -210,10 +213,8 @@ class RAGEvaluator:
             mrr=retrieval["reciprocal_rank"],
             ndcg_at_k=retrieval["ndcg_at_k"],
             hit_rate_at_k=retrieval["hit_rate_at_k"],
-            faithfulness=generation.get("faithfulness"),
-            relevance=generation.get("relevance"),
-            completeness=generation.get("completeness"),
             latency_ms=elapsed_ms,
+            **generation,
         )
 
     def run_evaluation(
@@ -264,12 +265,10 @@ class RAGEvaluator:
                     f"sample_{i}_hit_rate_at_k": result.hit_rate_at_k,
                     f"sample_{i}_latency_ms": result.latency_ms,
                 }
-                if result.faithfulness is not None:
-                    per_sample[f"sample_{i}_faithfulness"] = result.faithfulness.score
-                if result.relevance is not None:
-                    per_sample[f"sample_{i}_relevance"] = result.relevance.score
-                if result.completeness is not None:
-                    per_sample[f"sample_{i}_completeness"] = result.completeness.score
+                for criterion in JUDGE_CRITERIA:
+                    score = getattr(result, criterion)
+                    if score is not None:
+                        per_sample[f"sample_{i}_{criterion}"] = score.score
 
                 self._mlflow.log_metrics(per_sample)
 
@@ -301,16 +300,9 @@ class RAGEvaluator:
         aggregates["mean_hit_rate_at_k"] = mean(r.hit_rate_at_k for r in results)
         aggregates["mean_latency_ms"] = mean(r.latency_ms for r in results)
 
-        faithfulness_scores = [r.faithfulness.score for r in results if r.faithfulness is not None]
-        if faithfulness_scores:
-            aggregates["mean_faithfulness"] = mean(faithfulness_scores)
-
-        relevance_scores = [r.relevance.score for r in results if r.relevance is not None]
-        if relevance_scores:
-            aggregates["mean_relevance"] = mean(relevance_scores)
-
-        completeness_scores = [r.completeness.score for r in results if r.completeness is not None]
-        if completeness_scores:
-            aggregates["mean_completeness"] = mean(completeness_scores)
+        for criterion in JUDGE_CRITERIA:
+            scores = [score.score for r in results if (score := getattr(r, criterion)) is not None]
+            if scores:
+                aggregates[f"mean_{criterion}"] = mean(scores)
 
         return aggregates

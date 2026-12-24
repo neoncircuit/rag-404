@@ -33,12 +33,13 @@ def retrieved_pages(sources: list[RetrievalResult]) -> list[dict]:
         sources: Retrieval results returned by the pipeline.
 
     Returns:
-        One dict per chunk with ``page_key`` and ``score``.
+        One dict per chunk with ``page_key``, ``score`` and ``text``.
     """
     return [
         {
             "page_key": page_key(str(item.chunk.metadata["source"]), item.chunk.metadata["page"]),
             "score": float(item.score),
+            "text": item.chunk.content,
         }
         for item in sources
     ]

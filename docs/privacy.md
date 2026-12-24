@@ -44,7 +44,7 @@ The system accesses the network only for initial setup:
 
 After setup, the RAG runtime is intended to operate with **zero network connectivity**. Frontend `next dev` and `next build` have update checks, agent rules and telemetry off, and `scripts/next.mjs` sets `npm_config_registry=http://127.0.0.1:9/` so Node's own tooling does not contact `registry.npmjs.org`; a healthy `./run.sh` start does not reinstall or rebuild.
 
-Optional evaluation judges (`gemini`, `anthropic`) are opt-in and cloud-backed. Keep the judge backend on `ollama` for fully local scoring.
+Optional evaluation judges (`gemini`, `anthropic`) are opt-in and cloud-backed. They receive the question, the answer, the retrieved passages and the checked notes. Keep the judge backend on `ollama` for fully local scoring. Results files in `data/outputs/eval/` also contain the retrieved passages; they are gitignored and stay on your machine.
 
 ## Air-Gap Deployment
 

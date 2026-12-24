@@ -203,6 +203,16 @@ class JudgeRateLimitError(JudgeBackendError):
     """
 
 
+class JudgeUnavailableError(JudgeBackendError):
+    """
+    Raised when a judge service is overloaded or down for the moment.
+
+    Args:
+        backend: The judge backend that did not answer.
+        reason: Optional description of the failure.
+    """
+
+
 class SecurityValidationError(RAGSystemError):
     """
     Raised when content fails security validation.

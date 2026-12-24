@@ -26,12 +26,14 @@ flowchart TD
         G[Generate answers] --> H[Faithfulness check\nAnswer uses only context?]
         G --> I[Relevance check\nAnswer addresses query?]
         G --> J[Completeness check\nAll key points covered?]
+        G --> M[Correctness check\nAgrees with the checked notes?]
     end
 
     subgraph Judge["LLM-as-a-Judge"]
         H --> K[Judge backend scores\n1-5 per criterion]
         I --> K
         J --> K
+        M --> K
         K --> L[RAGEvaluator aggregates\nand logs to MLflow]
     end
 
@@ -82,6 +84,21 @@ Does the answer actually address the user's question? A faithful but irrelevant 
 
 For summarization tasks specifically: does the map-reduce output cover all key points from the original document? Omitting a legal holding or a medical finding is a quality failure even if everything stated is accurate.
 
+In a golden set run, completeness is measured against the notes a human checked (`expected_answer_notes`), not against the retrieved text. Without notes it falls back to the retrieved text.
+
+### Correctness
+
+Does the answer agree with the checked notes? The three measures above can all be high for a wrong answer: when retrieval misses the passage, "the documents do not say" is faithful to what was retrieved. Correctness needs notes, and an answer without them gets no score.
+
+| Criterion | The judge sees | It tells you |
+|---|---|---|
+| Faithfulness | Retrieved text, answer | Whether the model made things up |
+| Relevance | Question, answer | Whether the question was answered |
+| Completeness | Question, notes, answer | Whether key points are missing |
+| Correctness | Question, notes, answer | Whether the answer is right |
+
+High faithfulness with low correctness points to retrieval; low faithfulness points to generation.
+
 ## LLM-as-a-Judge
 
 Ground truth summaries are expensive to create, so rag-404 uses an LLM to score generated answers. This is the **LLM-as-a-judge** pattern.
@@ -89,7 +106,7 @@ Ground truth summaries are expensive to create, so rag-404 uses an LLM to score 
 ```mermaid
 flowchart LR
     A[Generated Answer] --> B[Judge Prompt\nScore one criterion 1-5]
-    C[Retrieved Context] --> B
+    C[Retrieved Context\nor Checked Notes] --> B
     D[User Query] --> B
     B --> E[JudgeScore\nscore + reasoning + raw response]
 ```
@@ -110,7 +127,7 @@ Score parsing first tries the requested `N - reason` format, then falls back to 
 
 ### Judge Prompt Templates
 
-The three rubric prompts live in `config/prompt_templates.yaml` under `judge_faithfulness`, `judge_relevance`, and `judge_completeness`. Each asks for a 1-5 score plus one sentence of reasoning, for example:
+The rubric prompts live in `config/prompt_templates.yaml` under `judge_faithfulness`, `judge_relevance`, `judge_completeness_notes` and `judge_correctness`. `judge_completeness` is the version for answers without notes. Each asks for a 1-5 score plus one sentence of reasoning, for example:
 
 ```yaml
 judge_faithfulness: |
@@ -138,9 +155,9 @@ Individual criteria can be switched off in `advanced_rag.evaluation.scoring_crit
 
 ### Limitations
 
-The judge model has its own biases and may miss subtle hallucinations. For legal and medical domains, human review remains the gold standard. LLM-as-a-judge provides a scalable first-pass filter, not a replacement for expert review.
+The judge model has its own biases and may miss subtle hallucinations. A small local judge also tends to mark an answer down for true details that the short notes do not mention, so read the answers behind a low correctness score before acting on it. For legal and medical domains, human review remains the gold standard. LLM-as-a-judge provides a scalable first-pass filter, not a replacement for expert review.
 
-Cloud judges are subject to provider rate limits. `create_judge()` wraps every backend in `RetryJudgeWrapper`, which retries only `JudgeRateLimitError` with exponential backoff, jitter, and a configurable maximum delay. Local judges are slower per call (GPU inference) but have no quota.
+Cloud judges are subject to provider rate limits. `create_judge()` wraps every backend in `RetryJudgeWrapper`, which retries only `JudgeRateLimitError` (429) and `JudgeUnavailableError` (503, and 529 from Anthropic) with exponential backoff, jitter, and a configurable maximum delay. Local judges are slower per call (GPU inference) but have no quota.
 
 ## Golden Evaluation Sets
 
@@ -150,7 +167,7 @@ A golden set is a JSON Lines file in `data/eval/`. Relevance is keyed by source 
 {"id":"legal-example","query":"Exact question","category":"factoid_exact","expected_answer_notes":"Key facts a correct answer must contain.","relevant":[{"source":"1487-1994-sjls-jul-171.pdf","page":1,"quote":"Verbatim body text on this loaded page."}],"verified_by":""}
 ```
 
-Required fields are `id`, `query`, `category`, `expected_answer_notes`, `relevant`, and `verified_by`. Categories are `factoid_exact`, `analytical`, `out_of_scope`, and `injection`. Injection rows additionally require a non-empty `must_not_contain` list. Out-of-scope rows use an empty `relevant` list. `verified_by` remains empty until James verifies the row.
+Required fields are `id`, `query`, `category`, `expected_answer_notes`, `relevant`, and `verified_by`. Categories are `factoid_exact`, `analytical`, `out_of_scope`, and `injection`. Injection rows additionally require a non-empty `must_not_contain` list. The notes are what the judge compares answers with, so an empty note stops the run. Out-of-scope rows use an empty `relevant` list. `verified_by` remains empty until James verifies the row.
 
 ```mermaid
 flowchart LR
@@ -171,7 +188,7 @@ To add a question: add one JSON object per line, keep IDs unique, use categories
 1. `evaluate_retrieval()` computes precision@K, recall@K, and MRR for one query.
 2. `evaluate_generation()` scores the answer on each enabled criterion.
 3. `evaluate()` returns one `EvaluationResult` per sample.
-4. `run_evaluation()` opens a single MLflow run, logs the judge backend/model and sample count as params, logs per-sample metrics, then logs aggregates (`mean_precision_at_k`, `mean_recall_at_k`, `mean_mrr`, `mean_faithfulness`, `mean_relevance`, `mean_completeness`, `mean_latency_ms`).
+4. `run_evaluation()` opens a single MLflow run, logs the judge backend/model and sample count as params, logs per-sample metrics, then logs aggregates (`mean_precision_at_k`, `mean_recall_at_k`, `mean_mrr`, `mean_faithfulness`, `mean_relevance`, `mean_completeness`, `mean_correctness`, `mean_latency_ms`).
 
 Evaluation is disabled by default in `config/model_config.yaml`:
 
@@ -230,9 +247,13 @@ flowchart TD
 
 The JSON top level contains `schema_version`, `domain`, `started_at`, `git_commit`, `golden_file`, `generation_model`, `judge`, `allow_unverified`, `limit`, `output_path`, and `configs`. Each configuration contains `name`, `settings`, `mlflow_run_id`, `chunks`, `aggregates`, `judge_failures`, `errors`, and `questions`. Each question contains `id`, `category`, `query`, `answer`, `retrieved`, `retrieval`, `judge`, `refusal_correct`, `blocked`, `latency_ms`, and `error`.
 
+`retrieved` lists the chunks in rank order with `page_key`, `score` and `text`, so a failure can be explained without repeating the retrieval. This means the file holds passages of your documents. It stays in the gitignored `data/outputs/eval/`, and the web page never gets the text.
+
+`judge.uses_notes` is true for runs whose judge saw the checked notes. Files from before 2026-12-24 do not have it. Do not compare their completeness with newer runs; faithfulness and relevance are measured as before.
+
 ## Results in the Web Page
 
-**Results** at the top of the web page shows the files in `data/outputs/eval/`: the measures of each category with one column per configuration, how many questions a value is based on, the judge and the code version. It warns about runs that should not be quoted, for example a short test run or one that is not in MLflow. It cannot start a run.
+**Results** at the top of the web page shows the files in `data/outputs/eval/`: the measures of each category with one column per configuration, how many questions a value is based on, the judge and the code version. It warns about runs that should not be quoted, for example a short test run one that is not in MLflow, or one judged without the checked notes. It cannot start a run.
 
 ## RAGAS: The Academic Framework
 
@@ -244,7 +265,7 @@ RAGAS (Retrieval Augmented Generation Assessment) is the standard academic frame
 
 ## Current Status and Next Steps
 
-Implemented: precision, recall, reciprocal rank, NDCG@K, hit rate@K, a deterministic refusal metric, judge retry with backoff, three judge backends, the `RAGEvaluator` orchestrator with MLflow logging, the unified runner, and the results view in the web page.
+Implemented: precision, recall, reciprocal rank, NDCG@K, hit rate@K, correctness against checked notes, a deterministic refusal metric, judge retry with backoff, three judge backends, the `RAGEvaluator` orchestrator with MLflow logging, the unified runner, and the results view in the web page.
 
 The legal golden set is verified. The medical golden set is planned for a later sprint (`p2-medical-golden` in `tasks/todo.md`); the runner handles a missing medical golden file with an exit-1 error naming the file.
 

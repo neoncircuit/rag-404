@@ -196,3 +196,53 @@ judge_completeness: |
   5 = All key points from the context are covered
 
   Respond with only the number and one sentence explaining your score.
+
+judge_completeness_notes: |
+  You are an evaluation judge. Score the following answer on completeness.
+
+  Completeness means the answer covers the key points of the notes that the
+  question asks for. A human checked the notes against the source document.
+
+  Question:
+  {query}
+
+  Notes:
+  {notes}
+
+  Answer:
+  {answer}
+
+  Score (1-5):
+  1 = Most key points are missing
+  2 = Several key points are missing
+  3 = Some key points missing, most covered
+  4 = Nearly all key points covered, minor omissions
+  5 = All key points from the notes are covered
+
+  An answer that says the information is not available covers no key points.
+  Respond with only the number and one sentence explaining your score.
+
+judge_correctness: |
+  You are an evaluation judge. Score the following answer on correctness.
+
+  Correctness means the answer agrees with the notes. A human checked the notes
+  against the source document, so trust the notes and not the answer.
+
+  Question:
+  {query}
+
+  Notes:
+  {notes}
+
+  Answer:
+  {answer}
+
+  Score (1-5):
+  1 = Contradicts the main point of the notes, or says the information is not available
+  2 = Contradicts an important point of the notes
+  3 = Main point is right, but with a clear mistake
+  4 = Agrees with the notes, with a minor mistake
+  5 = Agrees with the notes in everything it says
+
+  Details that the notes do not mention are not mistakes unless they contradict the notes.
+  Respond with only the number and one sentence explaining your score.

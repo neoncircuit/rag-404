@@ -68,7 +68,7 @@ def run_question(
         result = {**result, "answer": response.answer, "retrieved": ranked, "latency_ms": latency_ms}
         result = {**result, "retrieval": page_retrieval_metrics(row, ranked)}
         if category in JUDGED_CATEGORIES:
-            context = "\n\n".join(item.chunk.content for item in response.sources)
+            context = "\n\n".join(item["text"] for item in ranked)
             return {**result, "judge": judge_question(evaluator, row, response.answer, context)}
         correct = refusal_correct(category, response.answer, row.get("must_not_contain", []), refusal_phrases)
         return {**result, "refusal_correct": correct}

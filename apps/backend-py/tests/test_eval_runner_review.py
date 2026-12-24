@@ -122,7 +122,7 @@ def test_failed_questions_are_listed_without_copying_them(tmp_path: Path) -> Non
 
 def test_invalid_scores_are_counted_and_left_out(tmp_path: Path) -> None:
     block = _run(tmp_path, judge=FakeJudge(score=0.0))["configs"][0]
-    assert block["judge_failures"] == 6
+    assert block["judge_failures"] == 8
     assert block["aggregates"]["overall"]["n_faithfulness"] == 0
     assert "mean_faithfulness" not in block["aggregates"]["overall"]
 
