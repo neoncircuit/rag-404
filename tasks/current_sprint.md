@@ -15,6 +15,7 @@ Each entry maps to a folder in `tasks/active/`.
 - [x] Judge answers against the expected notes (`sprints/sprint-003/tasks/p2-judge-reference/`)
 - [x] Refuse questions that tell the model to ignore its sources (`sprints/sprint-003/tasks/p2-injection-guard/`)
 - [x] Protect answers from instructions hidden in documents (`sprints/sprint-003/tasks/p2-document-injection/`)
+- [x] Keep footnotes apart from the main text (`sprints/sprint-003/tasks/p2-footnote-region/`)
 
 ## Constraints
 
