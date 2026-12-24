@@ -29,6 +29,8 @@ Each entry maps to a folder in `tasks/active/`.
 - [x] Summaries, collections and models through the API (`sprints/sprint-002/tasks/p5-api-library/`)
 - [x] Summaries, collections, models and settings in the page (`sprints/sprint-002/tasks/p5-web-library/`)
 - [x] Remove the Streamlit app (`sprints/sprint-002/tasks/p5-retire-streamlit/`)
+- [x] Never act on another collection than the page shows (`sprints/sprint-002/tasks/p5-collection-guard/`)
+- [x] Keep test events out of the real logs (`sprints/sprint-002/tasks/p5-test-logs/`)
 
 Demo-ready after `p5-web-serve`. No further tasks are planned for this sprint.
 
@@ -53,6 +55,7 @@ Anything preventing progress. Add an entry the moment a task is blocked.
 
 Mid-sprint calls worth remembering. One line each.
 
+- 2026-12-24: `p5-collection-guard` added while James was away, to close two risks left open in earlier reviews (Claude, open to change).
 - 2026-12-23: Documents come before `p5-web-results`, so Streamlit is needed for less time (James). The two document tasks are each split in two, documents first, then summaries, collections and models (planner, open to change). Order after the documents: results, library, retire, because results matter more for the demo. Aim: finished work pushed by 2026-12-25 16:00 GMT+8 (James).
 - 2026-12-23: The page gets the Night shift look before `p5-web-results`, so later pages start with it, plus more colour schemes with light and dark modes (James). The page may store the chosen look in `localStorage`, nothing else (planner).
 - 2026-12-23: `./run.sh` starts the finished web app, `make dev` and `pnpm dev` the live one, `make streamlit` the old one. The live page uses port 8405, because 3000 is common in other projects (planner, open to change).
