@@ -14,6 +14,7 @@ from src.rag.bm25_retriever import BM25Retriever, fuse_rrf
 from src.rag.chunker import TextChunker, renumber_chunks
 from src.rag.content_validator import ContentValidator
 from src.rag.context_assembler import ContextAssembler
+from src.rag.document_guard import removal_notes
 from src.rag.hyde import HyDETransformer
 from src.rag.ingestion import DocumentLoader
 from src.rag.input_sanitizer import InputSanitizer
@@ -436,13 +437,15 @@ class RAGPipeline:
                     latency_ms=(time.perf_counter() - start) * 1000,
                 )
 
+            notes = removal_notes([result.chunk.content for result in results])
+
             # Format prompt — use conversational template when history is present
             context = self._retriever.format_context(results, numbered=use_citations)
 
             # Layer 3: Harden context assembly (before template formatting)
             resolved_system_prompt = self._template.resolve_system_prompt(system_prompt)
             if self._context_assembler.enabled:
-                context = self._context_assembler.wrap_context(context)
+                context = self._context_assembler.wrap_context(context, remind=True)
                 resolved_system_prompt = self._context_assembler.harden_system_prompt(resolved_system_prompt)
 
             if history:
@@ -471,7 +474,7 @@ class RAGPipeline:
                 tokens_used=tokens,
                 latency_ms=elapsed * 1000,
                 validation_passed=validation_result.passed,
-                validation_warnings=list(validation_result.warnings),
+                validation_warnings=[*validation_result.warnings, *notes],
             )
 
             # Log final metrics
@@ -628,13 +631,15 @@ class RAGPipeline:
             # Expose sources for UI before tokens start flowing
             stream.set_sources(results)
 
+            notes = removal_notes([result.chunk.content for result in results])
+
             # Format prompt — use conversational template when history is present
             context = self._retriever.format_context(results, numbered=True)
 
             # Layer 3: Harden context assembly (before template formatting)
             resolved_system_prompt = self._template.resolve_system_prompt(system_prompt)
             if self._context_assembler.enabled:
-                context = self._context_assembler.wrap_context(context)
+                context = self._context_assembler.wrap_context(context, remind=True)
                 resolved_system_prompt = self._context_assembler.harden_system_prompt(resolved_system_prompt)
 
             if history:
@@ -654,7 +659,7 @@ class RAGPipeline:
 
             # Layer 4: Validate output for injection influence (parity with query())
             validation_result = self._output_validator.validate_response(answer, question, context)
-            stream.set_validation(validation_result.passed, validation_result.warnings)
+            stream.set_validation(validation_result.passed, [*validation_result.warnings, *notes])
             if not validation_result.passed:
                 logger.warning("Output validation failed for stream query: %s", validation_result.warnings)
 

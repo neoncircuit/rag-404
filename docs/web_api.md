@@ -78,6 +78,7 @@ The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page 
 
 - `Source` = `{"index": 1, "filename": "case.pdf", "page": 3, "score": 0.57, "snippet": "first 500 characters", "ocr_backend": null}`. `index` matches the `[1]` in the answer. File paths on disk are never sent.
 - `refusal` covers only the pipeline's own checks: too little evidence (`low_confidence`), or a question refused by the question guard (`blocked_question`, only with `security.query.refuse_injection`). When the model itself says the context has no answer, that is normal answer text.
+- `validation.warnings` with `passed: true` are notes for the user, for example that parts of a document or instructions to an AI were left out.
 - **Layer 4 runs after the text has been shown**. If `validation.passed` is false, the page must show the warning on that answer.
 - If the check did not run, `passed` is false and a warning says so. It is never reported as passed.
 - The server is free again before `done` or `error` is sent, so the page can ask the next question at once.

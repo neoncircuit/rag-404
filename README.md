@@ -57,6 +57,7 @@ All features are config-driven and **disabled by default**. In the [legal baseli
 | Document Summarization | `src/rag/pipeline.py` | Map-reduce summary over all chunks of a document |
 | Stateful RAG | `src/rag/pipeline.py` | Include conversation history in generation prompts |
 | Question Guard (off by default) | `src/rag/question_guard.py` | Refuse questions that order the model to ignore its sources |
+| Document Guard (off by default) | `src/rag/document_guard.py` | Remove sentences in documents that give orders to an AI, and tell the user |
 | Prompt Injection Defense | `src/rag/input_sanitizer.py` | Strip injection patterns from user queries and document content |
 | Faithful Generation Defaults | `config/prompt_templates.yaml`, `src/rag/pipeline.py` | Hardened system prompt with source citations; default temperature `0.2` |
 | Recursive Chunking | `src/rag/chunker.py` | Split by paragraph→sentence→word hierarchy |

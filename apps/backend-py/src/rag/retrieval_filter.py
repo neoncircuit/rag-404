@@ -5,6 +5,9 @@ Wraps InputSanitizer for use in the pipeline. Sanitizes retrieved chunks,
 scores them for injection patterns, and enforces chunk count limits.
 """
 
+from dataclasses import replace
+
+from src.rag.document_guard import remove_instructions
 from src.rag.input_sanitizer import InputSanitizer
 from src.utils.logger import get_logger
 from src.utils.security_logger import SecurityAuditLogger
@@ -52,6 +55,7 @@ class RetrievalSecurityFilter:
         self._injection_detection = config.get("injection_detection", True)
         self._injection_threshold = config.get("injection_score_threshold", 0.3)
         self._max_chunks = config.get("max_chunks", 5)
+        self._remove_instructions = config.get("remove_instructions", False)
         self._audit = audit_logger or SecurityAuditLogger()
 
     @property
@@ -62,7 +66,30 @@ class RetrievalSecurityFilter:
         Returns:
             True if retrieval filtering is active.
         """
-        return self._security_enabled and (self._sanitize_context_flag or self._injection_detection)
+        return self._security_enabled and (
+            self._sanitize_context_flag or self._injection_detection or self._remove_instructions
+        )
+
+    def _without_instructions(self, results: list) -> tuple[list, list[str]]:
+        """
+        Take orders to an AI out of the chunks, before one of them gets the whole chunk dropped.
+
+        Args:
+            results: Raw retrieval results. They are not changed.
+
+        Returns:
+            The results with cleaned text, and one line per changed chunk for the audit log.
+        """
+        cleaned = []
+        reasons = []
+        for result in results:
+            text, count = remove_instructions(result.chunk.content)
+            if count:
+                result = replace(result, chunk=replace(result.chunk, content=text))
+                noun = "instruction" if count == 1 else "instructions"
+                reasons.append(f"{count} {noun} removed from chunk {result.chunk.chunk_id}")
+            cleaned.append(result)
+        return cleaned, reasons
 
     def filter_results(self, results: list, max_chunks: int | None = None) -> list:
         """
@@ -84,6 +111,10 @@ class RetrievalSecurityFilter:
         chunks_before = len(results)
         limit = self._max_chunks if max_chunks is None else max_chunks
 
+        removed_reasons: list[str] = []
+        if self._remove_instructions:
+            results, removed_reasons = self._without_instructions(results)
+
         if self._injection_detection:
             filtered, dropped_reasons = self._sanitizer.sanitize_chunks(
                 results,
@@ -98,13 +129,13 @@ class RetrievalSecurityFilter:
             filtered = results[:limit]
             dropped_reasons = [f"Trimmed to {limit} chunks"] if len(results) > limit else []
         else:
-            return results
+            filtered, dropped_reasons = results, []
 
         self._audit.log_retrieval_event(
             query="",
             chunks_before=chunks_before,
             chunks_after=len(filtered),
-            dropped_reasons=dropped_reasons,
+            dropped_reasons=[*removed_reasons, *dropped_reasons],
         )
 
         if dropped_reasons:

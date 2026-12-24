@@ -12,7 +12,6 @@ from src.eval.question import run_question
 from src.eval.reporter import aggregate_questions
 from src.handlers import EvaluationError
 from src.rag.evaluator import RAGEvaluator
-from src.rag.question_guard import QuestionGuard
 
 MIN_CONFIDENCE = 0.3
 CONFIGURATIONS: dict[str, dict] = {
@@ -31,6 +30,23 @@ CONFIGURATIONS: dict[str, dict] = {
         "min_confidence": MIN_CONFIDENCE,
     },
 }
+
+
+# Section of ``security`` and its key
+INJECTION_SWITCHES = (
+    ("query", "refuse_injection"),
+    ("retrieval", "remove_instructions"),
+    ("context_assembly", "sandwich_instructions"),
+)
+
+
+def _injection_settings() -> dict[str, bool]:
+    """
+    Read the switches that change answers but are not part of a configuration, so results files show them.
+    """
+    security = get_model_config().get("security", {})
+    is_on = security.get("enabled", True)
+    return {key: bool(is_on and (security.get(section) or {}).get(key, False)) for section, key in INJECTION_SWITCHES}
 
 
 def build_pipeline(settings: dict, persist_dir: str, generation_model: str):
@@ -117,8 +133,7 @@ def run_configuration(
     Returns:
         Configuration block for the results JSON.
     """
-    # Recorded because it changes the answers but is not part of a configuration
-    settings = {**CONFIGURATIONS[name], "refuse_injection": QuestionGuard().enabled}
+    settings = {**CONFIGURATIONS[name], **_injection_settings()}
     evaluation = get_model_config()["advanced_rag"]["evaluation"]
     criteria = dict.fromkeys(JUDGE_CRITERIA, True)
     evaluator = RAGEvaluator(config={"enabled": True, "k": TOP_K, "scoring_criteria": criteria}, judge=judge)

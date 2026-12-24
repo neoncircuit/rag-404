@@ -15,7 +15,16 @@ from src.utils.logger import get_logger
 logger = get_logger(__name__)
 
 SCHEMA_VERSION = 1
-SETTINGS = ("chunk_strategy", "use_hybrid", "use_hyde", "use_reranking", "refuse_injection", "min_confidence")
+SETTINGS = (
+    "chunk_strategy",
+    "use_hybrid",
+    "use_hyde",
+    "use_reranking",
+    "refuse_injection",
+    "remove_instructions",
+    "sandwich_instructions",
+    "min_confidence",
+)
 
 
 def _measures(block: dict) -> dict:

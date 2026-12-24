@@ -154,14 +154,14 @@ security:
     sanitize_context: true
     injection_detection: true
     injection_score_threshold: 0.3
+    remove_instructions: false  # take sentences that give orders to an AI out of the text, with a note to the user
     max_chunks: 5
 
   # Layer 3: Context assembly hardening
   context_assembly:
     delimiter_tags: true
     security_framing: true
-    sandwich_instructions: true
-    max_context_chars: 15000
+    sandwich_instructions: false  # repeat the rules after the document text (questions only)
 
   # Layer 4: Output validation
   output:

@@ -2,13 +2,9 @@
 Context assembly hardening for prompt injection defense.
 
 Wraps retrieved content in delimiter tags, prepends security framing,
-and sandwiches system instructions before AND after the context to prevent
-the LLM from following injected instructions in retrieved documents.
+and can repeat the instructions after the context, to prevent the LLM
+from following injected instructions in retrieved documents.
 """
-
-from src.utils.logger import get_logger
-
-logger = get_logger(__name__)
 
 
 class ContextAssembler:
@@ -50,8 +46,7 @@ class ContextAssembler:
 
         self._delimiter_tags = config.get("delimiter_tags", True)
         self._security_framing = config.get("security_framing", True)
-        self._sandwich = config.get("sandwich_instructions", True)
-        self._max_context_chars = config.get("max_context_chars", 15000)
+        self._sandwich = config.get("sandwich_instructions", False)
 
     @property
     def enabled(self) -> bool:
@@ -63,24 +58,28 @@ class ContextAssembler:
         """
         return self._security_enabled
 
-    def wrap_context(self, context: str) -> str:
+    def wrap_context(self, context: str, remind: bool = False) -> str:
         """
         Wrap context in delimiter tags.
 
         Args:
             context: The formatted context string from retrieval.
+            remind: Repeat the rules after the context, if ``sandwich_instructions`` is on. For questions only:
+                the reminder names the user's question, which a summary does not have.
 
         Returns:
             Context wrapped in delimiter tags.
         """
+        reminder = self._prompt_config.get("instruction_reinforcement", "").strip()
+        ending = f"\n\n{reminder}" if remind and self._sandwich and reminder else ""
         if not self._delimiter_tags:
-            return context
+            return f"{context}{ending}"
 
         wrapper = self._prompt_config.get("context_wrapper", {})
         open_tag = wrapper.get("open_tag", '<retrieved_content source="untrusted">')
         close_tag = wrapper.get("close_tag", "</retrieved_content>")
 
-        return f"{open_tag}\n{context}\n{close_tag}"
+        return f"{open_tag}\n{context}\n{close_tag}{ending}"
 
     def harden_system_prompt(self, system_prompt: str) -> str:
         """
@@ -100,47 +99,3 @@ class ContextAssembler:
             return system_prompt
 
         return f"{framing.strip()}\n\n{system_prompt}"
-
-    def assemble_prompt(
-        self,
-        system_prompt: str,
-        context: str,
-        query: str,
-        formatted_prompt: str,
-    ) -> str:
-        """
-        Assemble the final prompt with all hardening applied.
-
-        Sandwiches system instructions before AND after context,
-        wraps context in delimiter tags, and applies security framing.
-
-        Args:
-            system_prompt: Original system prompt.
-            context: Retrieved context string.
-            query: User's question.
-            formatted_prompt: The already-formatted prompt from RAGPromptTemplate.
-
-        Returns:
-            Hardened prompt ready for the LLM.
-        """
-        if not self.enabled:
-            return formatted_prompt
-
-        # Truncate context if needed
-        if len(context) > self._max_context_chars:
-            context = context[: self._max_context_chars - 3] + "..."
-            logger.debug(f"Context truncated to {self._max_context_chars} chars")
-
-        hardened = self.harden_system_prompt(system_prompt)
-        wrapped = self.wrap_context(context)
-
-        if self._sandwich:
-            reinforcement = self._prompt_config.get("instruction_reinforcement", "")
-            hardened = f"{hardened}\n\n{wrapped}"
-            if reinforcement:
-                hardened = f"{hardened}\n\n{reinforcement.strip()}"
-            hardened = f"{hardened}\n\nQuestion: {query}\n\nAnswer:"
-        else:
-            hardened = f"{hardened}\n\n{wrapped}\n\nQuestion: {query}\n\nAnswer:"
-
-        return hardened

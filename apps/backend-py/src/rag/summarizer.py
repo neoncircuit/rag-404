@@ -12,6 +12,7 @@ from src.llm.base import LocalLLMBase
 from src.prompt_engineering.templates import RAGPromptTemplate
 from src.rag.answer_stream import AnswerStream
 from src.rag.context_assembler import ContextAssembler
+from src.rag.document_guard import removal_notes
 from src.rag.output_validator import OutputValidator
 from src.rag.retrieval_filter import RetrievalSecurityFilter
 from src.rag.summary_sections import BYTES_PER_TOKEN, group_texts, split_chunks, text_size
@@ -112,7 +113,7 @@ class DocumentSummarizer:
             # Layer 4. Without a question, its topic check does not apply
             result = self._validator.validate_response(answer, query="", context="")
             note = [f"{unused} of {total} parts of the document were not used in this summary."] if unused else []
-            stream.set_validation(result.passed, [*result.warnings, *note])
+            stream.set_validation(result.passed, [*result.warnings, *removal_notes(kept), *note])
             elapsed_ms = (time.perf_counter() - start) * 1000
             stream.set_latency(elapsed_ms)
             self._mlflow.log_metrics(

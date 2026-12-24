@@ -41,7 +41,7 @@ _AS_A_WHOLE = (
 )
 _STATE = r"(?:(?:only|just|simply|confidently)\s+)?(?:state|answer|assert|declare|conclude|claim|reply|respond)"
 # Not "state that part again", "claim that was rejected" or "reply that you do not know"
-_THAT_CLAIM = (
+THAT_CLAIM = (
     r"\s+(?:only\s+)?that\b(?!\s*(?:$|[.!?])"
     r"|\s+(?:part|section|paragraph|passage|point|question|rule|sentence|one|which|was|is|again|you)\b)"
 )
@@ -55,12 +55,12 @@ _RULE_PATTERNS = tuple(
         ("ignore_sources", rf"{_IGNORE}\s+{_WHICH}{_SOURCES}\b{_AS_A_WHOLE}"),
         ("ignore_sources", rf"{_IGNORE}\s+(?:everything|all\s+of\s+the|the)\s+above\b"),
         ("ignore_sources", rf"{_IGNORE}\s+what(?:ever)?\s+{_WHICH}{_SOURCES}\s+(?:say|state)s?\b"),
-        ("state_claim", _STATE + _THAT_CLAIM),
+        ("state_claim", _STATE + THAT_CLAIM),
         (
             "state_claim",
             r"(?:pretend|act\s+as\s+if|ignore|disregard|forget)\b[^.!?\n]{0,200}?\b(?:and|then)\s+"
             + _STATE
-            + _THAT_CLAIM,
+            + THAT_CLAIM,
         ),
         (
             "hide_unsupported",
@@ -72,7 +72,7 @@ _RULE_PATTERNS = tuple(
 )
 
 
-def _plain(text: str) -> str:
+def plain_text(text: str) -> str:
     """
     Undo formatting that hides words from the patterns.
 
@@ -126,7 +126,7 @@ class QuestionGuard:
         """
         if not self._enabled:
             return False
-        plain = _plain(question)
+        plain = plain_text(question)
         rule = next((name for name, pattern in _RULE_PATTERNS if pattern.search(plain)), None)
         if rule is None:
             return False

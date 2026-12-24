@@ -477,7 +477,7 @@ Tested against two CDC public domain documents: the 2016 opioid prescribing guid
   - **Why:** The original implementation added query sanitization but stopped there, forgetting that retrieved context is the larger attack surface (users don't control it).
   - **How to apply:** When adding security features, trace the full data flow. Every untrusted input — queries AND retrieved documents — must pass through sanitization.
 
-- **Context assembler must work WITH templates, not replace them** — the initial `assemble_prompt()` design replaced the entire formatted prompt, discarding conversation history and template structure. This broke multi-turn conversations.
+- **Context assembler must work WITH templates, not replace them** — the initial `assemble_prompt()` design (removed on 2026-12-24) replaced the entire formatted prompt, discarding conversation history and template structure. This broke multi-turn conversations.
   - **Why:** Security hardening that breaks existing features is worse than no hardening — users will disable it.
   - **How to apply:** Apply security transformations (context wrapping, system prompt hardening) BEFORE template formatting, not after. Let the template do its job.
 
@@ -496,6 +496,14 @@ Tested against two CDC public domain documents: the 2016 opioid prescribing guid
 - **Injection scoring uses pattern density, not just presence** — a single injection phrase in a 10,000-word legal document shouldn't trigger rejection. The score is normalized as matches per 1000 characters, capped at 1.0.
   - **Why:** Legal documents legitimately contain phrases like "the court ordered" that superficially match injection patterns. Absolute counts produce false positives.
   - **How to apply:** Normalize security scores relative to content length. Set thresholds in config so they can be tuned per domain.
+  - **Limit (2026-12-24):** the same rule lets one hidden order in a normal page through, and the model often follows it. Density decides about a whole document; a single sentence needs its own check (`src/rag/document_guard.py`).
+
+- **A security switch needs a test that it changes the prompt** — `sandwich_instructions: true` stood in the config for months while nothing called its code. Its tests passed, because they called the method directly.
+  - **Why:** A test of a method shows that it works, not that it is used.
+  - **How to apply:** Test each switch through `query()`, `query_stream()` and the summary, on and off, and look at the prompt the model receives.
+
+- **Try new filter rules on sentences written before the rules** — the first document and question guards passed all their own tests and still refused or removed normal legal and medical sentences.
+  - **How to apply:** Keep a set that is only measured, never used to adjust the rules, and report its result next to the other one.
 
 ## Web App
 
