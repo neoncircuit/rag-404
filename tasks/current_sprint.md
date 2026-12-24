@@ -13,6 +13,7 @@
 Each entry maps to a folder in `tasks/active/`.
 
 - [x] Judge answers against the expected notes (`sprints/sprint-003/tasks/p2-judge-reference/`)
+- [x] Refuse questions that tell the model to ignore its sources (`sprints/sprint-003/tasks/p2-injection-guard/`)
 
 ## Constraints
 
