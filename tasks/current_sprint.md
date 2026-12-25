@@ -17,7 +17,7 @@ In this order. A task has no folder until the planner creates it with `new-task.
 - [x] Prepare the demo with one command (`sprints/sprint-004/tasks/p3-prepare-demo/`)
 - [x] Demo script (`sprints/sprint-004/tasks/p3-demo-script/`)
 - [x] Keep file paths out of answers (`sprints/sprint-004/tasks/p2-source-name/`)
-- [ ] `p3-compare-mode` — one question, `basic` and `full` side by side in the web app: answer, sources with page and score, time taken. Not needed for the demo script; when it is done, the script gets a step for it
+- [x] Compare mode (`sprints/sprint-004/tasks/p3-compare-mode/`)
 - [ ] `p3-backup-recording` — James records a full run as a fallback
 
 ## Constraints
