@@ -15,7 +15,7 @@ Each entry maps to a folder in `tasks/active/`.
 In this order. A task has no folder until the planner creates it with `new-task.sh`; the planner then replaces its line here.
 
 - [x] Prepare the demo with one command (`sprints/sprint-004/tasks/p3-prepare-demo/`)
-- [ ] `p3-demo-script` — `docs/demo_script.md` (mermaid): factual question with sources → out-of-scope refusal → injection blocked (audit log) → `basic` and `full` on the results page → Wi-Fi off, still answers. Every step is run on the real model first
+- [x] Demo script (`sprints/sprint-004/tasks/p3-demo-script/`)
 - [ ] `p3-compare-mode` — one question, `basic` and `full` side by side in the web app: answer, sources with page and score, time taken. Not needed for the demo script; when it is done, the script gets a step for it
 - [ ] `p3-backup-recording` — James records a full run as a fallback
 
