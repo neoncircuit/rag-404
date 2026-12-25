@@ -203,7 +203,8 @@ class Retriever:
         Args:
             results: List of retrieval results.
             max_chars: Maximum characters for the combined context.
-            numbered: Whether to number each source.
+            numbered: Whether to number each source. File names are left out: answers repeated the
+                paths of uploads, and no safety layer checks a name for orders to the model.
 
         Returns:
             Formatted context string.
@@ -223,8 +224,7 @@ class Retriever:
                     break
 
             if numbered:
-                source = result.chunk.metadata.get("source", "Unknown")
-                parts.append(f"[{i + 1}] (Source: {source})\n{content}")
+                parts.append(f"[{i + 1}]\n{content}")
             else:
                 parts.append(content)
 

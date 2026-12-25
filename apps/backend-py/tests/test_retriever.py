@@ -83,8 +83,7 @@ class TestRetriever:
         ]
 
         context = Retriever.format_context(results, numbered=True)
-        assert "[1]" in context
-        assert "a.txt" in context
+        assert context == "[1]\nFirst chunk"
 
     def test_format_context_max_chars(self):
         results = [

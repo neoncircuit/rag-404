@@ -539,6 +539,14 @@ Tested against two CDC public domain documents: the 2016 opioid prescribing guid
   - **Why:** The query rewriter sometimes turned new questions back into the refused one. Fake pipelines have no rewriter, and single questions never reach it.
   - **How to apply:** Before a demo, ask at least four questions in one chat, with a refusal in the middle and a normal question after it.
 
+- **Tests of waiting need their own clock**: a test for `scripts/prepare_demo.py` passed on Linux and macOS and failed on Windows in CI.
+  - **Why:** It allowed 0.2 seconds of real time, and Windows needs about 2 seconds to refuse a connection to a closed port.
+  - **How to apply:** Replace the clock and the pause in the test, and count the pauses. A CI run counts as passed only when its result says so, not when the command that watched it has ended.
+
+- **The model repeats whatever is in its prompt**: answers about uploaded documents sometimes ended with `(Source: /tmp/tmpab12.pdf)` (fixed in `p2-source-name`).
+  - **Why:** The API removed paths from everything it sent itself, but the context given to the model still named the stored file. The tests used fake answers, so they could not show it.
+  - **How to apply:** Test the finished prompt, not only the reply. Leave file names out of it too: whoever names a file writes that text, and no safety layer checks it. The page lists the file next to the number.
+
 - **The page must say what it acts on**: after a restart of the API, a question about one client could be sent to another collection together with earlier messages (fixed in `p5-collection-guard`).
   - **Why:** The open collection is state of the server. The page learns of a change only at its next status read, so the first request after a change still belonged to the old collection.
   - **How to apply:** When a request depends on server state, send the value the user sees and let the server refuse a mismatch while it holds the lock. Test it with a second tab and with a restart.

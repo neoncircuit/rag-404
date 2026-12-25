@@ -127,10 +127,9 @@ Switch Wi-Fi on again.
 ## Known limits, if they ask
 
 - **Broad questions are weak.** Correctness for analytical questions is about 2 of 5. Do not offer "ask it anything".
-- **Do not improvise with "Who was the plaintiff?"** The answer often leaves out the name.
+- **Do not improvise with "Who was the plaintiff?"** The answer leaves out the name, or says that it is not given.
 - **One article and 19 questions** are a small test. It shows direction, not proof.
 - **A cloud model judged this one evaluation** of a public article. The app itself never uses one.
-- **Rarely, an answer ends with a temporary file path** such as `/tmp/tmpab12.pdf`. The path is only on this computer. It is a known fault (`p2-source-name`).
 - **No certification.** The project shows an architecture, see [privacy.md](privacy.md).
 
 ## After the demo
@@ -145,7 +144,7 @@ ollama stop qwen2.5:7b
 
 On 2026-12-25 with `qwen2.5:7b`, through the API of the real app:
 
-- 10 complete chats with these four questions in this order, Domain **Legal**: 40 of 40 as described above. With Domain **Default** the answers were right as well, but 3 of the 40 replies showed a file path.
+- 10 complete chats with these four questions in this order, Domain **Legal**: 40 of 40 as described above. With Domain **Default** the answers were right as well. Both were repeated after the text given to the model changed (`p2-source-name`), with the same result.
 - One walk through all steps in Chromium. The page asked no other host for anything.
 - Question 5 with the app, Ollama and the browser in a network with only `127.0.0.1`, including the start of the app. Switching off Wi-Fi in Windows was not tried, so rehearse that once.
 
