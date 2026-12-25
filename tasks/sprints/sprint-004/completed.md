@@ -5,11 +5,11 @@ live in `tasks/` beside this file.
 
 | Date | Task | What shipped | Verified by |
 | --- | --- | --- | --- |
-| <YYYY-MM-DD> | <task-slug> | <summary> | <command or check> |
+| 2026-12-25 | p3-prepare-demo | `./run.sh --demo` starts the app, opens a separate `demo` collection with the sample article, loads the models and keeps them loaded | `make check` exits 0 (1010 and 207 passed), `pnpm e2e` (16 passed); real launcher with `qwen2.5:7b` on a temporary store; PASS, built and reviewed in the same session |
 
 ## Not Completed
 
 Anything started but not finished, with the reason. Carried-over items should appear
 in the next sprint.
 
-- <task-slug> — <reason>
+- None so far
