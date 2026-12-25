@@ -208,6 +208,8 @@ fi
 info "Launching the web app at http://127.0.0.1:$WEB_PORT"
 cd "$BACKEND_ROOT"
 if [[ "$DEMO" == true ]]; then
+    # For this start only, so the demo can show a refused question. The config file stays as it is
+    export REFUSE_INJECTION=true
     # Waits for the app, which replaces this shell below
     "$VENV_PYTHON" scripts/prepare_demo.py --starting &
 fi

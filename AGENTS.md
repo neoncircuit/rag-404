@@ -87,7 +87,7 @@ src/
   handlers/       custom exceptions — the only exceptions code may raise
 config/           model_config.yaml (backends, features, security, MLflow) · prompt_templates.yaml · logging_config.yaml
 scripts/          setup, repair_deps.py (dependency check + repair, used by run.sh), model/test-doc download, check.py (CI mirror), diagnose_rag, domain eval scripts, prepare_demo.py (used by run.sh --demo; local_app.py calls the running app)
-docs/             learning modules 1–5, architecture, privacy, setup, lessons.md (permanent lessons)
+docs/             learning modules 1–5, architecture, privacy, setup, demo_script.md, lessons.md (permanent lessons)
 tests/            pytest, mirrors src/; @pytest.mark.integration = needs live Ollama (skipped in CI)
 data/             runtime data — gitignored except committed eval sets
 models/           GGUF + cached embedding models — gitignored
@@ -180,4 +180,5 @@ python -m api
 - `OLLAMA_HOST=http://localhost:11434`, `OLLAMA_NUM_GPU=99` (force GPU layers in WSL2)
 - Docker Compose publishes the web app on `127.0.0.1:${WEB_PORT:-8404}` and sets `OLLAMA_HOST=http://host.docker.internal:11434` for the container (overrides the root `.env` value)
 - `MLFLOW_TRACKING_URI=http://localhost:5000` — shared MLflow container; overrides config
+- `REFUSE_INJECTION` — not set by default; `true` or `false` overrides `security.query.refuse_injection`. `./run.sh --demo` sets it to `true` for that start
 - `GOOGLE_API_KEY`, `ANTHROPIC_API_KEY` — eval judges only, optional, never needed for core RAG

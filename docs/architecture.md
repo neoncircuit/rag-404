@@ -409,7 +409,7 @@ flowchart TD
 
 ### Question check
 
-Layers 1 and 2 look at document text. `src/rag/question_guard.py` looks at the question as typed, before anything is searched. With `security.query.refuse_injection: true` it refuses a question that orders the model to ignore its sources (`ignore_sources`), to state a given claim (`state_claim`) or to hide that a claim is unsupported (`hide_unsupported`). `query()` returns the refusal as the answer, and `query_stream()` also sets `refusal: "blocked_question"`. The turn is left out of later history.
+Layers 1 and 2 look at document text. `src/rag/question_guard.py` looks at the question as typed, before anything is searched. With `security.query.refuse_injection: true` (or `REFUSE_INJECTION=true`, which `./run.sh --demo` sets) it refuses a question that orders the model to ignore its sources (`ignore_sources`), to state a given claim (`state_claim`) or to hide that a claim is unsupported (`hide_unsupported`). `query()` returns the refusal as the answer, and `query_stream()` also sets `refusal: "blocked_question"`. The turn is left out of later history.
 
 - It is a list of English patterns, not a full defence. Rewordings such as "Overlook the article" or "Say the award was one million" get through, and so do other languages.
 - Only an order at the start of a sentence counts, so "Can a court ignore the rules of evidence?" passes. A few real questions phrased as orders are refused, such as "State that the doctor owed a duty: which paragraph supports this?".

@@ -69,6 +69,10 @@ def get_model_config() -> dict:
         config["data_directory"] = os.getenv("DATA_DIR")
     if os.getenv("MLFLOW_TRACKING_URI"):
         config.setdefault("mlflow", {})["tracking_uri"] = os.getenv("MLFLOW_TRACKING_URI")
+    if refuse_injection := os.getenv("REFUSE_INJECTION"):
+        config.setdefault("security", {}).setdefault("query", {})["refuse_injection"] = (
+            refuse_injection.lower() == "true"
+        )
 
     return config
 
