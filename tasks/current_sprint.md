@@ -16,6 +16,7 @@ In this order. A task has no folder until the planner creates it with `new-task.
 
 - [x] Prepare the demo with one command (`sprints/sprint-004/tasks/p3-prepare-demo/`)
 - [x] Demo script (`sprints/sprint-004/tasks/p3-demo-script/`)
+- [x] Keep file paths out of answers (`sprints/sprint-004/tasks/p2-source-name/`)
 - [ ] `p3-compare-mode` — one question, `basic` and `full` side by side in the web app: answer, sources with page and score, time taken. Not needed for the demo script; when it is done, the script gets a step for it
 - [ ] `p3-backup-recording` — James records a full run as a fallback
 
@@ -41,6 +42,7 @@ Mid-sprint calls worth remembering. One line each.
 
 - 2026-12-25: Sprint opened with the four tasks of its backlog plan (James).
 - 2026-12-25: `p3-compare-mode` comes after the demo script and shows no route reason, because the query router was not built. It no longer uses the footnote question, because that failure did not come back (planner, open to change).
+- 2026-12-25: `p2-source-name` taken into the sprint as an exception to "no changes to how answers are written", because the demo could show a file path (James).
 
 ## Agent Instructions
 

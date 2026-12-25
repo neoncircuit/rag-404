@@ -7,6 +7,7 @@ live in `tasks/` beside this file.
 | --- | --- | --- | --- |
 | 2026-12-25 | p3-prepare-demo | `./run.sh --demo` starts the app, opens a separate `demo` collection with the sample article, loads the models and keeps them loaded | `make check` exits 0 (1010 and 207 passed), `pnpm e2e` (16 passed); real launcher with `qwen2.5:7b` on a temporary store; PASS, built and reviewed in the same session |
 | 2026-12-25 | p3-demo-script | `docs/demo_script.md`: five tested steps for about 5 minutes; `./run.sh --demo` also switches the question guard on | `make check` exits 0 (1017 and 207 passed); 10 of 10 chats right with `qwen2.5:7b`, browser walk, one run without network; PASS, written and reviewed in the same session |
+| 2026-12-25 | p2-source-name | The model no longer reads file paths or names, so answers cannot repeat them; also a demo test that failed on Windows in CI | `make check` exits 0 (1020 and 207 passed); 57 checked answers before and after with `qwen2.5:7b`, 0 of 214 trial answers with a path; PASS, written and reviewed in the same session |
 
 ## Not Completed
 
