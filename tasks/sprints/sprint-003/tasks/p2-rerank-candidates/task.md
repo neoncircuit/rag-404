@@ -41,4 +41,4 @@ With re-ranking on, the search fetches `reranker.max_candidates` (20) chunks and
 
 ## Outcome
 
-The re-ranker chooses from 20 chunks. In three runs, `full` told the right case in every summary, credited the *Caparo* test correctly, and found the pages for analytical questions about as often as `basic` (recall 0.64 and 0.68, before 0.50). Re-ranking stays off by default.
+The re-ranker chooses from 20 chunks. In three runs, `full` told the right case in every summary, credited the *Caparo* test correctly, and found the pages for analytical questions about as often as `basic` (recall 0.65 and 0.68, before 0.50). Re-ranking stays off by default.

@@ -12,9 +12,11 @@ Closed 2026-12-24. See `sprints/sprint-002/sprint.md`.
 
 ## Sprint 003 — Candidate fixes, chosen by data
 
-Opened 2026-12-24. `p2-judge-reference` is done. The legal baseline was run again with it on 2026-12-24 (`docs/lessons.md`). The tasks below still wait here.
+Closed 2026-12-25, goal partly met. See `sprints/sprint-003/sprint.md`.
 
-Goal: `full` stops losing to `basic`, the *Caparo* and injection failures from the legal baseline are fixed without any category regressing, and per-domain defaults are justified by results JSON. The old 5→1 footnote failure did not reproduce (`docs/lessons.md`, Legal Baseline).
+## Left over from Sprint 003 — no sprint yet
+
+Goal: `full` finds at least as many pages as `basic`, and per-domain defaults are justified by results JSON. The old 5→1 footnote failure did not reproduce (`docs/lessons.md`, Legal Baseline).
 
 - [ ] `p2-medical-golden` — moved from sprint-001. James saves the three CDC PDFs in `data/samples/`; draft 15–20 rows, James verifies, then run the medical baseline (`basic`, `full`, three times). Brief: "Medical half" in `sprints/sprint-001/tasks/p1-golden-sets/task.md`. Must finish before `p2-fix-eval`, which needs both domains
 - [ ] `p2-pdf-eval-fixtures` — add PDF-sourced golden items, including the SJLS footnote-adjacent case, plus one table PDF and one scanned-page PDF; update the eval runner to ingest PDFs and log results JSON

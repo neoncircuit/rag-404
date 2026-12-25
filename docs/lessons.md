@@ -319,7 +319,7 @@ Mean of three runs each, `qwen2.5:7b`. Before: the three runs in the section abo
 
 | Measure | Basic | Full before | Full after |
 |---|:---:|:---:|:---:|
-| Analytical, recall@5 (pages) | 0.68 | 0.50 | 0.64 |
+| Analytical, recall@5 (pages) | 0.68 | 0.50 | 0.65 |
 | Analytical, nDCG@5 (pages) | 0.67 | 0.45 | 0.65 |
 | Factual, recall@5 (pages) | 1.00 | 1.00 | 1.00 |
 | Out of scope, refused | 0.92 | 1.00 | 1.00 |
@@ -327,6 +327,7 @@ Mean of three runs each, `qwen2.5:7b`. Before: the three runs in the section abo
 - **Three failures of `full` are gone in all three runs:** the summary no longer tells the *Ochoa* case, the three-stage test is credited to *Caparo*, and the author's position is right. Claude read the answers; James has not checked them.
 - **`full` still does not beat `basic` at finding pages.** `legal-recon-principles` is still wrong.
 - **How to apply:** test that a setting changes what a step receives. The limit of 20 had a test, but only for the re-ranker on its own.
+- **Finding more pages does not always give better answers.** Two later trials, joining text across pages and giving the model more text around each passage, each fixed one answer and broke another, so neither was built (`tasks/todo.md`). Read the answers before keeping a retrieval change.
 
 ## Legal Baseline (2026-12-22)
 

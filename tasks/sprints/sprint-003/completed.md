@@ -16,4 +16,5 @@ live in `tasks/` beside this file.
 Anything started but not finished, with the reason. Carried-over items should appear
 in the next sprint.
 
-- None so far
+- None of the five listed tasks.
+- Tried on 2026-12-25 and not built, because the answers got worse: `p2-cross-page-chunking`, `p2-passage-context`. Results are beside both tasks in `tasks/todo.md`.
