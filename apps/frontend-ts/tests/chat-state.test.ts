@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildHistory, chatReducer, type Exchange } from "../lib/chat-state";
 
 function exchange(id: number, answer: string, state: Exchange["state"] = "done"): Exchange {
-  return { id, question: `q${id}`, summaryOf: null, progress: null, answer, sources: [], state, refusal: null, validation: null, error: null };
+  return { id, question: `q${id}`, summaryOf: null, progress: null, answer, sources: [], state, refusal: null, validation: null, latencyMs: null, error: null };
 }
 
 describe("chat state", () => {

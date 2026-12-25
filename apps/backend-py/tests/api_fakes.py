@@ -111,6 +111,8 @@ class FakeServices:
 
     def __init__(self, script: Script = good_answer) -> None:
         self.pipeline = FakePipeline(script)
+        self.full = FakePipeline(script)
+        self.is_compare_ready = False
         self.store = FakeStore()
         self.error: Exception | None = None
         self.warmed_up = threading.Event()
@@ -129,6 +131,9 @@ class FakeServices:
         if self.error:
             raise self.error
         return self.pipeline
+
+    def get_full_pipeline(self) -> FakePipeline:
+        return self.full
 
     def list_models(self) -> dict:
         if self.error:
@@ -153,6 +158,7 @@ class FakeServices:
             "model": "qwen2.5:7b",
             "llm_reachable": True,
             "chunks": 4,
+            "compare": self.is_compare_ready,
         }
 
 

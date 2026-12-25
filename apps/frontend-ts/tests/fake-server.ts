@@ -22,7 +22,7 @@ export function openReply() {
   };
 }
 
-export const STATUS = { ready: true, busy: false, backend: "ollama", model: "qwen2.5:7b", llm_reachable: true, chunks: 4, collection: "default", ram: { available_gb: 4, total_gb: 8 }, gpu: null };
+export const STATUS = { ready: true, busy: false, backend: "ollama", model: "qwen2.5:7b", llm_reachable: true, chunks: 4, collection: "default", compare: false, ram: { available_gb: 4, total_gb: 8 }, gpu: null };
 export const SETTINGS = {
   temperature: { default: 0.2, min: 0, max: 1.5 },
   max_tokens: { default: 512, min: 64, max: 2048 },

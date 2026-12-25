@@ -87,6 +87,7 @@ class RAGPipeline:
         n_results: int = 5,
         chunk_strategy: str = "sentences",
         mlflow_client: MLflowClient | None = None,
+        reranker: CrossEncoderReranker | None = None,
     ) -> None:
         """
         Initialize the RAG pipeline.
@@ -101,6 +102,7 @@ class RAGPipeline:
             chunk_strategy: Chunking strategy: "characters", "sentences", "paragraphs",
                 "tokens", "recursive", or "semantic".
             mlflow_client: Optional MLflow tracking client. Created from config if None.
+            reranker: Re-ranker that may be loaded already. Created from config if None.
         """
         self._llm = llm_client
         self._embedding = embedding_client
@@ -112,7 +114,7 @@ class RAGPipeline:
         self._rewriter = QueryRewriter(llm_client)
         self._hyde = HyDETransformer(llm_client)
         self._sanitizer = InputSanitizer()
-        self._reranker = CrossEncoderReranker()
+        self._reranker = reranker or CrossEncoderReranker()
         self._bm25 = BM25Retriever(self._vectorstore)
         self._security_logger = SecurityAuditLogger()
         self._question_guard = QuestionGuard(audit_logger=self._security_logger)

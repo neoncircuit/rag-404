@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Answer } from "../components/Answer";
+import { Compare } from "../components/Compare";
 import { Disclaimer } from "../components/Disclaimer";
 import { Documents } from "../components/Documents";
 import { DomainSelect } from "../components/DomainSelect";
@@ -14,6 +15,7 @@ import { type ApiSettings, getSettings } from "../lib/api";
 import type { ChatDomain } from "../lib/api-types";
 import type { Exchange } from "../lib/chat-state";
 import { useChat } from "../lib/use-chat";
+import { useCompare } from "../lib/use-compare";
 import { useDocuments } from "../lib/use-documents";
 import { useFollow } from "../lib/use-follow";
 import { type Job, useJob } from "../lib/use-job";
@@ -40,24 +42,32 @@ const WAIT_REASONS: Record<Job, string> = {
   model: "Changing the model. You can send your question when this is done.",
 };
 
-type View = "chat" | "results";
-const VIEWS: [View, string][] = [["chat", "Chat"], ["results", "Results"]];
+const COMPARING = "Comparing two answers. You can send your question when this is done.";
+const CHATTING = "The chat is writing an answer. You can send your question when this is done.";
 
-/** The page: the chat with its documents, and the evaluation results. */
+type View = "chat" | "compare" | "results";
+const VIEWS: [View, string][] = [["chat", "Chat"], ["compare", "Compare"], ["results", "Results"]];
+
+/** The page: the chat with its documents, a comparison of the two setups, and the evaluation results. */
 export default function Home() {
   const [settings, setSettings] = useState(FALLBACK);
-  const [view, setView] = useState<View>("chat");
-  const isChat = view === "chat";
+  const [chosenView, setView] = useState<View>("chat");
   const [chosen, setChosen] = useState<ChatDomain | null>(null);
   const domain = chosen ?? settings.domain.default;
   // The collection on the screen. Sent along, because the server may have opened another one
   const known = useRef<string | null>(null);
   const chat = useChat(settings.limits, known);
+  const comparison = useCompare(known);
+  const isAnswering = chat.isAnswering || comparison.isComparing;
   const [changed, setChanged] = useState<ChangedSettings>({});
-  const jobs = useJob(chat.isAnswering);
+  const jobs = useJob(isAnswering);
   const documents = useDocuments(settings.limits, jobs, known);
   const isWaiting = jobs.job !== null;
-  const status = useStatus(chat.isAnswering || isWaiting);
+  const status = useStatus(isAnswering || isWaiting);
+  // An unreachable server says nothing about the copy, so the view stays
+  const canCompare = status ? status.compare : chosenView === "compare";
+  const view = chosenView === "compare" && !canCompare ? "chat" : chosenView;
+  const isChat = view === "chat";
   const look = useLook();
   useFollow(chat.exchanges, chat.exchanges.length, isChat);
 
@@ -73,6 +83,7 @@ export default function Home() {
   const collection = status?.collection ?? null;
   const { reload } = documents;
   const { forget } = chat;
+  const { clear: clearComparison } = comparison;
   useEffect(() => {
     if (collection === null) return;
     const hasChanged = known.current !== null && known.current !== collection;
@@ -80,23 +91,26 @@ export default function Home() {
     if (!hasChanged) return;
     forget();
     const start = async () => {
+      clearComparison();
       await reload();
     };
     void start();
-  }, [collection, forget, reload]);
+  }, [collection, forget, clearComparison, reload]);
 
   const ask = (question: string) => {
-    if (!isWaiting) chat.ask(question, { domain, ...changed });
+    if (!jobs.isBlocked) chat.ask(question, { domain, ...changed });
   };
   const askAgain = ({ summaryOf, question }: Exchange) => {
     if (summaryOf === null) ask(question);
-    else if (!isWaiting) chat.summarise(summaryOf);
+    else if (!jobs.isBlocked) chat.summarise(summaryOf);
   };
+
+  const waitReason = jobs.job && WAIT_REASONS[jobs.job];
 
   return (
     <>
       <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-decor" />
-      <main className="mx-auto flex min-h-screen max-w-3xl flex-col px-4 pt-1">
+      <main className={`mx-auto flex min-h-screen flex-col px-4 pt-1 ${view === "compare" ? "max-w-6xl" : "max-w-3xl"}`}>
         <header className="space-y-3 border-b border-line py-4">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <h1 aria-label="RAG-404" className="text-xl font-semibold">
@@ -106,7 +120,7 @@ export default function Home() {
               Offline: your documents stay on this computer
             </span>
             <nav aria-label="Views" className="ml-auto flex">
-              {VIEWS.map(([name, label]) => (
+              {VIEWS.filter(([name]) => name !== "compare" || canCompare).map(([name, label]) => (
                 <button
                   key={name}
                   type="button"
@@ -120,16 +134,18 @@ export default function Home() {
             </nav>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm">
-            {isChat && (
+            {view !== "results" && (
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <DomainSelect value={domain} options={settings.domain.options} onChange={setChosen} />
-                <button
-                  type="button"
-                  onClick={chat.clear}
-                  className="rounded-look border border-control bg-surface px-3 py-1.5 hover:bg-page"
-                >
-                  New chat
-                </button>
+                {isChat && (
+                  <button
+                    type="button"
+                    onClick={chat.clear}
+                    className="rounded-look border border-control bg-surface px-3 py-1.5 hover:bg-page"
+                  >
+                    New chat
+                  </button>
+                )}
               </div>
             )}
             <StatusLine status={status} />
@@ -141,12 +157,13 @@ export default function Home() {
           <Documents
             documents={documents}
             limits={settings.limits}
-            isAnswering={chat.isAnswering}
+            isAnswering={isAnswering}
             jobs={jobs}
             collection={collection}
             onCollectionOpened={async (name) => {
               known.current = name;
               chat.forget();
+              comparison.clear();
               await documents.reload();
             }}
             onSummarise={chat.summarise}
@@ -162,13 +179,21 @@ export default function Home() {
             <QuestionBox
               limit={settings.limits.question_chars}
               answering={chat.isAnswering}
-              blockedReason={jobs.job && WAIT_REASONS[jobs.job]}
+              blockedReason={comparison.isComparing ? COMPARING : waitReason}
               onAsk={ask}
               onStop={chat.stop}
             />
           </div>
         </div>
-        {!isChat && <Results />}
+        {view === "compare" && (
+          <Compare
+            comparison={comparison}
+            domain={domain}
+            limit={settings.limits.question_chars}
+            blockedReason={chat.isAnswering ? CHATTING : waitReason}
+          />
+        )}
+        {view === "results" && <Results />}
       </main>
     </>
   );

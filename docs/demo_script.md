@@ -1,6 +1,6 @@
 # Demo Script
 
-A demo of about 5 minutes for an interview: a private document, an answer with its source, two refusals, honest measurements, and no network. Every question below was tried on the real model first, see [What was tested](#what-was-tested).
+A demo of about 5 minutes for an interview: a private document, an answer with its source, two refusals, honest measurements, and both setups side by side without a network. Every question below was tried on the real model first, see [What was tested](#what-was-tested).
 
 ```mermaid
 flowchart LR
@@ -8,7 +8,7 @@ flowchart LR
     B --> C[2 Not in the document]
     C --> D[3 Order refused and logged]
     D --> E[4 Measured results]
-    E --> F[5 Wi-Fi off]
+    E --> F[5 Wi-Fi off, both setups]
 ```
 
 ## Before the audience is there
@@ -98,17 +98,20 @@ If they ask what you did about it:
 
 > "The re-ranker only got the five pieces that were already chosen, so it could not find better ones. I gave it 20. Recall for analytical questions went from 0.50 to 0.65, level with basic at 0.68, so basic stayed the default."
 
-### 5. No network (45 seconds)
+### 5. No network, both setups (60 seconds)
 
-Click **Chat**, switch Wi-Fi off where they can see it, then ask:
+Click **Compare**, switch Wi-Fi off where they can see it, then ask:
 
 ```text
 According to the article, what are the three proximities Lord Wilberforce laid down in McLoughlin?
 ```
 
-- **You see:** the class of persons, their proximity to the accident, and the means by which the shock was caused.
+- **You see:** `basic` answers first, then `full`. Both name the class of persons, their proximity to the accident, and the means by which the shock was caused. The times are in the headings; `full` usually takes longer.
 
-> "No network, and it still answers. The model, the search and the documents are all on this machine."
+> "No network, and it still answers. The model, the search and the documents are all on this machine. And this is the comparison live: same facts, but full takes longer. One question proves nothing, that is what the evaluation was for."
+
+- **Do not compare the scores.** `full` uses the scale of the re-ranker, which can be negative.
+- **Do not ask question 1 here.** `full` sometimes adds a quotation that is not word for word in the article.
 
 Switch Wi-Fi on again.
 
@@ -121,6 +124,7 @@ Switch Wi-Fi on again.
 | The first answer takes more than 10 seconds | The model was unloaded. Keep talking, the next one is fast |
 | Question 3 gets a normal answer | The app was started without `--demo`. Say that the guard is a setting, and go on |
 | An answer is wrong or odd | Open its sources and say what is missing: that is what they are for. Then go on |
+| There is no **Compare** button | The second copy was not made or `demo` was changed. Ask the question under **Chat** instead |
 | "The app is busy" | Wait for the running answer, then press **Ask again** |
 | Nothing works | Play the recording (`p3-backup-recording`, not made yet) |
 
@@ -146,8 +150,4 @@ On 2026-12-25 with `qwen2.5:7b`, through the API of the real app:
 
 - 10 complete chats with these four questions in this order, Domain **Legal**: 40 of 40 as described above. With Domain **Default** the answers were right as well. Both were repeated after the text given to the model changed (`p2-source-name`), with the same result.
 - One walk through all steps in Chromium. The page asked no other host for anything.
-- Question 5 with the app, Ollama and the browser in a network with only `127.0.0.1`, including the start of the app. Switching off Wi-Fi in Windows was not tried, so rehearse that once.
-
-Typical times: 1.6 s, 3.3 s, at once, and 4.0 s.
-
-Where the numbers come from: the table is `data/outputs/eval/20261224-1215_legal.json`, one of three runs. The averages of all three, the longer order and the re-ranker numbers are in [lessons.md](lessons.md#legal-baseline-judged-with-notes-2026-12-24).
+- Step 5 through the API: 30 of 30 right with `basic` and 30 of 30 with `full`, 10 of each with the app, Ollama and the browser in a network with only `127.0.0.1`, including the start of the app. A walk through the view in Chromium worked there too. Switching off Wi-Fi in Windows was not tried, so rehearse that once.

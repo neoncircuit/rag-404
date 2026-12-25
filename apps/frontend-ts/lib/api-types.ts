@@ -23,6 +23,16 @@ export interface ChatRequest {
   settings?: ChatSettings;
 }
 
+/** One of the two setups that were evaluated. */
+export type CompareSetup = "basic" | "full";
+
+/** Body of `POST /api/compare`. */
+export interface CompareRequest {
+  question: string;
+  setup: CompareSetup;
+  domain: ChatDomain;
+}
+
 /** A document chunk behind the answer. `index` matches the `[1]` in its text. */
 export interface Source {
   index: number;

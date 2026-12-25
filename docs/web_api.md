@@ -86,6 +86,22 @@ The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page 
 
 **The page shows answers as text with basic formatting only.** No images, raw HTML or clickable links from the model: an image address in an answer could send document text to an outside server.
 
+## Comparing two setups
+
+`POST /api/compare` with `{"question", "setup": "basic" | "full", "domain"}` answers one question with the exact settings of an evaluated setup (`CONFIGURATIONS` in `src/eval/run_config.py`). The reply is the same stream as for a chat question. Nothing else can be set and there is no history, so it answers as it was measured. The page asks `basic`, then `full`.
+
+```mermaid
+flowchart LR
+    Q[Question] --> B[basic: open collection, chunks by sentences]
+    B --> F["full: collection &lt;name&gt;-full, recursive chunks"]
+    F --> S[Both answers side by side]
+```
+
+- `full` was measured with other chunks than the app stores, so the documents are stored a second time in `<name>-full`. `POST /api/compare/documents` adds a file to that copy, with the same request and reply as `POST /api/documents`. Only `./run.sh --demo` calls it; the page does not.
+- The copy must hold exactly the documents of the open collection, all cut by the recursive rule. Otherwise both setups answer 409 `compare_unavailable`, `compare` in the status is false, and the page hides the view. This is the normal state.
+- If the re-ranker cannot be loaded, `full` answers with an error, never without it.
+- `latency_ms` is the time of one answer. Scores of `full` come from the re-ranker and can be negative, so they cannot be compared with those of `basic`.
+
 ## Long-running work
 
 - **One job at a time**, because the GPU fits one 7B model. Chat, summary, upload, preview, delete and every change of collections or the model share one lock. A second request gets 409 `busy` straight away; it does not queue. Reads such as status and documents still work.
@@ -100,7 +116,7 @@ The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page 
 | Method and path | Does | Returns |
 |---|---|---|
 | `GET /api/health` | Server is up; no model call | `{"status": "ok"}` |
-| `GET /api/status` | State of the server; never fails because one part is down | `{"ready", "busy", "backend", "model", "llm_reachable", "collection", "chunks", "ram": {"available_gb", "total_gb"}, "gpu": {"free_mb", "total_mb"} \| null}`; unknown values are `null` |
+| `GET /api/status` | State of the server; never fails because one part is down | `{"ready", "busy", "backend", "model", "llm_reachable", "collection", "chunks", "compare", "ram": {"available_gb", "total_gb"}, "gpu": {"free_mb", "total_mb"} \| null}`; unknown values are `null`. `compare` is true when the open collection has a matching copy for the `full` setup, see [Comparing two setups](#comparing-two-setups) |
 | `GET /api/settings` | Defaults and ranges, so the page does not repeat them | `{"domain": {"default", "options"}, "temperature": {"default", "min", "max"}, …, "limits": {"question_chars", "history_items", "history_item_chars", "upload_mb", "upload_types"}}` |
 | `GET /api/models` | Installed models that can answer, and the current one. Embedding models and Ollama cloud models are left out | `{"current": "...", "models": [{"name": "...", "size_gb": 4.7}]}` |
 | `PUT /api/models/current` | Load another listed model: `{"name": "..."}`. Lasts until the API restarts | `{"current": "..."}` |
@@ -124,7 +140,7 @@ The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page 
 |---|---|---|
 | 403 | `forbidden_origin` | Host or Origin check failed |
 | 404 | `not_found` | Unknown path, document, collection, model or results file |
-| 409 | `busy`, `in_use`, `exists`, `collection_changed` | Job running; deleting the current collection; creating one that exists; `X-Collection` names another collection than the open one |
+| 409 | `busy`, `in_use`, `exists`, `collection_changed`, `compare_unavailable` | Job running; deleting the current collection; creating one that exists; `X-Collection` names another collection than the open one; no matching copy for `full` |
 | 413, 415 | `file_too_large`, `unsupported_file` | Upload checks |
 | 422, 405 | `invalid_request` | Body failed validation; wrong method for the path |
 | 422 | `blocked_content` | `SecurityValidationError` or `ContentSanitizationError` from a security layer |

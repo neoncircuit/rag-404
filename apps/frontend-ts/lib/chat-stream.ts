@@ -1,4 +1,4 @@
-import type { ChatEvent, ChatRequest } from "./api-types";
+import type { ChatEvent, ChatRequest, CompareRequest } from "./api-types";
 import { parseErrorBody, parseEvent } from "./chat-events";
 import { collectionHeader } from "./request";
 
@@ -85,6 +85,10 @@ async function* streamEvents(
   }
 }
 
+function jsonBody(request: ChatRequest | CompareRequest) {
+  return { headers: { "Content-Type": "application/json" }, body: JSON.stringify(request) };
+}
+
 /**
  * Ask a question and read the answer as it is written.
  *
@@ -95,8 +99,12 @@ async function* streamEvents(
  * @returns The events in order. The last one is `done` or `error`, unless the caller aborts.
  */
 export function streamChat(request: ChatRequest, options: ChatStreamOptions = {}): AsyncGenerator<ChatEvent, void, undefined> {
-  const init = { headers: { "Content-Type": "application/json" }, body: JSON.stringify(request) };
-  return streamEvents("/api/chat", init, options);
+  return streamEvents("/api/chat", jsonBody(request), options);
+}
+
+/** Ask one of the evaluated setups. The events are those of {@link streamChat}. */
+export function streamCompare(request: CompareRequest, options: ChatStreamOptions = {}): AsyncGenerator<ChatEvent, void, undefined> {
+  return streamEvents("/api/compare", jsonBody(request), options);
 }
 
 /** Summarise a stored document. The events are those of {@link streamChat}, with `progress` before the text. */

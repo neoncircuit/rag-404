@@ -86,7 +86,7 @@ src/
   utils/          logger, SQLite cache, MLflow client (degrades gracefully), security audit logger, token counter
   handlers/       custom exceptions — the only exceptions code may raise
 config/           model_config.yaml (backends, features, security, MLflow) · prompt_templates.yaml · logging_config.yaml
-scripts/          setup, repair_deps.py (dependency check + repair, used by run.sh), model/test-doc download, check.py (CI mirror), diagnose_rag, domain eval scripts, prepare_demo.py (used by run.sh --demo; local_app.py calls the running app)
+scripts/          setup, repair_deps.py (dependency check + repair, used by run.sh), model/test-doc download, check.py (CI mirror), diagnose_rag, domain eval scripts, prepare_demo.py (used by run.sh --demo; its steps are in demo_steps.py, local_app.py calls the running app)
 docs/             learning modules 1–5, architecture, privacy, setup, demo_script.md, lessons.md (permanent lessons)
 tests/            pytest, mirrors src/; @pytest.mark.integration = needs live Ollama (skipped in CI)
 data/             runtime data — gitignored except committed eval sets
@@ -103,7 +103,7 @@ Launch the finished web app on `http://127.0.0.1:8404` (repairs missing, outdate
 ```bash
 ./run.sh
 ```
-The same, then get it ready to show: sample article in its own `demo` collection, models loaded and kept, one question answered (needs `data/samples/1487-1994-sjls-jul-171.pdf`; `make demo` does the same). Wait for "Demo ready":
+The same, then get it ready to show: sample article in its own `demo` collection and a copy for the Compare view, models loaded and kept, one question answered (needs `data/samples/1487-1994-sjls-jul-171.pdf`; `make demo` does the same). Wait for "Demo ready":
 ```bash
 ./run.sh --demo
 ```

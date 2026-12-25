@@ -6,14 +6,12 @@ The models live in the app's process, so they are loaded there by asking a real 
 """
 
 import argparse
-import json
 import signal
 import sys
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import quote
 
 from dotenv import load_dotenv
 
@@ -21,13 +19,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from api.settings import load_web_settings
 from config import PROJECT_ROOT, get_model_config, resolve_path
+from scripts.demo_steps import COLLECTION, add_sample, ask, open_collection, prepare_compare
 from scripts.local_app import LocalApp
 from src.handlers.error_handler import DemoError
 from src.llm.utils import create_client
 
-COLLECTION = "demo"
 SAMPLE = resolve_path("data/samples/1487-1994-sjls-jul-171.pdf")
-QUESTION = "Who was the plaintiff in Pang Koi Fa v Lim Djoe Phing and what was her relationship to the deceased?"
 WAIT_SECONDS = 180
 POLL_SECONDS = 1
 KEEP_MINUTES = 180  # By itself, Ollama unloads a model after a few minutes without a question
@@ -88,54 +85,6 @@ def wait_until_ready(app: LocalApp, wait_seconds: float, is_starting: bool) -> d
         time.sleep(POLL_SECONDS)
 
 
-def open_collection(app: LocalApp, sample_name: str) -> None:
-    """
-    Open the demo collection, unless it holds documents of someone else.
-
-    Args:
-        app: The app.
-        sample_name: The only file name that may be in there.
-    """
-    collections = app.json("GET", "/api/collections")
-    if COLLECTION not in collections["collections"]:
-        app.json("POST", "/api/collections", {"name": COLLECTION})
-    app.json("PUT", "/api/collections/current", {"name": COLLECTION})
-    others = [item["filename"] for item in app.json("GET", "/api/documents") if item["filename"] != sample_name]
-    if others:
-        app.json("PUT", "/api/collections/current", {"name": collections["current"]})
-        names = ", ".join(others)
-        raise DemoError(f"The collection '{COLLECTION}' has other documents, so nothing was changed: {names}")
-
-
-def ask(app: LocalApp) -> list[str]:
-    """
-    Ask one question, which loads every model an answer needs.
-
-    Args:
-        app: The app, with the demo collection open.
-
-    Returns:
-        Warnings of the safety check.
-
-    Raises:
-        DemoError: If there is no answer with sources.
-    """
-    body = json.dumps({"question": QUESTION, "settings": {"domain": "legal"}}).encode()
-    reply = app.call("POST", "/api/chat", body, {"Content-Type": "application/json", "X-Collection": COLLECTION})
-    events = [block.split("\ndata: ", 1) for block in reply.strip().split("\n\n")]
-    parsed = [(name.removeprefix("event: "), json.loads(data)) for name, data in events]
-    last_name, last = parsed[-1]
-    if last_name != "done":
-        raise DemoError(f"The test question failed: {last.get('message', 'the answer stopped early')}")
-    if last["refusal"]:
-        raise DemoError(f"The test question was refused ({last['refusal']})")
-    if not any(data["sources"] for name, data in parsed if name == "sources"):
-        raise DemoError("The answer to the test question has no sources")
-    if not "".join(data["text"] for name, data in parsed if name == "token").strip():
-        raise DemoError("The answer to the test question is empty")
-    return last["validation"]["warnings"]
-
-
 def keep_model_loaded(model: str) -> None:
     """
     Stop Ollama from unloading the model during a break.
@@ -175,12 +124,16 @@ def prepare(
         raise DemoError(f"The sample document is missing: {sample}")
     status = wait_until_ready(app, wait_seconds, is_starting)
     try:
-        open_collection(app, sample.name)
-        headers = {"X-Filename": quote(sample.name), "X-Collection": COLLECTION}
-        added = json.loads(app.call("POST", "/api/documents", sample.read_bytes(), headers))
+        open_collection(app, COLLECTION, sample.name)
+        chunks = add_sample(app, "/api/documents", sample)
         started = time.monotonic()
         warnings = [f"Safety check of the test answer: {text}" for text in ask(app)]
         seconds = time.monotonic() - started
+        # The rest of the demo works without it, and the page then hides the view
+        try:
+            warnings += [f"Safety check of the compare answer: {text}" for text in prepare_compare(app, sample)]
+        except DemoError as err:
+            warnings.append(f"The Compare view is not ready: {err}")
     except OSError as err:
         raise DemoError(f"The app stopped answering: {err}") from err
     if status["backend"] == "ollama":
@@ -188,7 +141,7 @@ def prepare(
             keep_loaded(status["model"])
         except Exception as err:  # The demo works without it
             warnings.append(f"Ollama may unload the model after a few minutes without a question: {err}")
-    return DemoReport(status["model"], added["chunks_created"], seconds, tuple(warnings))
+    return DemoReport(status["model"], chunks, seconds, tuple(warnings))
 
 
 def main(argv: list[str] | None = None) -> int:

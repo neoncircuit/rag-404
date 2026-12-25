@@ -7,6 +7,7 @@ from collections.abc import Callable
 from typing import TypeVar
 
 from api.llm_models import default_model, find_model, installed_models, load_llm, ollama_answers, switch_llm
+from api.pipelines import FullCopy, load_embedding
 from api.warm_up import build_early
 from config import get_model_config
 from src.handlers.error_handler import CollectionChangedError
@@ -34,6 +35,8 @@ class PipelineServices:
         self._pipeline: RAGPipeline | None = None
         self._llm: LocalLLMBase | None = None
         self._model: str | None = None  # Chosen in the page, None for the configured one
+        self._embedding: LocalEmbeddingClient | None = None
+        self._full = FullCopy()
         self._store: ChromaVectorStore | None = None
         self._build_lock = threading.Lock()
         # Separate, so documents can be listed while the models are still loading
@@ -83,8 +86,26 @@ class PipelineServices:
         config = get_model_config()
         store = self.get_store()
         llm = load_llm(config, model)
-        self._pipeline = _build_pipeline(config, llm, store)
+        self._embedding = load_embedding(config)
+        self._pipeline = RAGPipeline(llm_client=llm, embedding_client=self._embedding, vectorstore=store)
         self._llm = llm
+
+    def get_full_pipeline(self) -> RAGPipeline:
+        """
+        Return the pipeline that answers as ``full``. Call it while holding the job lock.
+
+        Returns:
+            Pipeline on the copy of the open collection.
+        """
+        self.get_pipeline()
+        return self._full.pipeline(self.get_store(), self._llm, self._embedding)
+
+    @property
+    def is_compare_ready(self) -> bool:
+        """
+        Whether the open collection has a matching copy for ``full``.
+        """
+        return FullCopy.is_ready(self.get_store())
 
     def list_models(self) -> dict:
         """
@@ -158,6 +179,7 @@ class PipelineServices:
             # Documents can be changed before the models are ready
             "collection": stats.get("collection_name") or (self._store.collection_name if self._store else None),
             "chunks": stats.get("document_count"),
+            "compare": bool(self._store and _or_none(lambda: self.is_compare_ready)),
             "ram": {key: ram[key] for key in ("available_gb", "total_gb")} if ram else None,
             "gpu": {key: gpu[key] for key in ("free_mb", "total_mb")} if gpu else None,
         }
@@ -178,24 +200,3 @@ def _or_none(read: Callable[[], T]) -> T | None:
     except Exception as err:
         logger.warning("Status value unavailable: %s", err)
         return None
-
-
-def _build_pipeline(config: dict, llm: LocalLLMBase, store: ChromaVectorStore) -> RAGPipeline:
-    """
-    Load the embedding model and assemble the pipeline around the shared store.
-
-    Args:
-        config: Model configuration.
-        llm: Client with a loaded model.
-        store: Vector store already opened by ``PipelineServices``.
-
-    Returns:
-        A ready pipeline.
-    """
-    embedding_config = config.get("embedding", {})
-    embedding = LocalEmbeddingClient(
-        model_name=embedding_config.get("default_model", "all-MiniLM-L6-v2"),
-        cache_dir=embedding_config.get("model_cache_dir"),
-    )
-    embedding.load_model()
-    return RAGPipeline(llm_client=llm, embedding_client=embedding, vectorstore=store)

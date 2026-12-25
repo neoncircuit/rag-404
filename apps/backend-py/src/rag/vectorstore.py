@@ -277,6 +277,24 @@ class ChromaVectorStore:
         except Exception as e:
             raise VectorStoreError("list_documents", str(e)) from e
 
+    def document_strategies(self, name: str) -> dict[str, set[str]]:
+        """
+        Say how the documents of any collection were cut into chunks, without switching to it.
+
+        Args:
+            name: Name of an existing collection.
+
+        Returns:
+            Chunking strategies by document id.
+        """
+        try:
+            strategies: dict[str, set[str]] = {}
+            for meta in self._client.get_collection(name).get(include=["metadatas"])["metadatas"] or []:
+                strategies.setdefault(meta.get("document_id", "unknown"), set()).add(meta.get("strategy", "unknown"))
+            return strategies
+        except Exception as e:
+            raise VectorStoreError("document_strategies", str(e)) from e
+
     def delete_by_document_id(self, document_id: str) -> int:
         """
         Delete all chunks belonging to a specific document.

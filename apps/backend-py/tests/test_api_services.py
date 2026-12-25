@@ -35,7 +35,7 @@ def factory(monkeypatch: pytest.MonkeyPatch, llm: MagicMock) -> MagicMock:
     create = MagicMock(return_value=llm)
     monkeypatch.setattr(llm_models, "create_client", create)
     monkeypatch.setattr(services_module, "get_model_config", lambda: CONFIG)
-    for name in ("LocalEmbeddingClient", "ChromaVectorStore", "RAGPipeline"):
+    for name in ("load_embedding", "ChromaVectorStore", "RAGPipeline"):
         monkeypatch.setattr(services_module, name, MagicMock())
     services_module.RAGPipeline.return_value.get_pipeline_stats.return_value = {
         "llm_model": "qwen2.5:7b",
@@ -185,9 +185,19 @@ def test_status_fields(factory: MagicMock, monkeypatch: pytest.MonkeyPatch) -> N
         "llm_reachable": True,
         "collection": "docs",
         "chunks": 7,
+        "compare": False,
         "ram": {"available_gb": 4.0, "total_gb": 8.0},
         "gpu": {"free_mb": 1, "total_mb": 2},
     }
+
+
+def test_full_pipeline_shares_the_models(factory: MagicMock, llm: MagicMock, monkeypatch: pytest.MonkeyPatch) -> None:
+    """There is room for one language model, and a switched one must count for both setups."""
+    services = PipelineServices()
+    monkeypatch.setattr(services._full, "pipeline", MagicMock())
+    assert services.get_full_pipeline() is services._full.pipeline.return_value
+    store, embedding = services_module.ChromaVectorStore.return_value, services_module.load_embedding.return_value
+    services._full.pipeline.assert_called_once_with(store, llm, embedding)
 
 
 def test_status_survives_broken_parts(factory: MagicMock, monkeypatch: pytest.MonkeyPatch) -> None:

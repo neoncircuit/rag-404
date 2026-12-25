@@ -10,6 +10,8 @@ export interface ApiStatus {
   llm_reachable: boolean | null;
   chunks: number | null;
   collection: string | null;
+  /** Whether the open collection can be used to compare the two setups. */
+  compare: boolean;
   ram: { available_gb: number; total_gb: number } | null;
   gpu: { free_mb: number; total_mb: number } | null;
 }
@@ -83,7 +85,7 @@ export async function getStatus(signal?: AbortSignal): Promise<ApiStatus | null>
       ready: nullableBoolean(value.ready), busy: nullableBoolean(value.busy),
       backend: nullableString(value.backend), model: nullableString(value.model),
       llm_reachable: nullableBoolean(value.llm_reachable), chunks: nullableNumber(value.chunks),
-      collection: nullableString(value.collection), ...readMemory(value),
+      collection: nullableString(value.collection), compare: value.compare === true, ...readMemory(value),
     };
   } catch {
     return null;

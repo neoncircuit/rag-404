@@ -4,6 +4,8 @@ import { SourceList } from "./SourceList";
 /** Properties of {@link Answer}. */
 export interface AnswerProps {
   exchange: Exchange;
+  /** Shown in place of the question. */
+  heading?: string;
   /** Whether a question can be sent now. */
   canAsk: boolean;
   onAskAgain: (exchange: Exchange) => void;
@@ -26,12 +28,12 @@ function describeWait({ summaryOf, progress, sources }: Exchange): string {
 }
 
 /** One question or summary with its answer, sources and warnings. */
-export function Answer({ exchange, canAsk, onAskAgain }: AnswerProps) {
+export function Answer({ exchange, heading, canAsk, onAskAgain }: AnswerProps) {
   const { question, summaryOf, answer, sources, state, refusal, validation, error } = exchange;
   const what = summaryOf ? "summary" : "answer";
   return (
     <article className="space-y-3 wrap-anywhere">
-      <h2 className="rounded-look border border-line bg-surface px-3 py-2 font-medium whitespace-pre-wrap">{question}</h2>
+      <h2 className="rounded-look border border-line bg-surface px-3 py-2 font-medium whitespace-pre-wrap">{heading ?? question}</h2>
       {refusal === "low_confidence" && (
         <p role="alert" className={WARNING}>
           <strong>404: answer not found</strong> Not enough evidence in your documents.

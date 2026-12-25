@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from "react";
+import { useId, useState, type KeyboardEvent } from "react";
 
 /** Properties of {@link QuestionBox}. */
 export interface QuestionBoxProps {
@@ -12,6 +12,7 @@ export interface QuestionBoxProps {
 
 /** Question entry that handles Enter, Shift+Enter and IME composition. */
 export function QuestionBox({ limit, answering, blockedReason, onAsk, onStop }: QuestionBoxProps) {
+  const id = useId(); // The compare view has a box of its own
   const [value, setValue] = useState("");
   const count = Array.from(value).length;
   const canSend = !answering && blockedReason === null && value.trim().length > 0 && count <= limit;
@@ -32,19 +33,19 @@ export function QuestionBox({ limit, answering, blockedReason, onAsk, onStop }: 
 
   return (
     <div>
-      <label htmlFor="question" className="mb-1 block text-sm font-medium">Question</label>
+      <label htmlFor={id} className="mb-1 block text-sm font-medium">Question</label>
       <textarea
-        id="question"
+        id={id}
         value={value}
         onChange={(event) => setValue(event.currentTarget.value)}
         onKeyDown={handleKeyDown}
         rows={2}
-        aria-describedby="question-count"
+        aria-describedby={`${id}-count`}
         className="block w-full resize-y rounded-look border border-control bg-surface px-3 py-2 text-text"
       />
       {blockedReason && <p className="mt-2 text-sm text-muted">{blockedReason}</p>}
       <div className="mt-2 flex items-center justify-between gap-4">
-        <p id="question-count" className={`text-sm ${count > limit ? "font-semibold text-error" : "text-muted"}`}>
+        <p id={`${id}-count`} className={`text-sm ${count > limit ? "font-semibold text-error" : "text-muted"}`}>
           {count > limit ? `Too long: ${count} of ${limit} characters` : `${count} of ${limit} characters`}
         </p>
         {answering ? (

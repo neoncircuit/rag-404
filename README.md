@@ -26,6 +26,7 @@ All processing happens on your machine. After initial model download, the system
 
 - **Question answering** over uploaded documents with source citations in the UI
 - **Evaluation results** in the web page: basic and full pipeline side by side, with sample counts and warnings
+- **Compare view** in the demo: one question answered by both pipelines, with sources and time
 - **Document summarization** of the whole document (map-reduce), with progress, next to each stored document
 - **Collections** that keep documents apart, for example one per client
 - **Model and answer settings** in the page: any installed local model, temperature, answer length, number of text parts and least match

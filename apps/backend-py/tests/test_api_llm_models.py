@@ -69,7 +69,7 @@ def use(monkeypatch: pytest.MonkeyPatch):
     def apply(client: object, config: dict) -> PipelineServices:
         monkeypatch.setattr(llm_models, "create_client", lambda *args, **kwargs: client)
         monkeypatch.setattr(services_module, "get_model_config", lambda: config)
-        for name in ("LocalEmbeddingClient", "ChromaVectorStore", "RAGPipeline"):
+        for name in ("load_embedding", "ChromaVectorStore", "RAGPipeline"):
             monkeypatch.setattr(services_module, name, MagicMock())
         return PipelineServices()
 

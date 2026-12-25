@@ -9,8 +9,9 @@ from types import SimpleNamespace
 import pytest
 
 from scripts import prepare_demo
+from scripts.demo_steps import COLLECTION
 from scripts.local_app import LocalApp
-from scripts.prepare_demo import COLLECTION, main, prepare
+from scripts.prepare_demo import main, prepare
 from src.handlers.error_handler import DemoError, ModelLoadError
 from src.rag.answer_stream import AnswerStream
 from src.rag.refusal import LOW_CONFIDENCE_REFUSAL
@@ -68,6 +69,8 @@ def test_new_collection_with_the_article_and_an_answer(app, services, sample, ke
     assert [item["filename"] for item in store.documents] == [sample.name]
     assert store.others["default"] == [SECRET]
     assert len(services.pipeline.calls) == 1
+    assert [name for _, name in services.full.ingest_calls] == [sample.name]
+    assert len(services.full.calls) == 1
     assert kept == ["qwen2.5:7b"]
     assert (report.model, report.chunks, report.warnings) == ("qwen2.5:7b", 3, ())
 
@@ -89,6 +92,24 @@ def test_a_collection_with_other_documents_is_left_alone(app, services, sample, 
     assert services.store.collection_name == "default"
     assert services.store.others[COLLECTION] == [SECRET]
     assert services.pipeline.ingest_calls == []
+
+
+def test_compare_that_cannot_be_prepared_is_only_a_warning(app, services, sample, kept) -> None:
+    """The other steps of the demo work without the view."""
+    services.full.ingest_error = ModelLoadError("re-ranker", "missing")
+    report = prepare(app, sample, wait_seconds=1, keep_loaded=kept.append)
+    assert [text.split(":")[0] for text in report.warnings] == ["The Compare view is not ready"]
+    assert services.store.collection_name == COLLECTION
+
+
+def test_a_copy_with_other_documents_is_left_alone(app, services, sample, kept) -> None:
+    """The name of the copy may be in use too."""
+    services.store.collections.append("demo-full")
+    services.store.others["demo-full"] = [dict(SECRET)]
+    report = prepare(app, sample, wait_seconds=1, keep_loaded=kept.append)
+    assert "client.pdf" in report.warnings[0]
+    assert services.full.ingest_calls == []
+    assert services.store.collection_name == COLLECTION
 
 
 def refused(stream: AnswerStream) -> Generator[str, None, None]:

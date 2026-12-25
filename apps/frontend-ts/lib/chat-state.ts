@@ -24,6 +24,8 @@ export interface Exchange {
   state: "streaming" | "done" | "stopped" | "failed";
   refusal: Refusal;
   validation: null | { passed: boolean; warnings: string[] };
+  /** Time the server needed, once the answer is complete. */
+  latencyMs: number | null;
   error: null | { code: string; message: string };
 }
 
@@ -33,7 +35,7 @@ export type ChatAction =
   | ({ type: "progress"; id: number } & Progress)
   | { type: "sources"; id: number; sources: Source[] }
   | { type: "token"; id: number; text: string }
-  | { type: "done"; id: number; refusal: Refusal; validation: { passed: boolean; warnings: string[] } }
+  | { type: "done"; id: number; refusal: Refusal; validation: { passed: boolean; warnings: string[] }; latency_ms: number }
   | { type: "error"; id: number; error: { code: string; message: string } }
   | { type: "stop"; id: number }
   | { type: "clear" };
@@ -42,7 +44,7 @@ export type ChatAction =
 export function chatReducer(exchanges: Exchange[], action: ChatAction): Exchange[] {
   if (action.type === "clear") return [];
   if (action.type === "start") {
-    return [...exchanges, { id: action.id, question: action.question, summaryOf: action.summaryOf, progress: null, answer: "", sources: [], state: "streaming", refusal: null, validation: null, error: null }];
+    return [...exchanges, { id: action.id, question: action.question, summaryOf: action.summaryOf, progress: null, answer: "", sources: [], state: "streaming", refusal: null, validation: null, latencyMs: null, error: null }];
   }
   return exchanges.map((exchange) => {
     if (exchange.id !== action.id) return exchange;
@@ -50,7 +52,7 @@ export function chatReducer(exchanges: Exchange[], action: ChatAction): Exchange
       case "sources": return exchange.state === "streaming" ? { ...exchange, sources: action.sources } : exchange;
       case "progress": return exchange.state === "streaming" ? { ...exchange, progress: { stage: action.stage, step: action.step, steps: action.steps } } : exchange;
       case "token": return exchange.state === "streaming" ? { ...exchange, answer: exchange.answer + action.text } : exchange;
-      case "done": return exchange.state === "streaming" ? { ...exchange, state: "done", refusal: action.refusal, validation: action.validation } : exchange;
+      case "done": return exchange.state === "streaming" ? { ...exchange, state: "done", refusal: action.refusal, validation: action.validation, latencyMs: action.latency_ms } : exchange;
       case "error": return exchange.state === "streaming" ? { ...exchange, state: "failed", error: action.error } : exchange;
       case "stop": return exchange.state === "streaming" ? { ...exchange, state: "stopped" } : exchange;
       default: return exchange;

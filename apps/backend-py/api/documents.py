@@ -18,6 +18,7 @@ from api.services import PipelineServices
 from api.settings import WebSettings
 from api.uploads import build_preview, clean_filename, remove_temp, save_upload, upload_suffix
 from src.handlers.error_handler import DocumentIngestionError
+from src.rag.pipeline import RAGPipeline
 
 
 async def _accept_upload(
@@ -81,6 +82,42 @@ def _run_upload_job(lock: JobLock, tmp_path: str, work: Callable[[], dict]) -> d
         lock.release()
 
 
+async def store_upload(
+    request: Request, lock: JobLock, settings: WebSettings, open_pipeline: Callable[[], RAGPipeline]
+) -> Response:
+    """
+    Ingest one uploaded file.
+
+    Args:
+        request: Upload request.
+        lock: Shared job lock.
+        settings: Upload size limit.
+        open_pipeline: Checks the request and returns the pipeline that stores the file. Runs in a worker thread.
+
+    Returns:
+        Name, number of chunks and time, or an error reply.
+    """
+    try:
+        received = await _accept_upload(request, lock, settings)
+    except Exception as err:
+        return error_response(err, upload=True)
+    if isinstance(received, JSONResponse):
+        return received
+    tmp_path, filename = received
+
+    def work() -> dict:
+        result = open_pipeline().ingest(tmp_path, original_name=filename)
+        if result.chunks_created <= 0:
+            raise DocumentIngestionError("upload", "No text was found")
+        return {"chunks_created": result.chunks_created, "seconds": round(result.time_elapsed, 2)}
+
+    try:
+        payload = await in_thread(lambda: _run_upload_job(lock, tmp_path, work))
+    except Exception as err:
+        return error_response(err, upload=True)
+    return JSONResponse({"filename": filename, **payload})
+
+
 def create_documents_router(services: PipelineServices, lock: JobLock, settings: WebSettings) -> APIRouter:
     """
     Build the document endpoints.
@@ -130,26 +167,12 @@ def create_documents_router(services: PipelineServices, lock: JobLock, settings:
         """
         Ingest one uploaded file. The same content again replaces the earlier copy.
         """
-        try:
-            received = await _accept_upload(request, lock, settings)
-        except Exception as err:
-            return error_response(err, upload=True)
-        if isinstance(received, JSONResponse):
-            return received
-        tmp_path, filename = received
 
-        def work() -> dict:
+        def open_pipeline() -> RAGPipeline:
             services.check_collection(x_collection)
-            result = services.get_pipeline().ingest(tmp_path, original_name=filename)
-            if result.chunks_created <= 0:
-                raise DocumentIngestionError("upload", "No text was found")
-            return {"chunks_created": result.chunks_created, "seconds": round(result.time_elapsed, 2)}
+            return services.get_pipeline()
 
-        try:
-            payload = await in_thread(lambda: _run_upload_job(lock, tmp_path, work))
-        except Exception as err:
-            return error_response(err, upload=True)
-        return JSONResponse({"filename": filename, **payload})
+        return await store_upload(request, lock, settings, open_pipeline)
 
     @router.delete("/documents/{document_id}")
     async def delete_document(document_id: str, x_collection: Annotated[str | None, Header()] = None) -> Response:

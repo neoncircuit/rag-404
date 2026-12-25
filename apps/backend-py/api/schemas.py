@@ -76,6 +76,16 @@ class ChatRequest(StrictModel):
     settings: ChatSettings = Field(default_factory=ChatSettings)
 
 
+class CompareRequest(StrictModel):
+    """
+    One question for one evaluated setup. Nothing else can be set, so it answers as it was measured.
+    """
+
+    question: str = Field(min_length=1, max_length=MAX_QUESTION_CHARS, pattern=r"\S")
+    setup: Literal["basic", "full"]
+    domain: Domain = "default"
+
+
 class NameRequest(StrictModel):
     """
     Name of an existing collection or model.

@@ -67,6 +67,15 @@ class BrowserServices(FakeServices):
         """Status like the real one."""
         return {**super().status(), "model": self.model, "collection": self.store.collection_name}
 
+    @property
+    def is_compare_ready(self) -> bool:
+        """Only one collection has a copy, so the other tests see the page as it is by default."""
+        return self.store.collection_name == "demo"
+
+    @is_compare_ready.setter
+    def is_compare_ready(self, value: bool) -> None:
+        """Ignore the start value of the fake."""
+
 
 def echo(question: str) -> Script:
     """Script of an answer that names its question."""
@@ -108,7 +117,7 @@ def main() -> None:
     """Serve until stopped."""
     services = BrowserServices()
     services.store = BrowserStore()
-    services.pipeline = BrowserPipeline(services.store)
+    services.pipeline = services.full = BrowserPipeline(services.store)
     settings = WebSettings(port=PORT)
     with tempfile.TemporaryDirectory() as folder:
         write_results(Path(folder))

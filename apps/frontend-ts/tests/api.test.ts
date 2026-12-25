@@ -6,7 +6,7 @@ describe("API readers", () => {
   it("reads status fields and returns null for unreadable replies", async () => {
     const original = globalThis.fetch;
     globalThis.fetch = async () => Response.json({ ready: true, busy: false, backend: "ollama", model: "qwen", llm_reachable: true, chunks: 3 });
-    expect(await getStatus()).toEqual({ ready: true, busy: false, backend: "ollama", model: "qwen", llm_reachable: true, chunks: 3, collection: null, ram: null, gpu: null });
+    expect(await getStatus()).toEqual({ ready: true, busy: false, backend: "ollama", model: "qwen", llm_reachable: true, chunks: 3, collection: null, compare: false, ram: null, gpu: null });
     globalThis.fetch = async () => new Response("bad", { status: 200 });
     expect(await getStatus()).toBeNull();
     globalThis.fetch = original;
