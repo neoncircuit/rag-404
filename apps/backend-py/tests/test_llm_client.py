@@ -71,6 +71,20 @@ class TestOllamaClient:
         assert OllamaClient().can_generate("m") is expected
 
     @patch("src.llm.ollama_client.ollama.Client")
+    def test_keep_loaded_writes_nothing_and_sets_the_time(self, mock_client_cls):
+        """Other options would make Ollama load the model again for the next question."""
+        from src.llm.ollama_client import OllamaClient
+
+        server = mock_client_cls.return_value
+        server.list.return_value = MagicMock(models=[MagicMock(model="qwen2.5:7b", size=4_700_000_000)])
+        client = OllamaClient()
+        with pytest.raises(ModelLoadError):
+            client.keep_loaded(180)
+        client.load_model("qwen2.5:7b")
+        client.keep_loaded(180)
+        server.generate.assert_called_once_with(model="qwen2.5:7b", prompt="", keep_alive="180m")
+
+    @patch("src.llm.ollama_client.ollama.Client")
     def test_load_model(self, mock_client_cls):
         from src.llm.ollama_client import OllamaClient
 

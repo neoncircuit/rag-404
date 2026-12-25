@@ -88,6 +88,16 @@ class OllamaClient(LocalLLMBase):
                 raise OllamaConnectionError(self._host, str(e)) from e
             raise ModelLoadError(model_name_or_path, str(e)) from e
 
+    def keep_loaded(self, minutes: int) -> None:
+        """
+        Load the model into memory and keep it there, also after later questions.
+
+        Args:
+            minutes: Time without a question after which Ollama may unload it.
+        """
+        self._ensure_model_loaded()
+        self._client.generate(model=self._model, prompt="", keep_alive=f"{minutes}m")
+
     def generate(
         self,
         prompt: str,

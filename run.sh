@@ -3,6 +3,7 @@
 #
 # Usage:
 #   ./run.sh          # build the page if changed and serve it on 127.0.0.1:8404
+#   ./run.sh --demo   # the same, then get the app ready to show
 #   ./run.sh --dev    # API on 8404 and live page on http://127.0.0.1:8405
 #   ./run.sh --check  # validate/repair only, do not launch
 
@@ -14,27 +15,30 @@ FRONTEND_ROOT="$PROJECT_ROOT/apps/frontend-ts"
 cd "$PROJECT_ROOT"
 
 MODE="web"
+DEMO=false
 case "${1:-}" in
     "") ;;
     --check) MODE="check" ;;
     --dev) MODE="dev" ;;
+    --demo) DEMO=true ;;
     -h|--help)
         cat <<'TEXT'
-Usage: ./run.sh [--dev | --check]
+Usage: ./run.sh [--demo | --dev | --check]
 
   (no option)  Build the page if changed and serve the web app on http://127.0.0.1:8404
+  --demo       The same, then open the 'demo' collection with the sample article and load the models
   --dev        Start the API on 8404 and the live page on http://127.0.0.1:8405
   --check      Repair and check the environment only, without starting a server
 TEXT
         exit 0 ;;
     *)
         echo "Unknown option: $1" >&2
-        echo "Usage: ./run.sh [--dev | --check]" >&2
+        echo "Usage: ./run.sh [--demo | --dev | --check]" >&2
         exit 2 ;;
 esac
 if [[ $# -gt 1 ]]; then
     echo "Too many arguments." >&2
-    echo "Usage: ./run.sh [--dev | --check]" >&2
+    echo "Usage: ./run.sh [--demo | --dev | --check]" >&2
     exit 2
 fi
 
@@ -203,4 +207,8 @@ fi
 
 info "Launching the web app at http://127.0.0.1:$WEB_PORT"
 cd "$BACKEND_ROOT"
+if [[ "$DEMO" == true ]]; then
+    # Waits for the app, which replaces this shell below
+    "$VENV_PYTHON" scripts/prepare_demo.py --starting &
+fi
 exec "$VENV_PYTHON" -m api

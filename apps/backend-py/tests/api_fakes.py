@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import json
+import socket
 import threading
+import time
 from collections.abc import Callable, Generator
+from contextlib import contextmanager
 from types import SimpleNamespace
 
+import uvicorn
 from fastapi.testclient import TestClient
 
 from api.main import create_app
@@ -17,6 +21,7 @@ from src.rag.chunker import Chunk
 from src.rag.retriever import RetrievalResult
 
 BASE_URL = "http://127.0.0.1:8404"
+WAIT_SECONDS = 5
 Script = Callable[[AnswerStream], Generator[str, None, None]]
 
 
@@ -154,6 +159,38 @@ class FakeServices:
 def make_client(services: FakeServices, settings: WebSettings | None = None) -> TestClient:
     """Client for the app on its normal address. Server errors come back as replies."""
     return TestClient(create_app(settings or WebSettings(), services), base_url=BASE_URL, raise_server_exceptions=False)
+
+
+def wait_for(condition: Callable[[], bool]) -> None:
+    """Wait until a condition holds, or fail."""
+    deadline = time.monotonic() + WAIT_SECONDS
+    while not condition():
+        assert time.monotonic() < deadline, "timed out"
+        time.sleep(0.01)
+
+
+def free_port() -> int:
+    """Find a local port nobody listens on."""
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
+@contextmanager
+def local_server(services: FakeServices) -> Generator[int, None, None]:
+    """Run the API on a real local port and give that port."""
+    port = free_port()
+    app = create_app(WebSettings(port=port), services)
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    try:
+        wait_for(lambda: server.started)
+        yield port
+    finally:
+        server.should_exit = True
+        thread.join(timeout=WAIT_SECONDS)
+    assert not thread.is_alive()
 
 
 def parse_events(text: str) -> list[tuple[str, dict]]:

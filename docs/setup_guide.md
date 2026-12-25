@@ -138,6 +138,11 @@ Start the finished web app on `http://127.0.0.1:8404` (repairs the environment, 
 ./run.sh
 ```
 
+Start it for a demo, see [Prepare a demo](#prepare-a-demo):
+```bash
+./run.sh --demo
+```
+
 Start the API on 8404 and the live page on `http://127.0.0.1:8405` with reload (always needs Node 24 and pnpm):
 ```bash
 ./run.sh --dev
@@ -179,6 +184,34 @@ docker compose up
 ```
 
 Compose publishes only `127.0.0.1`; inside the container the API listens on `0.0.0.0` via `--container`, and reaches Ollama on the host at `http://host.docker.internal:11434`.
+
+### Prepare a demo
+
+`./run.sh --demo` starts the app, then `scripts/prepare_demo.py` gets it ready through the app's own API:
+
+```mermaid
+flowchart LR
+    A[Wait for the models] --> B[Open the collection demo]
+    B --> C[Add the sample article]
+    C --> D[Ask one question]
+    D --> E[Ollama keeps the model for 3 hours]
+    E --> F[Demo ready]
+```
+
+- Do this before the audience is there, and open the page after "Demo ready". The first start of the day is the slowest.
+- The sample is `data/samples/1487-1994-sjls-jul-171.pdf`. It is not in git, so copy it there yourself.
+- Other collections are not changed. If `demo` holds a document other than the sample, the script stops with "Demo NOT ready" and the app keeps running.
+- After a restart the app opens `default` again. Use `--demo` again, or prepare the running app, also one in Docker (run inside `apps/backend-py/`):
+
+```bash
+python scripts/prepare_demo.py
+```
+
+Free the GPU memory after the demo:
+
+```bash
+ollama stop qwen2.5:7b
+```
 
 ## Model Downloads
 

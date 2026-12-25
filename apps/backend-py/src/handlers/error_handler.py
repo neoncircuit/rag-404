@@ -175,6 +175,12 @@ class EvaluationError(RAGSystemError):
         super().__init__(msg)
 
 
+class DemoError(RAGSystemError):
+    """
+    Raised when the app cannot be made ready for a demo.
+    """
+
+
 class JudgeBackendError(RAGSystemError):
     """
     Raised when a judge backend fails to score a response.

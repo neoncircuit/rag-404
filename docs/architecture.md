@@ -217,7 +217,7 @@ Environment variables in `.env` can override config values.
 | `notebooks/` | Interactive Jupyter notebooks | Yes |
 | `tests/` | Unit and integration tests | Yes |
 | `tests/fixtures/documents/` | Synthetic legal/medical test documents | Yes |
-| `scripts/` | Helper scripts (setup, model download, test doc download) | Yes |
+| `scripts/` | Helper scripts (setup, model download, test doc download, demo preparation) | Yes |
 | `models/` | Downloaded LLM/embedding models | No (gitignored) |
 | `data/cache/` | SQLite cache databases | No (gitignored) |
 | `data/embeddings/` | ChromaDB persistence | No (gitignored) |

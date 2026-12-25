@@ -2,30 +2,16 @@
 
 from __future__ import annotations
 
-import socket
 import threading
-import time
-from collections.abc import Callable, Generator
+from collections.abc import Generator
 
 import httpx
 import pytest
-import uvicorn
 
-from api.main import create_app
-from api.settings import WebSettings
 from src.rag.answer_stream import AnswerStream
-from tests.api_fakes import FakeServices, good_answer, parse_events
+from tests.api_fakes import WAIT_SECONDS, FakeServices, good_answer, local_server, parse_events, wait_for
 
-WAIT_SECONDS = 5
 QUESTION = {"question": "Why?"}
-
-
-def _wait_for(condition: Callable[[], bool]) -> None:
-    """Wait until a condition holds, or fail."""
-    deadline = time.monotonic() + WAIT_SECONDS
-    while not condition():
-        assert time.monotonic() < deadline, "timed out"
-        time.sleep(0.01)
 
 
 @pytest.fixture
@@ -37,21 +23,11 @@ def services() -> FakeServices:
 @pytest.fixture
 def client(services: FakeServices) -> Generator[httpx.Client, None, None]:
     """Client of a real server on a free port."""
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        port = probe.getsockname()[1]
-    app = create_app(WebSettings(port=port), services)
-    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
-    thread = threading.Thread(target=server.run, daemon=True)
-    thread.start()
-    try:
-        _wait_for(lambda: server.started)
-        with httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=WAIT_SECONDS, trust_env=False) as http:
-            yield http
-    finally:
-        server.should_exit = True
-        thread.join(timeout=WAIT_SECONDS)
-    assert not thread.is_alive()
+    with (
+        local_server(services) as port,
+        httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=WAIT_SECONDS, trust_env=False) as http,
+    ):
+        yield http
 
 
 def _is_free(client: httpx.Client) -> bool:
@@ -85,7 +61,7 @@ def test_disconnect_stops_the_answer(client: httpx.Client, services: FakeService
     assert closed.wait(WAIT_SECONDS)
     assert threads["ran"] == threads["closed"]
 
-    _wait_for(lambda: _is_free(client))
+    wait_for(lambda: _is_free(client))
     services.pipeline.script = good_answer
     assert parse_events(client.post("/api/chat", json=QUESTION).text)[-1][0] == "done"
 
@@ -104,7 +80,7 @@ def test_disconnect_before_the_first_word(client: httpx.Client, services: FakeSe
     with client.stream("POST", "/api/chat", json=QUESTION):
         assert started.wait(WAIT_SECONDS)
     go_on.set()
-    _wait_for(lambda: _is_free(client))
+    wait_for(lambda: _is_free(client))
 
 
 def test_second_question_is_busy(client: httpx.Client, services: FakeServices) -> None:

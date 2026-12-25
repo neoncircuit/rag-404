@@ -86,7 +86,7 @@ src/
   utils/          logger, SQLite cache, MLflow client (degrades gracefully), security audit logger, token counter
   handlers/       custom exceptions — the only exceptions code may raise
 config/           model_config.yaml (backends, features, security, MLflow) · prompt_templates.yaml · logging_config.yaml
-scripts/          setup, repair_deps.py (dependency check + repair, used by run.sh), model/test-doc download, check.py (CI mirror), diagnose_rag, domain eval scripts
+scripts/          setup, repair_deps.py (dependency check + repair, used by run.sh), model/test-doc download, check.py (CI mirror), diagnose_rag, domain eval scripts, prepare_demo.py (used by run.sh --demo; local_app.py calls the running app)
 docs/             learning modules 1–5, architecture, privacy, setup, lessons.md (permanent lessons)
 tests/            pytest, mirrors src/; @pytest.mark.integration = needs live Ollama (skipped in CI)
 data/             runtime data — gitignored except committed eval sets
@@ -102,6 +102,10 @@ python apps/backend-py/scripts/setup.py
 Launch the finished web app on `http://127.0.0.1:8404` (repairs missing, outdated or corrupted dependencies, starts Ollama, pulls default model, builds the page if it changed; Node 24 and pnpm are needed to build or repair the page):
 ```bash
 ./run.sh
+```
+The same, then get it ready to show: sample article in its own `demo` collection, models loaded and kept, one question answered (needs `data/samples/1487-1994-sjls-jul-171.pdf`; `make demo` does the same). Wait for "Demo ready":
+```bash
+./run.sh --demo
 ```
 Start the API on 8404 and the live page on `http://127.0.0.1:8405` with reload (same environment checks; always needs Node 24 and pnpm); `make dev` and `pnpm dev` (run inside `apps/frontend-ts/`) do the same:
 ```bash

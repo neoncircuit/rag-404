@@ -220,6 +220,8 @@ An emerging pattern that adds a grading step after retrieval. The grader checks 
 - **Deleting `/usr/local/lib/ollama` breaks GPU inference** — this directory contains Ollama's CUDA runner. Without it, Ollama falls back to CPU-only. Reinstall Ollama with `curl -fsSL https://ollama.com/install.sh | sh` to restore it.
 - **`OLLAMA_DEBUG=1 ollama serve` reveals GPU detection** — look for `library=cuda` vs `library=cpu` in the startup output. `library=cpu` means GPU was not found.
 - **Ollama GPU detection requires `/usr/local/lib/ollama` intact** — even if `nvidia-smi` works and CUDA libraries are present, Ollama uses its own bundled runner. If `total_vram=0B` in `/api/ps`, reinstall Ollama.
+- **Ollama unloads a model after a few idle minutes** (5 by default, 2 measured on one computer), so warming up before a talk is undone by the introduction. One request with `keep_alive` sets a longer time that also holds for later requests without it (checked with Ollama 0.32.5).
+- **Warm up the process that answers.** The embedding model lives in the web app's process, so a separate script that loads it helps nobody. `scripts/prepare_demo.py` asks the running app a question instead.
 
 ## Testing with Real Documents
 
