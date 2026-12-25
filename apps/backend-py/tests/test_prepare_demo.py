@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Generator
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -195,12 +196,13 @@ def test_model_that_cannot_be_kept_is_only_a_warning(app, sample) -> None:
 @pytest.mark.parametrize("is_starting", [False, True])
 def test_app_that_is_not_running(sample, kept, monkeypatch, is_starting) -> None:
     """Waiting only makes sense when run.sh has just started the app."""
-    pauses = []
-    monkeypatch.setattr(prepare_demo.time, "sleep", pauses.append)
-    monkeypatch.setattr(prepare_demo, "POLL_SECONDS", 0.01)
+    # Own clock: Windows needs 2 seconds to refuse a connection, so real time would run out first
+    pauses: list[float] = []
+    clock = SimpleNamespace(monotonic=lambda: sum(pauses), sleep=pauses.append)
+    monkeypatch.setattr(prepare_demo, "time", clock)
     with pytest.raises(DemoError, match=r"run\.sh"):
-        prepare(LocalApp("127.0.0.1", free_port()), sample, 0.2, kept.append, is_starting=is_starting)
-    assert bool(pauses) is is_starting
+        prepare(LocalApp("127.0.0.1", free_port()), sample, 2, kept.append, is_starting=is_starting)
+    assert pauses == ([prepare_demo.POLL_SECONDS] * 2 if is_starting else [])
 
 
 def test_missing_sample_is_noticed_before_waiting(tmp_path, kept) -> None:
