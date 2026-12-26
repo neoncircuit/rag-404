@@ -48,10 +48,10 @@ How the goal was met:
 - Planned: 4 tasks when the sprint opened
 - Completed: 5 tasks, two of them added during the sprint
 - Completion: 5 of 6 listed tasks (83%)
-- Carried over to: `sprint-005` (`p3-backup-recording`, in `tasks/todo.md` until it opens)
+- Carried over to: `sprint-006` (`p3-backup-recording`, in `tasks/todo.md` until it opens)
 
 ## Scope Changes
 
 - Added by James: `p2-source-name`, `p3-guard-switch`.
-- Planned for later, not started: document types for legal and medical (`p6-*` in `tasks/todo.md`).
+- Planned for later, not started: document types for legal and medical (`p6-*`, now Sprint 005).
 - Not tested: llama.cpp and Docker for real with Compare and the switch, a timed rehearsal.

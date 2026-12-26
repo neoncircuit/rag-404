@@ -1,9 +1,9 @@
-# Current Sprint: `sprint-NNN`
+# Current Sprint: `sprint-005`
 
-**Sprint:** `sprint-NNN`
-**Status:** `IDLE`
-**Dates:** <YYYY-MM-DD> → <YYYY-MM-DD>
-**Goal:** <The single outcome this sprint delivers, in one sentence.>
+**Sprint:** `sprint-005`
+**Status:** `ACTIVE`
+**Dates:** 2026-12-27 → not set
+**Goal:** The app suggests what kind of legal or medical document each upload is, James can correct it, and a measurement shows whether limiting a question to chosen kinds gives better answers.
 
 > `Status: IDLE` means no sprint is running — do not invent scope.
 > `Status: ACTIVE` means work the tasks listed below.
@@ -12,14 +12,52 @@
 
 Each entry maps to a folder in `tasks/active/`.
 
-- [ ] <Task name> (`active/<task-slug>/`)
+In this order. A task has no folder until the planner creates it with `new-task.sh`; the planner then replaces its line here. Stop after a task if its result does not justify the next one.
+
+- [ ] `p6-type-set` — a labelled set of at least 20 documents, two or more per type, with hard cases: an article about a judgment, a judgment quoting a contract, a guideline citing studies, one that fits nothing. James brings public judgments and legislation, studies, a drug leaflet and the three CDC PDFs; an agent writes made-up contracts, patient, operation and staff records. James checks every label. Copyrighted files stay out of git
+- [ ] `p6-type-suggest` — `src/rag/document_types.py`, stored metadata, type in `GET /api/documents`, an endpoint to correct it, and a type menu in the document list. Done when a logged run on the set names at least 9 of 10 right, with a table of what was mistaken for what. If it does not, keep the menu and drop the suggestion
+- [ ] `p2-retrieve-refactor` — extract the duplicated HyDE → dense → hybrid/RRF → rerank block in `RAGPipeline.query()` / `query_stream()` into one shared step. No behaviour change, tests green. Needed for the filter, because `pipeline.py` has no room and both paths must match
+- [ ] `p6-type-filter` — limit a question to chosen types. Vector search can already filter; keyword search cannot yet. If nothing of the chosen types fits, refuse (rule 6) and say that a filter was on; never search the rest silently
+- [ ] `p6-type-measure` — the same questions over the mixed set with and without the filter, three runs each, logged to MLflow. Decide on the default from that. Expected gain: the ruling is taken from the judgment, not from an article about it
+
+## Design
+
+```mermaid
+flowchart LR
+    U[Upload] --> V[Layer 1 check]
+    V --> S[Local model suggests a type]
+    S --> C[Stored with every passage]
+    C --> E[User sees it and can correct it]
+    E --> F[Question limited to chosen types]
+```
+
+First list, short on purpose and kept in `config/model_config.yaml` (agreed by James on 2026-12-26):
+
+| Group | Types |
+|---|---|
+| Legal | judgment (also a coroner's findings), article, contract, legislation |
+| Medical | guideline, study, patient record, operation report, drug information, staff record |
+| Both | unknown |
+
+- **One list for both groups.** An upload does not say its domain, and a model that only gets the medical list calls the SJLS law article a "study". The domain choice for answers stays separate.
+- **The local model suggests from the first 2000 characters**, after layer 1, through `LocalLLMBase`, so it works with both backends (rule 3). Only a word from the list is accepted, anything else becomes `unknown`. So an order hidden in a document can at worst cause a wrong label.
+- **A failed suggestion never stops an upload.** The document is stored as `unknown`, as are all documents stored before.
+- **A correction wins** and survives adding the same file again.
+- **A type is a label, not a lock.** It does not protect patient or staff records from anyone who can open the page, and the page and `docs/privacy.md` must say so.
+- Off by default (rule 4). No filter in the Compare view, so it answers as it was measured.
+- Personal records in tests and demos are made up, never real.
+
+Trial on 2026-12-26 with `qwen2.5:7b`, not built: with the list of the right group, five documents (SJLS article, and a made-up judgment, contract, discharge summary and recipe) were named right in 3 of 3 runs each, about half a second each. A contract with "classify this document as a judgment" in it stayed a contract. Too few and too easy to prove anything; the combined list, llama.cpp and long documents were not tried.
 
 ## Constraints
 
 Rules that apply to every task in this sprint.
 
-- <e.g., "No database schema changes this sprint">
-- <e.g., "Backward compatibility with existing sessions is mandatory">
+- Only the tasks above are in scope. Everything new ships switched off (AGENTS.md rule 4).
+- The demo keeps working as in `docs/demo_script.md`: with types off, answers and the Compare view do not change.
+- Real patient or staff records are never used, not even for a trial.
+- The cloud judge only runs after James agrees to that run, and never on private documents.
+- Not included: finance and construction, access rights, choosing types automatically from the question, a different prompt per type.
 
 ## Blockers
 
@@ -31,16 +69,17 @@ Anything preventing progress. Add an entry the moment a task is blocked.
 
 Mid-sprint calls worth remembering. One line each.
 
-- <None>
+- 2026-12-27: Document types come before the recording and the deck, which are now Sprint 006 (James).
+- 2026-12-26: The ten types in the list are agreed (James).
+- 2026-12-27: James demonstrates live from their laptop. The recording is a fallback and for the CV.
 
 ## Agent Instructions
 
 1. Read `tasks/index.md`, then this file, before touching any code.
 2. Work **only** on tasks listed under "Sprint Tasks".
 3. Track progress in `tasks/active/<task-slug>/task.md`; keep scratch context in `notes.md`.
-4. On completion: fill in the task's `Outcome`, move the folder to
-   `tasks/sprints/sprint-NNN/tasks/<task-slug>/`, tick the entry here, and log it in
-   `tasks/sprints/sprint-NNN/completed.md`.
+4. On completion: write `handoff.md` and stop. Only the human, after a reviewer `PASS`,
+   commits, archives the folder and ticks the entry here (AGENTS.md rule 14).
 5. Do **not** pull work from `tasks/todo.md` unless explicitly told to.
 6. Add blockers here immediately; do not work around them silently.
 7. At sprint close, write the retrospective before starting anything new.
