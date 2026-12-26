@@ -181,6 +181,30 @@ flowchart LR
 
 To add a question: add one JSON object per line, keep IDs unique, use categories consistently, load the PDF through `DocumentLoader` to confirm page and quote, and leave `verified_by` empty until James verifies it. The shared test file validates field types and category invariants for every golden file, reports unverified rows, and checks quotes whenever the referenced PDF is present.
 
+## Labelled Document Types
+
+`data/eval/document_types.jsonl` says which type each of a set of legal and medical documents has. It exists to measure how well a model can name the type; nothing in the app uses it yet.
+
+```mermaid
+flowchart LR
+    M["Made-up documents (in git)"] --> L[document_types.jsonl]
+    R["Real documents in data/samples (not in git)"] --> L
+    L --> T[tests/test_document_type_set.py]
+    L --> J[A person checks each label]
+```
+
+| Field | Meaning |
+|---|---|
+| `file` | File name in `data/eval/document_types/` if `made_up` is true, else in `data/samples/` |
+| `type` | `judgment`, `article`, `contract`, `legislation`, `guideline`, `study`, `patient_record`, `operation_report`, `drug_information`, `staff_record` or `unknown` |
+| `use` | `try`: may be used to adjust the wording for the model. `measure`: only measured. Real documents are always `measure` |
+| `hard` | Why it is easy to get wrong, or empty |
+| `verified_by` | Empty until a person has checked the label |
+
+- To add a real document: save it in `data/samples/` and add one line with `"made_up": false`. The file stays out of git, so the tests skip it on other computers.
+- To add a made-up one: end it with the same last line as the others. Tests check this, because a different line could give the type away. Never use text from a real patient or employee.
+- Made-up documents are short and tidy, so report the result for real documents separately.
+
 ## Orchestration and MLflow Logging
 
 `RAGEvaluator` (`src/rag/evaluator.py`) ties the pieces together:

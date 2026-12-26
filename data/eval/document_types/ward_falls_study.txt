@@ -1,0 +1,19 @@
+Night lighting and falls on two geriatric wards: a before-and-after study
+
+Aim. To find out whether low-level floor lighting is associated with fewer falls at night.
+
+Setting and participants. Two wards with 56 beds. All patients aged 70 or over who were admitted between January 2015 and December 2016 were included (n=1,874).
+
+Intervention. In January 2016, lights that switch on by movement were fitted at floor level between each bed and the bathroom.
+
+Analysis. We compared the number of falls per 1,000 bed-days in the twelve months before and after, using Poisson regression adjusted for age and use of sleeping tablets.
+
+Findings. There were 143 falls at night before the change (7.4 per 1,000 bed-days) and 98 after (5.1 per 1,000 bed-days). The adjusted rate ratio was 0.71 (95% CI 0.55 to 0.92). Falls during the day did not change (0.97, 0.80 to 1.18). Injuries were too few to analyse.
+
+Limitations. There was no control ward. Staffing at night rose slightly in the second year, which may explain part of the difference.
+
+What this means. Floor lighting is cheap and may prevent about one fall in four at night. Hospitals that plan to refit wards for older patients may wish to include it. A trial with control wards is needed before it can be recommended everywhere.
+
+Funding: none. Competing interests: none declared.
+
+Fictional document. All names, numbers and events are made up.

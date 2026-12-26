@@ -14,7 +14,7 @@ Each entry maps to a folder in `tasks/active/`.
 
 In this order. A task has no folder until the planner creates it with `new-task.sh`; the planner then replaces its line here. Stop after a task if its result does not justify the next one.
 
-- [ ] `p6-type-set` — a labelled set of at least 20 documents, two or more per type, with hard cases: an article about a judgment, a judgment quoting a contract, a guideline citing studies, one that fits nothing. James brings public judgments and legislation, studies, a drug leaflet and the three CDC PDFs; an agent writes made-up contracts, patient, operation and staff records. James checks every label. Copyrighted files stay out of git
+- [ ] Labelled set of document types (`active/p6-type-set/`)
 - [ ] `p6-type-suggest` — `src/rag/document_types.py`, stored metadata, type in `GET /api/documents`, an endpoint to correct it, and a type menu in the document list. Done when a logged run on the set names at least 9 of 10 right, with a table of what was mistaken for what. If it does not, keep the menu and drop the suggestion
 - [ ] `p2-retrieve-refactor` — extract the duplicated HyDE → dense → hybrid/RRF → rerank block in `RAGPipeline.query()` / `query_stream()` into one shared step. No behaviour change, tests green. Needed for the filter, because `pipeline.py` has no room and both paths must match
 - [ ] `p6-type-filter` — limit a question to chosen types. Vector search can already filter; keyword search cannot yet. If nothing of the chosen types fits, refuse (rule 6) and say that a filter was on; never search the rest silently

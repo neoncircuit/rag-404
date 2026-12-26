@@ -1,0 +1,23 @@
+OPERATION RECORD
+
+Date: 22 June 2020      Theatre: 3
+Surgeon: Mr D. Halim      Assistant: Dr P. Goh      Anaesthetist: Dr S. Rao
+Procedure: Laparoscopic appendicectomy
+Anaesthesia: General
+Start 1420      Finish 1505
+
+Findings
+Inflamed appendix, not perforated. A little clear fluid in the pelvis. Rest of the bowel normal.
+
+Procedure
+Patient supine, left arm tucked in. Skin prepared and draped. Open entry below the umbilicus with a 10 mm port, pressure 12 mmHg. Two 5 mm ports placed under direct vision, one above the pubis and one in the left lower abdomen. Appendix lifted and its mesentery divided with diathermy. Base secured with two loops and divided between them. Specimen removed in a bag through the 10 mm port. Pelvis washed out with 500 ml saline. No bleeding seen. Ports removed under vision. Fascia at the umbilicus closed with 0 absorbable suture. Skin closed with clips. Local anaesthetic to all wounds.
+
+Swab, needle and instrument counts correct twice.
+Estimated blood loss: 10 ml
+Specimen: appendix, sent for histology
+Complications: none
+
+Instructions after the operation
+Sips now, light diet this evening. One further dose of antibiotics at 2200. Home tomorrow if comfortable.
+
+Fictional document. All names, numbers and events are made up.

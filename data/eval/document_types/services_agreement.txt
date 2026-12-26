@@ -1,0 +1,34 @@
+SERVICES AGREEMENT
+
+This Agreement is made on 12 January 2022 between:
+(1) Lumen Clinic Systems Pte Ltd, whose registered office is at 11 Quay Road ("the Supplier"); and
+(2) Greenhill Family Clinic LLP ("the Client").
+
+1. SERVICES
+1.1 The Supplier shall install and maintain the appointment software described in Schedule 1.
+1.2 The Supplier shall respond to faults within eight working hours of being told of them.
+
+2. TERM
+2.1 This Agreement starts on 1 February 2022 and continues for twenty-four months unless ended earlier under clause 6.
+
+3. FEES
+3.1 The Client shall pay S$650 per month within thirty days of each invoice.
+3.2 Late payments bear simple interest at 5% per year.
+
+4. CONFIDENTIALITY
+4.1 Each party shall keep the other's confidential information secret and shall use it only to perform this Agreement.
+4.2 The Supplier shall not look at patient data except where this is needed to repair a fault.
+
+5. LIABILITY
+5.1 Neither party's total liability shall exceed the fees paid in the twelve months before the claim. Nothing limits liability for death or personal injury caused by negligence.
+
+6. TERMINATION
+6.1 Either party may end this Agreement by giving sixty days' written notice.
+
+7. GOVERNING LAW
+7.1 This Agreement is governed by the laws of Singapore.
+
+Signed for the Supplier: ____________________
+Signed for the Client: ____________________
+
+Fictional document. All names, numbers and events are made up.

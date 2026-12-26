@@ -1,0 +1,21 @@
+Text message reminders and missed clinic appointments: a randomised trial
+
+ABSTRACT
+Background: Missed appointments waste clinic time. We tested whether a text message sent the day before reduces them.
+Methods: Between March and August 2018 we randomly assigned 1,206 adults at four clinics to receive a reminder (n=604) or usual care (n=602). The primary outcome was a missed appointment. Staff who recorded attendance did not know the group.
+Results: 61 people (10.1%) in the reminder group and 99 (16.4%) in the usual care group missed their appointment (risk ratio 0.61, 95% CI 0.46 to 0.83, p=0.001). The effect was similar in people above and below 60 years.
+Conclusions: One message the day before reduced missed appointments by about two fifths.
+
+INTRODUCTION
+Between 10% and 20% of clinic appointments are missed. Earlier work on telephone calls showed a benefit but at high cost.
+
+METHODS
+Adults with a booked follow-up visit and a mobile number were eligible. We needed 1,150 participants to detect a fall from 16% to 10% with 80% power. The ethics board of the coordinating clinic approved the trial, and all participants gave consent.
+
+RESULTS
+Of 1,390 people invited, 1,206 took part. The groups were similar at the start (Table 1).
+
+DISCUSSION
+Our trial was limited to four city clinics. People without a mobile number were excluded, and they may miss appointments more often.
+
+Fictional document. All names, numbers and events are made up.
