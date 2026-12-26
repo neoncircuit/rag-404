@@ -18,6 +18,7 @@ In this order. A task has no folder until the planner creates it with `new-task.
 - [x] Demo script (`sprints/sprint-004/tasks/p3-demo-script/`)
 - [x] Keep file paths out of answers (`sprints/sprint-004/tasks/p2-source-name/`)
 - [x] Compare mode (`sprints/sprint-004/tasks/p3-compare-mode/`)
+- [x] Switch for blocking suspicious questions (`sprints/sprint-004/tasks/p3-guard-switch/`)
 - [ ] `p3-backup-recording` — James records a full run as a fallback
 
 ## Constraints
@@ -43,6 +44,7 @@ Mid-sprint calls worth remembering. One line each.
 - 2026-12-25: Sprint opened with the four tasks of its backlog plan (James).
 - 2026-12-25: `p3-compare-mode` comes after the demo script and shows no route reason, because the query router was not built. It no longer uses the footnote question, because that failure did not come back (planner, open to change).
 - 2026-12-25: `p2-source-name` taken into the sprint as an exception to "no changes to how answers are written", because the demo could show a file path (James).
+- 2026-12-26: `p3-guard-switch` added before the recording, because it changes what the demo shows (James). It decides only whether a question is refused, so answers are still written as measured.
 
 ## Agent Instructions
 
