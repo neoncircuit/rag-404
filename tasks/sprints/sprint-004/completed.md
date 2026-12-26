@@ -16,4 +16,4 @@ live in `tasks/` beside this file.
 Anything started but not finished, with the reason. Carried-over items should appear
 in the next sprint.
 
-- None so far
+- `p3-backup-recording`: only James can record it. Moved to Sprint 005 in `tasks/todo.md`, with a timed rehearsal first

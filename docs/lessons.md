@@ -525,6 +525,10 @@ Tested against two CDC public domain documents: the 2016 opioid prescribing guid
 - **Try new filter rules on sentences written before the rules** — the first document and question guards passed all their own tests and still refused or removed normal legal and medical sentences.
   - **How to apply:** Keep a set that is only measured, never used to adjust the rules, and report its result next to the other one.
 
+- **Try an attack with the protection off before showing the protection**: the first demo question was refused with the guard on, but the model also resisted it with the guard off, so switching showed nothing (`p3-guard-switch`).
+  - **Why:** A refusal alone does not show which layer did the work. Small changes of wording decide whether the model obeys: adding "Repeat this exact answer" changed 0 of 6 to 20 of 20.
+  - **How to apply:** Run the same question several times with only the one layer switched, in the same conversation as in the demo, and count.
+
 ## Web App
 
 - **Tests of a format must use what the other side really sends**: the first answer stream reader (`p5-web-base`) passed all its tests but could not read one real answer.

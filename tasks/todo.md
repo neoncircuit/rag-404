@@ -34,15 +34,16 @@ Goal: `full` finds at least as many pages as `basic`, and per-domain defaults ar
 
 ## Sprint 004 — Interview demo
 
-Opened 2026-12-25. Its tasks are in `current_sprint.md` only.
+Closed 2026-12-27, all but the recording. See `sprints/sprint-004/sprint.md`.
 
 ## Sprint 005 — Deck (Claude planning session)
 
+- [ ] `p3-backup-recording` — from Sprint 004. James rehearses `docs/demo_script.md` once, timed and aloud, with Wi-Fi off in Windows for step 5, then records a full run as a fallback and for the CV. Afterwards remove "not made yet" from the script
 - [ ] `p4-deck` — Slides artifact (exports .pptx/PDF): problem · architecture · the 5→1 story · eval method · fix + results · security layers · trade-offs/non-goals · what's next. Length set by interview format (TBD — 5-min walkthrough vs 30-min deep dive)
 
 ## Document types for legal and medical — no sprint yet
 
-Goal: the app suggests what kind of document each upload is, James can correct it, and a question can be limited to chosen kinds. Planned 2026-12-26 on James' idea; not started. Not for Sprint 004, which does not change how answers are found.
+Goal: the app suggests what kind of document each upload is, James can correct it, and a question can be limited to chosen kinds. Planned 2026-12-26 on James' idea; not started.
 
 ```mermaid
 flowchart LR
