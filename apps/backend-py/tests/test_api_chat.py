@@ -61,7 +61,24 @@ def test_question_history_and_settings_reach_the_pipeline() -> None:
     assert make_client(services).post("/api/chat", json=body).status_code == 200
 
     options = {key: value for key, value in settings.items() if key != "domain"}
-    assert services.pipeline.calls == [("Why?", {**options, "system_prompt": "legal", "history": history})]
+    expected = {**options, "system_prompt": "legal", "history": history, "refuse_injection": None}
+    assert services.pipeline.calls == [("Why?", expected)]
+
+
+@pytest.mark.parametrize("wanted", [True, False])
+def test_guard_value_reaches_the_pipeline(wanted: bool) -> None:
+    """The page decides per question whether an order to ignore the sources is refused."""
+    services = FakeServices()
+    body = {"question": "Why?", "settings": {"refuse_injection": wanted}}
+    assert make_client(services).post("/api/chat", json=body).status_code == 200
+    assert services.pipeline.calls[0][1]["refuse_injection"] is wanted
+
+
+@pytest.mark.parametrize("value", ["false", 0])
+def test_guard_value_must_be_true_or_false(value: object) -> None:
+    """A guess could switch the check off."""
+    body = {"question": "Why?", "settings": {"refuse_injection": value}}
+    assert make_client(FakeServices()).post("/api/chat", json=body).status_code == 422
 
 
 def test_refusal_has_empty_sources() -> None:

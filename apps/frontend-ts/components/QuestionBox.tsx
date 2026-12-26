@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent } from "react";
+import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
 
 /** Properties of {@link QuestionBox}. */
 export interface QuestionBoxProps {
@@ -8,10 +8,12 @@ export interface QuestionBoxProps {
   blockedReason: string | null;
   onAsk: (question: string) => void;
   onStop: () => void;
+  /** Shown beside the button. */
+  children?: ReactNode;
 }
 
 /** Question entry that handles Enter, Shift+Enter and IME composition. */
-export function QuestionBox({ limit, answering, blockedReason, onAsk, onStop }: QuestionBoxProps) {
+export function QuestionBox({ limit, answering, blockedReason, onAsk, onStop, children }: QuestionBoxProps) {
   const id = useId(); // The compare view has a box of its own
   const [value, setValue] = useState("");
   const count = Array.from(value).length;
@@ -44,15 +46,18 @@ export function QuestionBox({ limit, answering, blockedReason, onAsk, onStop }: 
         className="block w-full resize-y rounded-look border border-control bg-surface px-3 py-2 text-text"
       />
       {blockedReason && <p className="mt-2 text-sm text-muted">{blockedReason}</p>}
-      <div className="mt-2 flex items-center justify-between gap-4">
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
         <p id={`${id}-count`} className={`text-sm ${count > limit ? "font-semibold text-error" : "text-muted"}`}>
           {count > limit ? `Too long: ${count} of ${limit} characters` : `${count} of ${limit} characters`}
         </p>
-        {answering ? (
-          <button type="button" onClick={onStop} className="rounded-look border border-control bg-surface px-4 py-2 font-medium hover:bg-page">Stop</button>
-        ) : (
-          <button type="button" onClick={send} disabled={!canSend} className="rounded-look bg-accent px-4 py-2 font-medium text-on-accent hover:opacity-90 disabled:opacity-40">Send</button>
-        )}
+        <div className="ml-auto flex items-center gap-4">
+          {children}
+          {answering ? (
+            <button type="button" onClick={onStop} className="rounded-look border border-control bg-surface px-4 py-2 font-medium hover:bg-page">Stop</button>
+          ) : (
+            <button type="button" onClick={send} disabled={!canSend} className="rounded-look bg-accent px-4 py-2 font-medium text-on-accent hover:opacity-90 disabled:opacity-40">Send</button>
+          )}
+        </div>
       </div>
     </div>
   );

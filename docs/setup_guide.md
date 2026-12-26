@@ -202,7 +202,7 @@ flowchart LR
 - Do this before the audience is there, and open the page after "Demo ready". The first start of the day is the slowest.
 - The sample is `data/samples/1487-1994-sjls-jul-171.pdf`. It is not in git, so copy it there yourself.
 - What to ask and say is in [demo_script.md](demo_script.md).
-- This start also sets `REFUSE_INJECTION=true`, so questions that order the app to ignore the documents are refused. A normal start follows `security.query.refuse_injection` in `config/model_config.yaml` (off).
+- This start also sets `REFUSE_INJECTION=true`, so questions that order the app to ignore the documents are refused. A normal start follows `security.query.refuse_injection` in `config/model_config.yaml` (off). This is only where the **Block suspicious questions** switch beside the Send button starts.
 - The second copy is the collection `demo-full`. It makes the **Compare** view appear while `demo` is open. If it cannot be made, you get a warning and the rest of the demo works. Adding or deleting a document in `demo` hides the view until the next `--demo`. A document deleted in `demo` stays in `demo-full`, so delete that collection too when you clean up.
 - Other collections are not changed. If `demo` holds a document other than the sample, the script stops with "Demo NOT ready" and the app keeps running.
 - After a restart the app opens `default` again. Use `--demo` again, or prepare the running app, also one in Docker (run inside `apps/backend-py/`):

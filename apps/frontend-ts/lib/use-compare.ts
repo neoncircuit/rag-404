@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import type { ChatDomain, CompareSetup } from "./api-types";
+import type { CompareRequest, CompareSetup } from "./api-types";
 import { chatReducer, type Exchange } from "./chat-state";
 import { streamCompare } from "./chat-stream";
 import type { ShownCollection } from "./request";
@@ -7,12 +7,15 @@ import type { ShownCollection } from "./request";
 /** The two setups, in the order they answer. The position is the id of the answer. */
 export const SETUPS: CompareSetup[] = ["basic", "full"];
 
+/** What the user can choose for a comparison. The rest is as it was measured. */
+export type CompareChoices = Omit<CompareRequest, "question" | "setup">;
+
 /** Values and actions exposed to the compare view. */
 export interface UseCompareResult {
   /** Answers that have started, `basic` first. */
   exchanges: Exchange[];
   isComparing: boolean;
-  compare: (question: string, domain: ChatDomain) => void;
+  compare: (question: string, choices: CompareChoices) => void;
   stop: () => void;
   clear: () => void;
 }
@@ -42,7 +45,7 @@ export function useCompare(shown: ShownCollection): UseCompareResult {
     dispatch({ type: "clear" });
   }, [stop]);
 
-  const compare = (question: string, domain: ChatDomain) => {
+  const compare = (question: string, choices: CompareChoices) => {
     if (running.current || question.trim() === "") return;
     const controller = new AbortController();
     const { signal } = controller;
@@ -58,7 +61,7 @@ export function useCompare(shown: ShownCollection): UseCompareResult {
       }
       running.current = { id, controller };
       dispatch({ type: "start", id, question, summaryOf: null });
-      for await (const event of streamCompare({ question, setup, domain }, { signal, collection: shown.current })) {
+      for await (const event of streamCompare({ question, setup, ...choices }, { signal, collection: shown.current })) {
         if (signal.aborted) return;
         if (event.type === "error") {
           running.current = null;

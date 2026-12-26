@@ -26,7 +26,7 @@ test("adds two documents, asks, and deletes one with the keyboard", async ({ pag
   await expect(stored).toContainText("Grüße 判決 100%.txt · txt · 3 chunks");
   await expect(stored).toContainText("second.md · md · 3 chunks");
 
-  await page.getByLabel("Question").fill("Why?");
+  await page.getByLabel("Question", { exact: true }).fill("Why?");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByText("Answer to Why?")).toBeVisible();
 
@@ -79,7 +79,7 @@ test("a long name fits a 360 pixel wide page in all schemes", async ({ page }) =
 test("adding a document does not move the reader in the conversation", async ({ page }) => {
   await choose(page, file("a.txt", "a"), file("b.txt", "b"));
   for (let number = 1; number <= 12; number++) {
-    await page.getByLabel("Question").fill(`question ${number}.`);
+    await page.getByLabel("Question", { exact: true }).fill(`question ${number}.`);
     await page.getByRole("button", { name: "Send" }).click();
     await expect(page.getByText(`Answer to question ${number}.`)).toBeVisible();
   }

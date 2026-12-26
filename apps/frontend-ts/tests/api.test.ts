@@ -19,7 +19,11 @@ describe("API readers", () => {
       domain: { default: "legal", options: ["default", "legal", "medical"] },
       limits: { question_chars: 1000, history_items: 20, history_item_chars: 20000, upload_mb: 50, upload_types: [".pdf"] },
     });
-    expect(await getSettings()).toMatchObject({ domain: { default: "legal" }, limits: { question_chars: 1000 } });
+    expect(await getSettings()).toMatchObject({ domain: { default: "legal" }, limits: { question_chars: 1000 }, refuse_injection: null });
+    for (const refuse_injection of [true, false, null]) {
+      globalThis.fetch = async () => Response.json({ ...SETTINGS, refuse_injection });
+      expect(await getSettings()).toMatchObject({ refuse_injection });
+    }
     globalThis.fetch = async () => Response.json({
       ...SETTINGS,
       domain: { default: "legal", options: ["legal"] },

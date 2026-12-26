@@ -12,7 +12,7 @@ from api.answers import start_answer
 from api.jobs import JobLock
 from api.schemas import ChatRequest, describe_settings
 from api.services import PipelineServices
-from api.settings import WebSettings, max_context_chunks
+from api.settings import WebSettings, max_context_chunks, question_guard_default
 from src.rag.answer_stream import AnswerStream
 
 
@@ -49,7 +49,7 @@ def create_router(services: PipelineServices, lock: JobLock, web: WebSettings) -
         """
         List defaults and limits.
         """
-        return describe_settings(web.max_upload_mb, max_context_chunks())
+        return describe_settings(web.max_upload_mb, max_context_chunks(), question_guard_default())
 
     @router.post("/chat")
     async def chat(body: ChatRequest, x_collection: Annotated[str | None, Header()] = None) -> Response:
@@ -67,6 +67,7 @@ def create_router(services: PipelineServices, lock: JobLock, web: WebSettings) -
                 system_prompt=body.settings.domain,
                 min_confidence=body.settings.min_confidence,
                 history=[item.model_dump() for item in body.history],
+                refuse_injection=body.settings.refuse_injection,
             )
 
         return await start_answer(lock, prepare)

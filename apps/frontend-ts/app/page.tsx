@@ -6,12 +6,13 @@ import { Compare } from "../components/Compare";
 import { Disclaimer } from "../components/Disclaimer";
 import { Documents } from "../components/Documents";
 import { DomainSelect } from "../components/DomainSelect";
+import { GuardSwitch } from "../components/GuardSwitch";
 import { LookControls } from "../components/LookControls";
 import { QuestionBox } from "../components/QuestionBox";
 import { Results } from "../components/Results";
 import { type ChangedSettings, Settings } from "../components/Settings";
 import { StatusLine } from "../components/StatusLine";
-import { type ApiSettings, getSettings } from "../lib/api";
+import { FALLBACK_SETTINGS, getSettings } from "../lib/api";
 import type { ChatDomain } from "../lib/api-types";
 import type { Exchange } from "../lib/chat-state";
 import { useChat } from "../lib/use-chat";
@@ -21,18 +22,6 @@ import { useFollow } from "../lib/use-follow";
 import { type Job, useJob } from "../lib/use-job";
 import { useLook } from "../lib/use-look";
 import { useStatus } from "../lib/use-status";
-
-/** Used when the server does not send its settings. Same values as docs/web_api.md. */
-const FALLBACK: ApiSettings = {
-  domain: { default: "default", options: ["default", "legal", "medical"] },
-  ranges: {
-    temperature: { default: 0.2, min: 0, max: 1.5 },
-    max_tokens: { default: 512, min: 64, max: 2048 },
-    n_results: { default: 5, min: 1, max: 5 },
-    min_confidence: { default: 0.3, min: 0, max: 1 },
-  },
-  limits: { question_chars: 1000, history_items: 20, history_item_chars: 20_000, upload_mb: 50, upload_types: [".pdf", ".txt", ".md", ".docx"] },
-};
 
 const WAIT_REASONS: Record<Job, string> = {
   add: "Adding documents. You can send your question when this is done.",
@@ -50,10 +39,14 @@ const VIEWS: [View, string][] = [["chat", "Chat"], ["compare", "Compare"], ["res
 
 /** The page: the chat with its documents, a comparison of the two setups, and the evaluation results. */
 export default function Home() {
-  const [settings, setSettings] = useState(FALLBACK);
+  const [settings, setSettings] = useState(FALLBACK_SETTINGS);
   const [chosenView, setView] = useState<View>("chat");
   const [chosen, setChosen] = useState<ChatDomain | null>(null);
   const domain = chosen ?? settings.domain.default;
+  const [chosenGuard, setGuard] = useState<boolean | null>(null);
+  const guard = settings.refuse_injection === null ? null : (chosenGuard ?? settings.refuse_injection);
+  // Without a switch the server decides
+  const choices = { domain, ...(guard === null ? {} : { refuse_injection: guard }) };
   // The collection on the screen. Sent along, because the server may have opened another one
   const known = useRef<string | null>(null);
   const chat = useChat(settings.limits, known);
@@ -98,13 +91,14 @@ export default function Home() {
   }, [collection, forget, clearComparison, reload]);
 
   const ask = (question: string) => {
-    if (!jobs.isBlocked) chat.ask(question, { domain, ...changed });
+    if (!jobs.isBlocked) chat.ask(question, { ...choices, ...changed });
   };
   const askAgain = ({ summaryOf, question }: Exchange) => {
     if (summaryOf === null) ask(question);
     else if (!jobs.isBlocked) chat.summarise(summaryOf);
   };
 
+  const guardSwitch = guard !== null && <GuardSwitch isOn={guard} onChange={setGuard} />;
   const waitReason = jobs.job && WAIT_REASONS[jobs.job];
 
   return (
@@ -182,16 +176,20 @@ export default function Home() {
               blockedReason={comparison.isComparing ? COMPARING : waitReason}
               onAsk={ask}
               onStop={chat.stop}
-            />
+            >
+              {guardSwitch}
+            </QuestionBox>
           </div>
         </div>
         {view === "compare" && (
           <Compare
             comparison={comparison}
-            domain={domain}
+            choices={choices}
             limit={settings.limits.question_chars}
             blockedReason={chat.isAnswering ? CHATTING : waitReason}
-          />
+          >
+            {guardSwitch}
+          </Compare>
         )}
         {view === "results" && <Results />}
       </main>

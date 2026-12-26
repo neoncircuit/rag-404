@@ -31,8 +31,23 @@ export interface Range {
 export interface ApiSettings {
   domain: { default: ChatDomain; options: ChatDomain[] };
   ranges: Record<RangeName, Range>;
+  /** Whether suspicious questions are refused at the start. Null: this cannot be switched. */
+  refuse_injection: boolean | null;
   limits: { question_chars: number; history_items: number; history_item_chars: number } & UploadLimits;
 }
+
+/** Used when the server does not send its settings. Same values as docs/web_api.md. */
+export const FALLBACK_SETTINGS: ApiSettings = {
+  domain: { default: "default", options: ["default", "legal", "medical"] },
+  ranges: {
+    temperature: { default: 0.2, min: 0, max: 1.5 },
+    max_tokens: { default: 512, min: 64, max: 2048 },
+    n_results: { default: 5, min: 1, max: 5 },
+    min_confidence: { default: 0.3, min: 0, max: 1 },
+  },
+  refuse_injection: null,
+  limits: { question_chars: 1000, history_items: 20, history_item_chars: 20_000, upload_mb: 50, upload_types: [".pdf", ".txt", ".md", ".docx"] },
+};
 
 /** Whether a value is an object with named fields. */
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -117,6 +132,7 @@ export async function getSettings(signal?: AbortSignal): Promise<ApiSettings | n
     return {
       domain: { default: defaultDomain, options },
       ranges,
+      refuse_injection: nullableBoolean(value.refuse_injection),
       limits: {
         question_chars,
         history_items,

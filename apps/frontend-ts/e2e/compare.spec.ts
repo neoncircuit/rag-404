@@ -13,7 +13,7 @@ test("compares both setups on a wide and on a 360 pixel wide page", async ({ pag
     await page.reload();
     await page.getByRole("button", { name: "Compare" }).click();
     const view = page.getByRole("region", { name: "Compare" });
-    await view.getByLabel("Question").fill("Why?");
+    await view.getByLabel("Question", { exact: true }).fill("Why?");
     await view.getByRole("button", { name: "Send" }).click();
     await expect(view.getByText("Answer to Why?")).toHaveCount(2);
     await expect(view.getByRole("heading", { name: /^full · / })).toBeVisible();

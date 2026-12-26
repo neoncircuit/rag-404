@@ -98,3 +98,16 @@ def max_context_chunks() -> int | None:
     retrieval = security.get("retrieval", {})
     is_on = retrieval.get("sanitize_context", True) or retrieval.get("injection_detection", True)
     return retrieval.get("max_chunks", 5) if security.get("enabled", True) and is_on else None
+
+
+def question_guard_default() -> bool | None:
+    """
+    Read whether questions that order the model to ignore its sources are refused.
+
+    Returns:
+        The configured value, or None if security is switched off and the guard with it.
+    """
+    security = get_model_config().get("security", {})
+    if not security.get("enabled", True):
+        return None
+    return bool((security.get("query") or {}).get("refuse_injection", False))

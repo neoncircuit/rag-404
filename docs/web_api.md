@@ -51,7 +51,7 @@ Every response carries a Content-Security-Policy with `default-src 'self'` and `
   "history": [{"role": "user", "content": "..."}, {"role": "assistant", "content": "..."}],
   "settings": {
     "domain": "legal", "temperature": 0.2, "max_tokens": 512,
-    "n_results": 5, "min_confidence": 0.3
+    "n_results": 5, "min_confidence": 0.3, "refuse_injection": true
   }
 }
 ```
@@ -65,6 +65,7 @@ Every response carries a Content-Security-Policy with `default-src 'self'` and `
 | `max_tokens` | 64–2048 | 512 |
 | `n_results` | 1–20; safety layer 2 passes on at most `security.retrieval.max_chunks` (5), so `GET /api/settings` names that as the highest value | 5 |
 | `min_confidence` | 0–1 | 0.3 |
+| `refuse_injection` | `true` or `false`: whether the question guard checks this question. Other types are rejected. It is not remembered, and does nothing if `security.enabled` is false | `security.query.refuse_injection` |
 
 The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page reads it with `fetch`. Events, in order:
 
@@ -77,7 +78,7 @@ The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page 
 | `error` | `{"code": "...", "message": "..."}`; ends the stream | 0 or 1 |
 
 - `Source` = `{"index": 1, "filename": "case.pdf", "page": 3, "score": 0.57, "snippet": "first 500 characters", "ocr_backend": null, "region": null}`. `index` matches the `[1]` in the answer. `region` is `"footnote"` for a footnote of a PDF (only with `ingestion.pdf.footnote_detection`), else null. File paths on disk are never sent.
-- `refusal` covers only the pipeline's own checks: too little evidence (`low_confidence`), or a question refused by the question guard (`blocked_question`, only with `security.query.refuse_injection`). When the model itself says the context has no answer, that is normal answer text.
+- `refusal` covers only the pipeline's own checks: too little evidence (`low_confidence`), or a question refused by the question guard (`blocked_question`, only when `refuse_injection` is on for this question). When the model itself says the context has no answer, that is normal answer text.
 - `validation.warnings` with `passed: true` are notes for the user, for example that parts of a document or instructions to an AI were left out.
 - **Layer 4 runs after the text has been shown**. If `validation.passed` is false, the page must show the warning on that answer.
 - If the check did not run, `passed` is false and a warning says so. It is never reported as passed.
@@ -88,7 +89,7 @@ The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page 
 
 ## Comparing two setups
 
-`POST /api/compare` with `{"question", "setup": "basic" | "full", "domain"}` answers one question with the exact settings of an evaluated setup (`CONFIGURATIONS` in `src/eval/run_config.py`). The reply is the same stream as for a chat question. Nothing else can be set and there is no history, so it answers as it was measured. The page asks `basic`, then `full`.
+`POST /api/compare` with `{"question", "setup": "basic" | "full", "domain", "refuse_injection"}` answers one question with the exact settings of an evaluated setup (`CONFIGURATIONS` in `src/eval/run_config.py`). The reply is the same stream as for a chat question. `refuse_injection` works as in the chat and only decides whether the question is answered at all. Nothing else can be set and there is no history, so it answers as it was measured. The page asks `basic`, then `full`.
 
 ```mermaid
 flowchart LR
@@ -117,7 +118,7 @@ flowchart LR
 |---|---|---|
 | `GET /api/health` | Server is up; no model call | `{"status": "ok"}` |
 | `GET /api/status` | State of the server; never fails because one part is down | `{"ready", "busy", "backend", "model", "llm_reachable", "collection", "chunks", "compare", "ram": {"available_gb", "total_gb"}, "gpu": {"free_mb", "total_mb"} \| null}`; unknown values are `null`. `compare` is true when the open collection has a matching copy for the `full` setup, see [Comparing two setups](#comparing-two-setups) |
-| `GET /api/settings` | Defaults and ranges, so the page does not repeat them | `{"domain": {"default", "options"}, "temperature": {"default", "min", "max"}, …, "limits": {"question_chars", "history_items", "history_item_chars", "upload_mb", "upload_types"}}` |
+| `GET /api/settings` | Defaults and ranges, so the page does not repeat them. `refuse_injection` is where the "Block suspicious questions" switch starts; null means security is off, and the page shows no switch | `{"domain": {"default", "options"}, "temperature": {"default", "min", "max"}, …, "refuse_injection": true \| false \| null, "limits": {"question_chars", "history_items", "history_item_chars", "upload_mb", "upload_types"}}` |
 | `GET /api/models` | Installed models that can answer, and the current one. Embedding models and Ollama cloud models are left out | `{"current": "...", "models": [{"name": "...", "size_gb": 4.7}]}` |
 | `PUT /api/models/current` | Load another listed model: `{"name": "..."}`. Lasts until the API restarts | `{"current": "..."}` |
 | `GET /api/documents` | Documents in the current collection | `[{"document_id", "filename", "file_type", "chunk_count"}]` |

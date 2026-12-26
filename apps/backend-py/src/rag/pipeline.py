@@ -347,6 +347,7 @@ class RAGPipeline:
         use_reranking: bool | None = None,
         use_hybrid: bool | None = None,
         use_hyde: bool | None = None,
+        refuse_injection: bool | None = None,
     ) -> RAGResponse:
         """
         Run a full RAG query: retrieve context and generate an answer.
@@ -368,6 +369,7 @@ class RAGPipeline:
             use_reranking: Override reranker config. None uses config default.
             use_hybrid: Override hybrid search config. None uses config default.
             use_hyde: Override HyDE config. None uses config default.
+            refuse_injection: Override the question guard. None uses config default.
 
         Returns:
             RAGResponse with answer and sources.
@@ -397,7 +399,7 @@ class RAGPipeline:
                 }
             )
 
-            if self._question_guard.blocks(question):
+            if self._question_guard.blocks(question, refuse_injection):
                 return RAGResponse(BLOCKED_QUESTION_REFUSAL, latency_ms=(time.perf_counter() - start) * 1000)
 
             # Sanitize user input against prompt injection
@@ -506,6 +508,7 @@ class RAGPipeline:
         use_reranking: bool | None = None,
         use_hybrid: bool | None = None,
         use_hyde: bool | None = None,
+        refuse_injection: bool | None = None,
     ) -> AnswerStream:
         """
         Run a RAG query with streaming output.
@@ -515,17 +518,8 @@ class RAGPipeline:
 
         Args:
             question: User's question.
-            n_results: Number of chunks to retrieve.
-            max_tokens: Maximum generation tokens.
-            temperature: Generation temperature. Default 0.2 for factual retrieval.
-            system_prompt: Optional system prompt override. May be a domain key
-                ("default", "legal", "medical") or custom prompt text.
-            min_confidence: Minimum retrieval score (0-1). Chunks below this are discarded.
-            history: Conversation history for query rewriting. Each entry is
-                {"role": "user"|"assistant", "content": str}.
-            use_reranking: Override reranker config. None uses config default.
-            use_hybrid: Override hybrid search config. None uses config default.
-            use_hyde: Override HyDE config. None uses config default.
+            n_results, max_tokens, temperature, system_prompt, min_confidence, history: As in ``query()``.
+            use_reranking, use_hybrid, use_hyde, refuse_injection: As in ``query()``.
 
         Returns:
             AnswerStream yielding text chunks and holding this call's sources,
@@ -544,6 +538,7 @@ class RAGPipeline:
                 use_reranking,
                 use_hybrid,
                 use_hyde,
+                refuse_injection,
             )
         )
 
@@ -560,6 +555,7 @@ class RAGPipeline:
         use_reranking: bool | None,
         use_hybrid: bool | None,
         use_hyde: bool | None,
+        refuse_injection: bool | None,
     ) -> Generator[str, None, None]:
         """
         Generate the answer for ``query_stream()``, recording results on ``stream``.
@@ -591,7 +587,7 @@ class RAGPipeline:
                 }
             )
 
-            if self._question_guard.blocks(question):
+            if self._question_guard.blocks(question, refuse_injection):
                 yield from stream.refuse("blocked_question", BLOCKED_QUESTION_REFUSAL, start)
                 return
 

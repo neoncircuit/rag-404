@@ -38,8 +38,17 @@ def test_each_setup_answers_as_it_was_measured(services: FakeServices, setup: st
     assert [name for name, _ in parse_events(reply.text)] == ["sources", "token", "token", "done"]
     used, unused = (services.pipeline, services.full) if setup == "basic" else (services.full, services.pipeline)
     expected = {key: value for key, value in CONFIGURATIONS[setup].items() if key != "chunk_strategy"}
-    assert used.calls == [(QUESTION, {**expected, "system_prompt": "legal"})]
+    assert used.calls == [(QUESTION, {**expected, "system_prompt": "legal", "refuse_injection": None})]
     assert unused.calls == []
+
+
+@pytest.mark.parametrize("wanted", [True, False])
+@pytest.mark.parametrize("setup", ["basic", "full"])
+def test_guard_value_reaches_both_setups(services: FakeServices, setup: str, wanted: bool) -> None:
+    """It only decides whether the question is answered at all."""
+    assert _compare(services, setup=setup, refuse_injection=wanted).status_code == 200
+    used = services.pipeline if setup == "basic" else services.full
+    assert used.calls[0][1]["refuse_injection"] is wanted
 
 
 @pytest.mark.parametrize("setup", ["basic", "full"])

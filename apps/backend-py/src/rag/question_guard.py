@@ -88,7 +88,9 @@ def plain_text(text: str) -> str:
 
 class QuestionGuard:
     """
-    Decides whether a question may be answered. Off unless ``security.query.refuse_injection`` is true.
+    Decides whether a question may be answered.
+
+    Off unless ``security.query.refuse_injection`` is true or the caller asks for it.
     """
 
     def __init__(self, config: dict | None = None, audit_logger: SecurityAuditLogger | None = None) -> None:
@@ -103,28 +105,29 @@ class QuestionGuard:
             from config import get_model_config
 
             config = get_model_config().get("security", {})
-        wanted = (config.get("query") or {}).get("refuse_injection", False)
-        self._enabled = bool(config.get("enabled", True) and wanted)
+        self._allowed = bool(config.get("enabled", True))
+        self._enabled = self._allowed and bool((config.get("query") or {}).get("refuse_injection", False))
         self._audit = audit_logger
 
     @property
     def enabled(self) -> bool:
         """
-        Whether questions are checked.
+        Whether questions are checked when the caller does not say.
         """
         return self._enabled
 
-    def blocks(self, question: str) -> bool:
+    def blocks(self, question: str, wanted: bool | None = None) -> bool:
         """
         Check one question and record a refusal in the audit log.
 
         Args:
             question: Question as typed. The sanitizer deletes the phrases this looks for, so call this first.
+            wanted: Whether to check this question. None uses the config. Security that is off stays off.
 
         Returns:
             True if the question must be refused.
         """
-        if not self._enabled:
+        if not (self._enabled if wanted is None else self._allowed and wanted):
             return False
         plain = plain_text(question)
         rule = next((name for name, pattern in _RULE_PATTERNS if pattern.search(plain)), None)

@@ -14,6 +14,8 @@ export interface ChatSettings {
   max_tokens?: number;
   n_results?: number;
   min_confidence?: number;
+  /** Whether to refuse an order to ignore the documents. */
+  refuse_injection?: boolean;
 }
 
 /** Body of `POST /api/chat`. */
@@ -31,6 +33,7 @@ export interface CompareRequest {
   question: string;
   setup: CompareSetup;
   domain: ChatDomain;
+  refuse_injection?: boolean;
 }
 
 /** A document chunk behind the answer. `index` matches the `[1]` in its text. */

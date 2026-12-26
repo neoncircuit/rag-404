@@ -85,7 +85,7 @@ test("changes the model and a setting with the keyboard", async ({ page }) => {
   const chat = page.waitForRequest("**/api/chat");
   await page.getByLabel("Question", { exact: true }).fill("Why?");
   await page.keyboard.press("Enter");
-  expect((await chat).postDataJSON().settings).toEqual({ domain: "default", temperature: 0.3 });
+  expect((await chat).postDataJSON().settings).toEqual({ domain: "default", refuse_injection: false, temperature: 0.3 });
   await expect(page.getByText("Answer to Why?")).toBeVisible();
 });
 

@@ -180,5 +180,5 @@ python -m api
 - `OLLAMA_HOST=http://localhost:11434`, `OLLAMA_NUM_GPU=99` (force GPU layers in WSL2)
 - Docker Compose publishes the web app on `127.0.0.1:${WEB_PORT:-8404}` and sets `OLLAMA_HOST=http://host.docker.internal:11434` for the container (overrides the root `.env` value)
 - `MLFLOW_TRACKING_URI=http://localhost:5000` — shared MLflow container; overrides config
-- `REFUSE_INJECTION` — not set by default; `true` or `false` overrides `security.query.refuse_injection`. `./run.sh --demo` sets it to `true` for that start
+- `REFUSE_INJECTION` — not set by default; `true` or `false` overrides `security.query.refuse_injection`, where the switch on the page starts. `./run.sh --demo` sets it to `true` for that start
 - `GOOGLE_API_KEY`, `ANTHROPIC_API_KEY` — eval judges only, optional, never needed for core RAG

@@ -36,6 +36,10 @@ def _ranged(name: str) -> Any:  # Any: the result is assigned to float and int f
     return Field(default=limits["default"], ge=limits["min"], le=limits["max"])
 
 
+# Strict, because a guess such as "false" or 0 could switch the check off. None follows the configuration
+GUARD_VALUE: Any = Field(default=None, strict=True)  # Any: as in _ranged()
+
+
 class StrictModel(BaseModel):
     """
     Base model that rejects unknown fields.
@@ -63,6 +67,7 @@ class ChatSettings(StrictModel):
     max_tokens: int = _ranged("max_tokens")
     n_results: int = _ranged("n_results")
     min_confidence: float = _ranged("min_confidence")
+    refuse_injection: bool | None = GUARD_VALUE
 
 
 class ChatRequest(StrictModel):
@@ -78,12 +83,13 @@ class ChatRequest(StrictModel):
 
 class CompareRequest(StrictModel):
     """
-    One question for one evaluated setup. Nothing else can be set, so it answers as it was measured.
+    One question for one evaluated setup. No setting of the answer can be changed, so it is as it was measured.
     """
 
     question: str = Field(min_length=1, max_length=MAX_QUESTION_CHARS, pattern=r"\S")
     setup: Literal["basic", "full"]
     domain: Domain = "default"
+    refuse_injection: bool | None = GUARD_VALUE
 
 
 class NameRequest(StrictModel):
@@ -102,13 +108,14 @@ class NewCollection(StrictModel):
     name: str = Field(min_length=3, max_length=63, pattern=r"^[a-zA-Z0-9][a-zA-Z0-9._-]*[a-zA-Z0-9]$")
 
 
-def describe_settings(upload_mb: int, max_chunks: int | None = None) -> dict:
+def describe_settings(upload_mb: int, max_chunks: int | None = None, guard: bool | None = None) -> dict:
     """
     List defaults and limits, so the page does not repeat them.
 
     Args:
         upload_mb: Largest accepted upload in megabytes.
         max_chunks: Most chunks that safety layer 2 passes on, or None if it does not filter.
+        guard: Whether the question guard is on by default, or None if it cannot be used.
 
     Returns:
         Body of ``GET /api/settings``.
@@ -122,6 +129,7 @@ def describe_settings(upload_mb: int, max_chunks: int | None = None) -> dict:
         "domain": {"default": "default", "options": list(get_args(Domain))},
         **RANGES,
         "n_results": n_results,
+        "refuse_injection": guard,
         "limits": {
             "question_chars": MAX_QUESTION_CHARS,
             "history_items": MAX_HISTORY_ITEMS,

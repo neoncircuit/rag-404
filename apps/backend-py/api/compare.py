@@ -48,7 +48,9 @@ def create_compare_router(services: PipelineServices, lock: JobLock, settings: W
             pipeline = services.get_full_pipeline() if body.setup == "full" else services.get_pipeline()
             # The chunks were cut by this rule when the documents were stored
             switches = {key: value for key, value in CONFIGURATIONS[body.setup].items() if key != "chunk_strategy"}
-            return pipeline.query_stream(body.question, system_prompt=body.domain, **switches)
+            return pipeline.query_stream(
+                body.question, system_prompt=body.domain, refuse_injection=body.refuse_injection, **switches
+            )
 
         return await start_answer(lock, prepare)
 

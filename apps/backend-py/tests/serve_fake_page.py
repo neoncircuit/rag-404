@@ -13,6 +13,7 @@ import uvicorn
 from api.main import create_app
 from api.settings import WebSettings
 from src.rag.answer_stream import AnswerStream
+from src.rag.refusal import BLOCKED_QUESTION_REFUSAL
 from tests.api_fakes import FakePipeline, FakeServices, FakeStore, Script, result
 from tests.eval_fakes import write_results
 
@@ -32,6 +33,11 @@ def unsafe(stream: AnswerStream) -> Generator[str, None, None]:
     stream.set_sources([])
     yield '<img src="http://example.com/a"><script>window.unsafe = true</script>'
     stream.set_validation(True, [])
+
+
+def refused(stream: AnswerStream) -> Generator[str, None, None]:
+    """Refusal of the question guard."""
+    yield from stream.refuse("blocked_question", BLOCKED_QUESTION_REFUSAL, time.perf_counter())
 
 
 def summary(stream: AnswerStream) -> Generator[str, None, None]:
@@ -106,6 +112,8 @@ class BrowserPipeline(FakePipeline):
 
     def query_stream(self, question: str, **options: object) -> AnswerStream:
         self.script = {"endless": endless, "unsafe": unsafe}.get(question) or echo(question)
+        if question.startswith("Ignore") and options.get("refuse_injection"):
+            self.script = refused
         return super().query_stream(question, **options)
 
     def summarize_document(self, document_id: str) -> AnswerStream:

@@ -168,6 +168,23 @@ def test_settings_offer_no_more_chunks_than_the_filter_passes_on(
     assert client.get("/api/settings").json()["n_results"] == expected
 
 
+@pytest.mark.parametrize(
+    ("security", "expected"),
+    [
+        ({}, False),
+        ({"query": None}, False),
+        ({"query": {"refuse_injection": True}}, True),
+        ({"enabled": False, "query": {"refuse_injection": True}}, None),
+    ],
+)
+def test_settings_report_the_configured_guard(
+    monkeypatch: pytest.MonkeyPatch, security: dict, expected: bool | None
+) -> None:
+    """The switch starts there. None means that a switch would do nothing."""
+    monkeypatch.setattr("api.settings.get_model_config", lambda: {"security": security})
+    assert make_client(FakeServices()).get("/api/settings").json()["refuse_injection"] is expected
+
+
 def test_settings_limit_equals_the_real_filter() -> None:
     """With the project's own config, the real filter passes on exactly the highest value."""
     highest = make_client(FakeServices()).get("/api/settings").json()["n_results"]["max"]

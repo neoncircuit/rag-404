@@ -2,7 +2,7 @@ import { expect, test } from "./fixture";
 
 test("shows results and comes back to the same chat", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Question").fill("Why?");
+  await page.getByLabel("Question", { exact: true }).fill("Why?");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByText("Answer to Why?")).toBeVisible();
 
