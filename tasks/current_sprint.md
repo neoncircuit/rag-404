@@ -21,6 +21,7 @@ In this order. A task has no folder until the planner creates it with `new-task.
 - [x] Tell articles from judgments (`sprints/sprint-005/tasks/p6-type-articles/`)
 - [x] One shared search step for both answer paths (`sprints/sprint-005/tasks/p2-retrieve-refactor/`)
 - [x] Limit a question to chosen document types (`sprints/sprint-005/tasks/p6-type-filter/`)
+- [x] Keep facts of different documents apart in an answer (`sprints/sprint-005/tasks/p2-document-marks/`)
 - [ ] `p6-type-measure` — the same questions over the mixed set with and without the filter, three runs each, logged to MLflow. Decide on the default from that. Expected gain: the ruling is taken from the judgment, not from an article about it
 
 ## Design
@@ -72,6 +73,8 @@ Anything preventing progress. Add an entry the moment a task is blocked.
 
 Mid-sprint calls worth remembering. One line each.
 
+- 2026-12-28: Document marks are on by default, an exception to rule 4, because a fact of the wrong patient or case is worse than no answer (James).
+- 2026-12-28: Mixed-up judgments are fixed before the filter is measured, because they would blur the result (James).
 - 2026-12-28: Articles are told from judgments before the filter is built, because the model called both articles judgments (James).
 - 2026-12-27: Document types come before the recording and the deck, which are now Sprint 006 (James).
 - 2026-12-26: The ten types in the list are agreed (James).
