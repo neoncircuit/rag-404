@@ -52,7 +52,12 @@ def _config_switches() -> dict[str, bool]:
         key: bool(is_on and (security.get(section) or {}).get(key, False)) for section, key in SECURITY_SWITCHES
     }
     pdf = config.get("ingestion", {}).get("pdf") or {}
-    return {**switches, "footnote_detection": bool(pdf.get("footnote_detection", False))}
+    marks = config.get("advanced_rag", {}).get("document_marks") or {}
+    return {
+        **switches,
+        "footnote_detection": bool(pdf.get("footnote_detection", False)),
+        "document_marks": bool(marks.get("enabled", False)),
+    }
 
 
 def build_pipeline(settings: dict, persist_dir: str, generation_model: str):

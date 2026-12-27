@@ -224,6 +224,49 @@ python scripts/eval_document_types.py
 - The first 26 rows were also measured alone on 2026-12-27: 24 right, run `e25f4b51fecc4fef8394d9e1d41d4fc2`.
 - Not measured: llama.cpp, other models, documents in other languages, scanned PDFs.
 
+## Mixed-up Documents
+
+`data/eval/document_mixups.jsonl` has questions whose passages often come from two documents that are easy to confuse: two murder judgments by one judge, two drug labels, and made-up records of five patients. It measures `advanced_rag.document_marks` (`docs/architecture.md`, Keeping documents apart).
+
+```mermaid
+flowchart LR
+    Q[Question] --> A[Answer]
+    A --> F{Has a fact listed as foreign?}
+    F -->|yes| R[A person reads it: mixed up, or named as another case?]
+    F -->|no| E{Has all expected facts?}
+```
+
+| Field | Meaning |
+|---|---|
+| `documents` | Group of documents that is searched, see `src/eval/mixup_eval.py` |
+| `kind` | `one`: about one document. `both`: needs two, so a rule that is too strict shows up |
+| `expected`, `foreign` | Patterns that must appear, and patterns that belong to another document |
+| `use` | `try`: used to adjust the wording. `measure`: only measured |
+
+Measure it (needs Ollama and the real documents; run inside `apps/backend-py/`; `--setup full` is slower):
+
+```bash
+python scripts/eval_mixups.py --marks
+```
+
+### Result (2026-12-28, `qwen2.5:7b`, 33 questions, three runs)
+
+| Setup | Marks | Mixed-up answers, read by hand | Right, of 28 on one document | Right, of 5 on two | MLflow run |
+|---|---|---|---|---|---|
+| `basic` | off | 12 of 99 | 16, 15, 15 | 1, 1, 1 | `2b2f2da9e9cf4011abe14aa8656eccc8` |
+| `basic` | on | 0 of 99 | 16, 17, 16 | 1, 1, 1 | `25c368ac1e464d7ba66aa0b51422d94b` |
+| `full` | off | 16 of 99 | 19, 21, 19 | 3, 3, 3 | `7909de0f369046738dd2d8b351853ba9` |
+| `full` | on | 3 of 99 | 22, 21, 20 | 4, 4, 3 | `49e94efaab4743fbb4a8a10f12b44587` |
+
+- Without marks, a patient got the medicine of another one, and an operation the blood loss of another one. With marks both were gone.
+- The three left are one question: the place of the crime of the One-eyed Dragon is still taken from the other judgment.
+- **The hand count was made by the author of the change, who knew which answers had marks.** The answers are in the results files, so it can be checked.
+- The automatic count `mixed` is not enough. It also counts answers that rightly say "that is another case", and it missed the wrong blood loss. "Right" is loose too: a confession taken from the other judgment counted as right in all three `basic` runs without marks.
+- Marks mostly turn a wrong answer into "not in the documents". They do not find the missing passage.
+- The first wording, with letters for the documents, was dropped after the `try` questions: the worst mix-up stayed.
+- Many questions name one person by a nickname, which is the hardest case. This is no estimate of how often answers are mixed up in daily use.
+- Not measured: llama.cpp, other models. The legal golden set has one document, so marks change nothing there.
+
 ## Orchestration and MLflow Logging
 
 `RAGEvaluator` (`src/rag/evaluator.py`) ties the pieces together:

@@ -534,7 +534,25 @@ flowchart LR
 - The other documents are never searched instead.
 - Earlier answers in a chat can carry text from other types. With a filter on, the page sends only those that were limited to the same types or fewer.
 - The Compare view and summaries take no filter.
-- The filter picks types, not documents. Two judgments can still be mixed up in one answer.
+- The filter picks types, not documents. Two judgments can still be mixed up in one answer, see below.
+
+## Keeping documents apart
+
+A name often stands in one passage only. The other passages may then come from another case or patient, and nothing in them says so. `src/rag/document_marks.py` tells the model. It is on by default, because it was measured to prevent wrong answers; `advanced_rag.document_marks.enabled: false` turns it off.
+
+```mermaid
+flowchart LR
+    P[Passages after layer 2] --> D{From more than one document?}
+    D -->|no| S[Prompt as before]
+    D -->|yes| O[Read the first words of each document] --> L[Layer 2 again] --> M[Put them before each passage]
+    M --> W[Layer 3 wraps the text] --> R[Rule after the text: do not carry facts over]
+```
+
+- The first 150 characters usually name the case or the patient. File names are not used, because answers repeated them.
+- Documents that begin alike, such as forms, also get a number.
+- `query()` and `query_stream()` build the prompt in one shared step.
+- Answers sometimes repeat the first words of a document.
+- Results: `docs/evaluation.md`, Mixed-up Documents. It lowers the number of mix-ups and does not rule them out.
 
 ## Open questions
 

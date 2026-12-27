@@ -585,6 +585,10 @@ Tested against two CDC public domain documents: the 2016 opioid prescribing guid
   - **Why:** Both requests only appear in the log of a fresh machine or go unnoticed, because everything still works with internet. A 24-hour cache file in `~/.cache/huggingface` hides the first one.
   - **How to apply:** Load every Hugging Face model with `local_files_only=True` first. After adding or updating a model library, start the app with an empty `HF_HOME` and log its connections with `strace -f -e trace=connect`.
 
+- **"Do not mix sources" does not help if the text does not say what is what**: the prompt had this rule, and `qwen2.5:7b` still gave one patient the medicine of another (`p2-document-marks`, 2026-12-28).
+  - **Why:** Passages were numbered, but nothing said which came from the same document. Letters for the documents did not help either. The first words of each document did, because they name the case or the patient.
+  - **How to apply:** Give the model the information that a rule needs before making the rule stricter. Read the answers as well as the counts: the pattern count missed the worst mistake.
+
 - **The order of a list in a prompt changes the answer**: with "article" before "study" in the list of document types, `qwen2.5:7b` called a trial report an article; with "study" first it did not (`p6-type-suggest`, 2026-12-27).
   - **Why:** Both words fitted, since a study is printed as a journal article. A clearer description did not help, the order did.
   - **How to apply:** Put the narrower choice first and test the order like any other wording, on documents kept apart for that. Look at the mistakes by kind too: 24 of 26 right hid that both articles were wrong. Run the old wording on newly added test documents as well: three new articles were right with both wordings, so they showed nothing about the change.

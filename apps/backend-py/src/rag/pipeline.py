@@ -16,6 +16,7 @@ from src.rag.chunker import TextChunker, renumber_chunks
 from src.rag.content_validator import ContentValidator
 from src.rag.context_assembler import ContextAssembler
 from src.rag.document_guard import removal_notes
+from src.rag.document_marks import DocumentMarks
 from src.rag.document_types import DocumentTyper
 from src.rag.hyde import HyDETransformer
 from src.rag.ingestion import DocumentLoader
@@ -125,6 +126,7 @@ class RAGPipeline:
         self._content_validator = ContentValidator(audit_logger=self._security_logger)
         self._retrieval_filter = RetrievalSecurityFilter(self._sanitizer, audit_logger=self._security_logger)
         self._context_assembler = ContextAssembler()
+        self._marks = DocumentMarks(self._vectorstore, self._retrieval_filter)
         self._output_validator = OutputValidator(audit_logger=self._security_logger)
         from config import get_model_config
 
@@ -420,13 +422,7 @@ class RAGPipeline:
             notes = removal_notes([result.chunk.content for result in results])
 
             # Format prompt — use conversational template when history is present
-            context = self._retriever.format_context(results, numbered=use_citations)
-
-            # Layer 3: Harden context assembly (before template formatting)
-            resolved_system_prompt = self._template.resolve_system_prompt(system_prompt)
-            if self._context_assembler.enabled:
-                context = self._context_assembler.wrap_context(context, remind=True)
-                resolved_system_prompt = self._context_assembler.harden_system_prompt(resolved_system_prompt)
+            context, resolved_system_prompt = self._assemble(results, system_prompt, numbered=use_citations)
 
             if history:
                 prompt = self._template.format_conversational(
@@ -469,6 +465,18 @@ class RAGPipeline:
             )
 
         return response
+
+    def _assemble(self, results: list[RetrievalResult], system_prompt: str | None, numbered: bool) -> tuple[str, str]:
+        """
+        Layer 3: format the passages as untrusted text, and harden the system prompt.
+        """
+        names = self._marks.names(results)
+        context = self._retriever.format_context(results, numbered=numbered, names=names)
+        prompt = self._template.resolve_system_prompt(system_prompt)
+        if self._context_assembler.enabled:
+            context = self._context_assembler.wrap_context(context, remind=True)
+            prompt = self._context_assembler.harden_system_prompt(prompt)
+        return self._marks.add_rule(context, names), prompt
 
     def query_stream(
         self,
@@ -587,13 +595,7 @@ class RAGPipeline:
             notes = removal_notes([result.chunk.content for result in results])
 
             # Format prompt — use conversational template when history is present
-            context = self._retriever.format_context(results, numbered=True)
-
-            # Layer 3: Harden context assembly (before template formatting)
-            resolved_system_prompt = self._template.resolve_system_prompt(system_prompt)
-            if self._context_assembler.enabled:
-                context = self._context_assembler.wrap_context(context, remind=True)
-                resolved_system_prompt = self._context_assembler.harden_system_prompt(resolved_system_prompt)
+            context, resolved_system_prompt = self._assemble(results, system_prompt, numbered=True)
 
             if history:
                 prompt = self._template.format_conversational(

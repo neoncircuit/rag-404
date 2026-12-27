@@ -83,6 +83,10 @@ advanced_rag:
     recursive_separators: ["\n\n", "\n", ". ", " "]
     semantic_similarity_threshold: 0.75
 
+  document_marks:
+    enabled: true  # tell the model which passages come from the same document, so it does not mix them up
+    characters: 150  # how much of the start of a document describes it
+
   query_rewriting:
     enabled: true
     max_history_turns: 4

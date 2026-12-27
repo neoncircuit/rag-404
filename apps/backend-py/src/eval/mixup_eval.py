@@ -1,0 +1,114 @@
+"""
+Counts answers that mix up facts of different documents.
+"""
+
+import json
+import re
+from collections.abc import Callable
+from pathlib import Path
+
+# Real documents, and made-up patient records. Paths below ``data/``
+DOCUMENTS = {
+    "legal": [
+        "samples/[2007] SGHC 77.pdf",
+        "samples/[2001] SGHC 361.pdf",
+        "samples/Arms Offences Act.pdf",
+        "samples/1487-1994-sjls-jul-171.pdf",
+    ],
+    "medical": [
+        "samples/fda-norvasc-2017.pdf",
+        "samples/fda-glucophage-2018.pdf",
+        "samples/cdc-latent-tb-2020.pdf",
+        "samples/cdc-hepatitis-b-2023.pdf",
+    ],
+    "patients": [
+        "eval/document_types/discharge_summary.txt",
+        "eval/document_types/family_clinic_notes.txt",
+        "eval/document_types/referral_letter.txt",
+        "eval/document_types/hip_replacement_operation.txt",
+        "eval/document_types/appendix_operation.txt",
+    ],
+}
+
+
+def read_questions(path: Path, use: str) -> list[dict]:
+    """
+    Read the questions for one use.
+
+    Args:
+        path: File with one question per line.
+        use: ``try`` for adjusting the wording, ``measure`` for the result.
+
+    Returns:
+        Questions with this use.
+    """
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return [row for row in rows if row["use"] == use]
+
+
+def score(row: dict, answer: str) -> dict[str, bool]:
+    """
+    Compare one answer with the facts of its question.
+
+    Args:
+        row: Question with ``expected`` (all must appear) and ``foreign`` (facts of another document).
+            Both are patterns.
+        answer: Text of the answer.
+
+    Returns:
+        ``mixed`` if it has a foreign fact, and ``right`` if it has all expected facts and no foreign one.
+    """
+    text = " ".join(answer.split())
+    # Names are matched with their capitals only when the pattern is a single letter, such as the accused "Z"
+    mixed = any(re.search(item, text, 0 if item == r"\bZ\b" else re.IGNORECASE) for item in row["foreign"])
+    return {
+        "mixed": mixed,
+        "right": not mixed and all(re.search(item, text, re.IGNORECASE) for item in row["expected"]),
+    }
+
+
+def measure(rows: list[dict], ask: Callable[[dict], tuple[str, int]], runs: int) -> list[dict]:
+    """
+    Ask every question several times.
+
+    Args:
+        rows: Questions.
+        ask: Gets a question and returns the answer and the number of documents that its passages came from.
+        runs: How often to ask each question.
+
+    Returns:
+        The rows, each with its ``answers``.
+    """
+    results = []
+    for row in rows:
+        answers = []
+        for _ in range(runs):
+            answer, documents = ask(row)
+            answers.append({"text": answer, "documents": documents, **score(row, answer)})
+        results.append({**row, "answers": answers})
+    return results
+
+
+def summarize(results: list[dict]) -> list[dict[str, int]]:
+    """
+    Count per run. Questions that need two documents are counted apart, because a remedy could harm them.
+
+    Args:
+        results: Rows from ``measure()``.
+
+    Returns:
+        One dictionary of counts for each run.
+    """
+    one = [row for row in results if row["kind"] == "one"]
+    both = [row for row in results if row["kind"] == "both"]
+    return [
+        {
+            "questions": len(one),
+            "mixed": sum(row["answers"][run]["mixed"] for row in one),
+            "right": sum(row["answers"][run]["right"] for row in one),
+            "questions_on_both": len(both),
+            "right_on_both": sum(row["answers"][run]["right"] for row in both),
+            "several_documents": sum(row["answers"][run]["documents"] > 1 for row in results),
+        }
+        for run in range(len(results[0]["answers"]))
+    ]

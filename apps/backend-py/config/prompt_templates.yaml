@@ -85,6 +85,13 @@ summarize_final: |
 
   Final summary:
 
+document_marks: |
+  The passages above come from {count} different documents. Each passage says how its document begins.
+  People, dates, places and events in one document have nothing to do with another document, unless the
+  text says so. First find the document that the question is about. Then answer from the passages of that
+  document only. Use several documents only if the question asks about several. If the passages of the right
+  document do not give the answer, say so, and do not fill the gap from another document.
+
 chunking:
   default_chunk_size: 512
   default_overlap: 50

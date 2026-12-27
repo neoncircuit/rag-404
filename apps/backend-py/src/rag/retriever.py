@@ -196,6 +196,7 @@ class Retriever:
         results: list[RetrievalResult],
         max_chars: int | None = None,
         numbered: bool = False,
+        names: list[str] | None = None,
     ) -> str:
         """
         Format retrieval results into a context string for the LLM.
@@ -205,6 +206,7 @@ class Retriever:
             max_chars: Maximum characters for the combined context.
             numbered: Whether to number each source. File names are left out: answers repeated the
                 paths of uploads, and no safety layer checks a name for orders to the model.
+            names: Name of the document of each result, see ``DocumentMarks``. None leaves them out.
 
         Returns:
             Formatted context string.
@@ -223,10 +225,8 @@ class Retriever:
                 else:
                     break
 
-            if numbered:
-                parts.append(f"[{i + 1}]\n{content}")
-            else:
-                parts.append(content)
+            head = " ".join([*([f"[{i + 1}]"] if numbered else []), *([names[i]] if names else [])])
+            parts.append(f"{head}\n{content}" if head else content)
 
             total_chars += len(content)
 
