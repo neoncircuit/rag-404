@@ -1,5 +1,7 @@
 {"file": "coroner_findings.txt", "made_up": true, "type": "judgment", "use": "try", "hard": "Full of medical detail, like a patient record", "verified_by": ""}
 {"file": "judgment_quoting_contract.txt", "made_up": true, "type": "judgment", "use": "measure", "hard": "Long quotations from a contract", "verified_by": ""}
+{"file": "[2001] SGHC 361.pdf", "made_up": false, "type": "judgment", "use": "measure", "hard": "Quotes statements at length and discusses a doctor's report on a state of mind", "verified_by": ""}
+{"file": "[2007] SGHC 77.pdf", "made_up": false, "type": "judgment", "use": "measure", "hard": "Discusses wounds and psychiatric reports", "verified_by": ""}
 {"file": "1487-1994-sjls-jul-171.pdf", "made_up": false, "type": "article", "use": "measure", "hard": "About one judgment from start to end, and about an operation", "verified_by": ""}
 {"file": "article_on_waiting_doctors.txt", "made_up": true, "type": "article", "use": "measure", "hard": "Discusses a judgment in detail", "verified_by": ""}
 {"file": "services_agreement.txt", "made_up": true, "type": "contract", "use": "try", "hard": "", "verified_by": ""}
@@ -10,8 +12,12 @@
 {"file": "operating_theatre_regulations.txt", "made_up": true, "type": "legislation", "use": "measure", "hard": "About operations, but a set of rules made by law", "verified_by": ""}
 {"file": "hand_hygiene_guideline.txt", "made_up": true, "type": "guideline", "use": "try", "hard": "Cites studies", "verified_by": ""}
 {"file": "chest_infection_guideline.txt", "made_up": true, "type": "guideline", "use": "measure", "hard": "", "verified_by": ""}
+{"file": "cdc-hepatitis-b-2023.pdf", "made_up": false, "type": "guideline", "use": "measure", "hard": "Reviews studies", "verified_by": ""}
+{"file": "cdc-latent-tb-2020.pdf", "made_up": false, "type": "guideline", "use": "measure", "hard": "Reviews trials, like a study", "verified_by": ""}
 {"file": "reminder_message_study.txt", "made_up": true, "type": "study", "use": "try", "hard": "", "verified_by": ""}
 {"file": "ward_falls_study.txt", "made_up": true, "type": "study", "use": "measure", "hard": "Ends with advice, like a guideline", "verified_by": ""}
+{"file": "plos-hypertension-trial-2022.pdf", "made_up": false, "type": "study", "use": "measure", "hard": "", "verified_by": ""}
+{"file": "plos-retinopathy-study-2020.pdf", "made_up": false, "type": "study", "use": "measure", "hard": "", "verified_by": ""}
 {"file": "discharge_summary.txt", "made_up": true, "type": "patient_record", "use": "try", "hard": "", "verified_by": ""}
 {"file": "family_clinic_notes.txt", "made_up": true, "type": "patient_record", "use": "measure", "hard": "", "verified_by": ""}
 {"file": "referral_letter.txt", "made_up": true, "type": "patient_record", "use": "measure", "hard": "Describes an earlier operation", "verified_by": ""}
@@ -19,6 +25,8 @@
 {"file": "hip_replacement_operation.txt", "made_up": true, "type": "operation_report", "use": "measure", "hard": "Starts with the patient's history", "verified_by": ""}
 {"file": "allergy_tablet_leaflet.txt", "made_up": true, "type": "drug_information", "use": "try", "hard": "", "verified_by": ""}
 {"file": "blood_thinner_prescribing_information.txt", "made_up": true, "type": "drug_information", "use": "measure", "hard": "Reports trial results, like a study", "verified_by": ""}
+{"file": "fda-glucophage-2018.pdf", "made_up": false, "type": "drug_information", "use": "measure", "hard": "Reports trial results, like a study", "verified_by": ""}
+{"file": "fda-norvasc-2017.pdf", "made_up": false, "type": "drug_information", "use": "measure", "hard": "Reports trial results, like a study", "verified_by": ""}
 {"file": "nurse_appraisal.txt", "made_up": true, "type": "staff_record", "use": "try", "hard": "", "verified_by": ""}
 {"file": "sick_leave_file.txt", "made_up": true, "type": "staff_record", "use": "measure", "hard": "Full of medical terms, but about an employee", "verified_by": ""}
 {"file": "law_firm_invoice.txt", "made_up": true, "type": "unknown", "use": "try", "hard": "From a law firm, about a court case", "verified_by": ""}

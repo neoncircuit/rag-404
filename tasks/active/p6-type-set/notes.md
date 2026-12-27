@@ -12,3 +12,16 @@ Labels worth a second look by James:
 - `law_firm_invoice.txt`, `hospital_newsletter.txt` and `meeting_emails.txt` are `unknown`: they come from a law firm or hospital but fit none of the ten types.
 - `referral_letter.txt` is a patient record, although it is a letter.
 - `ward_falls_study.txt` is a study, although it ends with advice.
+
+Real documents present on 2026-12-27 (9, all `measure`): the SJLS article, two High Court judgments added by James, and six public PDFs added by Claude:
+
+- `cdc-hepatitis-b-2023.pdf`: https://www.cdc.gov/mmwr/volumes/72/rr/pdfs/rr7201a1-h.pdf
+- `cdc-latent-tb-2020.pdf`: https://www.cdc.gov/mmwr/volumes/69/rr/pdfs/rr6901a1-H.pdf
+- `fda-glucophage-2018.pdf`: https://www.accessdata.fda.gov/drugsatfda_docs/label/2018/020357s034,021202s018lbl.pdf
+- `fda-norvasc-2017.pdf`: https://www.accessdata.fda.gov/drugsatfda_docs/label/2017/019787s062lbl.pdf
+- `plos-hypertension-trial-2022.pdf`: https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.1004026
+- `plos-retinopathy-study-2020.pdf`: https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0229665
+
+Still missing: a real piece of legislation, so that criterion stays open.
+
+For `p6-type-suggest`: the first 2000 characters of the two CDC guidelines are mostly the publisher's page, not the guideline. Seen while labelling, so do not tune on it.
