@@ -18,6 +18,7 @@ In this order. A task has no folder until the planner creates it with `new-task.
 - [x] Cut text at sentence ends in the full setup: tried, measured, not kept (`sprints/sprint-005/tasks/p2-sentence-cuts/`)
 - [x] Labelled set of document types (`sprints/sprint-005/tasks/p6-type-set/`)
 - [x] Suggest and correct document types (`sprints/sprint-005/tasks/p6-type-suggest/`)
+- [x] Tell articles from judgments (`sprints/sprint-005/tasks/p6-type-articles/`)
 - [ ] `p2-retrieve-refactor` — extract the duplicated HyDE → dense → hybrid/RRF → rerank block in `RAGPipeline.query()` / `query_stream()` into one shared step. No behaviour change, tests green. Needed for the filter, because `pipeline.py` has no room and both paths must match
 - [ ] `p6-type-filter` — limit a question to chosen types. Vector search can already filter; keyword search cannot yet. If nothing of the chosen types fits, refuse (rule 6) and say that a filter was on; never search the rest silently
 - [ ] `p6-type-measure` — the same questions over the mixed set with and without the filter, three runs each, logged to MLflow. Decide on the default from that. Expected gain: the ruling is taken from the judgment, not from an article about it
@@ -71,6 +72,7 @@ Anything preventing progress. Add an entry the moment a task is blocked.
 
 Mid-sprint calls worth remembering. One line each.
 
+- 2026-12-28: Articles are told from judgments before the filter is built, because the model called both articles judgments (James).
 - 2026-12-27: Document types come before the recording and the deck, which are now Sprint 006 (James).
 - 2026-12-26: The ten types in the list are agreed (James).
 - 2026-12-27: The chat dashboard is added in front of document types, after a mockup that James approved. Chats are not saved to disk (James).
