@@ -22,9 +22,9 @@ A labelled set of documents that shows whether the local model can name a docume
 - [x] At least 8 hard cases, each with the reason, including an article about a judgment, a judgment quoting a contract, a guideline citing studies, an order to an AI, and documents that fit nothing
 - [x] `tests/test_document_type_set.py` checks fields, types, counts, unique names, that every made-up file loads and ends with the same line, and that no file is without a label. It needs no real document
 - [x] `docs/evaluation.md` says how to add a document
-- [ ] At least 8 real documents from James: judgments, legislation, an article, guidelines, studies, drug leaflets
-- [ ] James has checked every label (`verified_by`)
-- [ ] `make check` exits 0
+- [x] At least 8 real documents (four from James, six public ones fetched by Claude): judgments, legislation, an article, guidelines, studies, drug leaflets
+- [x] James has checked every label (`verified_by`)
+- [x] `make check` exits 0
 
 ## Plan
 
@@ -32,7 +32,8 @@ A labelled set of documents that shows whether the local model can name a docume
 
 ## Status
 
-`in_progress`
+`done`
 
 ## Outcome
 
+36 labelled documents, 26 made up and 10 real. No code of the app changed.

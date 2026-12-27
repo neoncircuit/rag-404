@@ -22,6 +22,8 @@ Real documents present on 2026-12-27 (9, all `measure`): the SJLS article, two H
 - `plos-hypertension-trial-2022.pdf`: https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.1004026
 - `plos-retinopathy-study-2020.pdf`: https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0229665
 
-Still missing: a real piece of legislation, so that criterion stays open.
+`Arms Offences Act.pdf` was added by James later that day, which makes 10. It is the 1985 edition; the judgment `[2007] SGHC 77` applies the 1998 edition, so do not ask questions that need both to agree.
 
 For `p6-type-suggest`: the first 2000 characters of the two CDC guidelines are mostly the publisher's page, not the guideline. Seen while labelling, so do not tune on it.
+
+James confirmed all 36 types on 2026-12-27 from a list of names and types, not by reading every file.
