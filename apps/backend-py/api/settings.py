@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from config import get_model_config
 from src.handlers.error_handler import InvalidArgumentError
+from src.rag.document_types import type_names
 
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost"})
 MAX_PORT = 65535
@@ -98,6 +99,17 @@ def max_context_chunks() -> int | None:
     retrieval = security.get("retrieval", {})
     is_on = retrieval.get("sanitize_context", True) or retrieval.get("injection_detection", True)
     return retrieval.get("max_chunks", 5) if security.get("enabled", True) and is_on else None
+
+
+def document_type_choices() -> dict:
+    """
+    Read the types a document can have, and whether the model suggests one.
+
+    Returns:
+        Names and the configured switch.
+    """
+    section = get_model_config().get("document_types", {})
+    return {"options": type_names(section), "suggest": bool(section.get("suggest", False))}
 
 
 def question_guard_default() -> bool | None:

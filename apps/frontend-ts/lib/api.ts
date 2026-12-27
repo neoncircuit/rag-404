@@ -33,6 +33,8 @@ export interface ApiSettings {
   ranges: Record<RangeName, Range>;
   /** Whether suspicious questions are refused at the start. Null: this cannot be switched. */
   refuse_injection: boolean | null;
+  /** Types a stored document can have. Empty: there is no menu. */
+  document_types: string[];
   limits: { question_chars: number; history_items: number; history_item_chars: number } & UploadLimits;
 }
 
@@ -46,6 +48,7 @@ export const FALLBACK_SETTINGS: ApiSettings = {
     min_confidence: { default: 0.3, min: 0, max: 1 },
   },
   refuse_injection: null,
+  document_types: [],
   limits: { question_chars: 1000, history_items: 20, history_item_chars: 20_000, upload_mb: 50, upload_types: [".pdf", ".txt", ".md", ".docx"] },
 };
 
@@ -87,6 +90,11 @@ function readRanges(value: Record<string, unknown>): ApiSettings["ranges"] | nul
   };
   const [temperature, max_tokens, n_results, min_confidence] = [read("temperature"), read("max_tokens"), read("n_results"), read("min_confidence")];
   return temperature && max_tokens && n_results && min_confidence ? { temperature, max_tokens, n_results, min_confidence } : null;
+}
+
+function readTypes(value: unknown): string[] {
+  const options = isRecord(value) ? value.options : null;
+  return Array.isArray(options) ? options.filter((type): type is string => typeof type === "string") : [];
 }
 
 /** Read server status. A failed or unusable reply returns null. */
@@ -133,6 +141,7 @@ export async function getSettings(signal?: AbortSignal): Promise<ApiSettings | n
       domain: { default: defaultDomain, options },
       ranges,
       refuse_injection: nullableBoolean(value.refuse_injection),
+      document_types: readTypes(value.document_types),
       limits: {
         question_chars,
         history_items,

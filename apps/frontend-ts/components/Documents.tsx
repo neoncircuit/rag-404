@@ -12,6 +12,8 @@ import { StoredDocuments } from "./StoredDocuments";
 export interface DocumentsProps {
   documents: UseDocumentsResult;
   limits: UploadLimits;
+  /** Types a document can have. */
+  types: string[];
   isAnswering: boolean;
   jobs: UseJobResult;
   /** Collection that the server has open, if known. */
@@ -21,7 +23,7 @@ export interface DocumentsProps {
 }
 
 /** Part of the side panel for collections and their documents. */
-export function Documents({ documents, limits, isAnswering, jobs, collection, onCollectionOpened, onSummarise }: DocumentsProps) {
+export function Documents({ documents, limits, types, isAnswering, jobs, collection, onCollectionOpened, onSummarise }: DocumentsProps) {
   const field = useRef<HTMLInputElement>(null);
   const { list, files } = documents;
   const { isBlocked } = jobs;
@@ -72,7 +74,15 @@ export function Documents({ documents, limits, isAnswering, jobs, collection, on
       </div>
       {isAnswering && <p className="text-muted">Documents can be changed when the answer is finished.</p>}
       {documents.notice && <p role="alert" className="text-error">{documents.notice}</p>}
-      <StoredDocuments list={list} isBlocked={isBlocked} onDelete={documents.remove} onSummarise={onSummarise} onReload={() => void documents.reload()} />
+      <StoredDocuments
+        list={list}
+        types={types}
+        isBlocked={isBlocked}
+        onDelete={documents.remove}
+        onSummarise={onSummarise}
+        onTypeChange={documents.setType}
+        onReload={() => void documents.reload()}
+      />
     </section>
   );
 }

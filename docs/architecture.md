@@ -493,6 +493,28 @@ Set `security.enabled: false` to disable all layers with zero performance overhe
 | `ContentSanitizationError` | Ingestion | Content cannot be safely processed |
 | `OutputValidationError` | Output | LLM response shows signs of injection influence (severity-rated) |
 
+## Document types
+
+Every chunk can carry `document_type` and `document_type_by` (`model` or `user`). The list is in `config/model_config.yaml` → `document_types`.
+
+```mermaid
+flowchart LR
+    F[File] --> L1[Layer 1] --> C[Chunks and embeddings]
+    C --> Q{Type set by the user before?}
+    Q -->|yes| K[Keep it]
+    Q -->|no, suggest is on| M[Model reads the first 2000 characters]
+    Q -->|no, suggest is off| O[Keep any earlier type]
+    M --> S[(Chroma)]
+    K --> S
+    O --> S
+    P[Type menu on the page] -->|correction| S
+```
+
+- `src/rag/document_types.py` accepts only a word from the list. Any other reply, and any failure, becomes `unknown`, and the upload goes on.
+- An order hidden in a document can at worst cause a wrong label. A label protects nothing (`docs/privacy.md`).
+- Deleting a document also deletes its correction. The copy for the Compare view does not get corrections.
+- No answer uses the type yet.
+
 ## Open questions
 
 Decisions the docs don't cover yet (AGENTS.md rule 12). Until each one is answered, agents take the most conservative option.

@@ -7,6 +7,10 @@ export interface StoredDocument {
   filename: string;
   file_type: string;
   chunk_count: number;
+  /** What kind of document it is, such as `judgment`. */
+  document_type: string;
+  /** Who chose the type, or null if nobody did. */
+  document_type_by: "model" | "user" | null;
 }
 
 /** Text taken from a file, without storing it. `pages` and `quality` are null except for PDFs. */
@@ -28,7 +32,9 @@ function readDocuments(body: unknown): StoredDocument[] | null {
     const { document_id, filename, file_type, chunk_count } = item;
     if (typeof document_id !== "string" || typeof filename !== "string") return null;
     if (typeof file_type !== "string" || !isCount(chunk_count)) return null;
-    documents.push({ document_id, filename, file_type, chunk_count });
+    const document_type = typeof item.document_type === "string" ? item.document_type : "unknown";
+    const by = item.document_type_by;
+    documents.push({ document_id, filename, file_type, chunk_count, document_type, document_type_by: by === "model" || by === "user" ? by : null });
   }
   return documents;
 }
@@ -79,6 +85,17 @@ export function previewDocument(file: File): Promise<ApiResult<DocumentPreview>>
  */
 export function addDocument(file: File, collection: string | null): Promise<ApiResult<number>> {
   return upload("/api/documents", file, (body) => (isRecord(body) && isCount(body.chunks_created) ? body.chunks_created : null), collectionHeader(collection));
+}
+
+/** Name of a type as shown to the user: `patient_record` becomes "Patient record". */
+export function typeLabel(type: string): string {
+  return (type.charAt(0).toUpperCase() + type.slice(1)).replaceAll("_", " ");
+}
+
+/** Store the type the user chose for a document in the collection the page shows. */
+export function setDocumentType(documentId: string, type: string, collection: string | null): Promise<ApiResult<true>> {
+  const init = { method: "PUT", headers: { "Content-Type": "application/json", ...collectionHeader(collection) }, body: JSON.stringify({ type }) };
+  return request(`/api/documents/${encodeURIComponent(documentId)}/type`, init, () => true as const, FAILED_CONNECTION);
 }
 
 /** Delete a document from the collection the page shows. One that is already gone counts as deleted. */

@@ -97,6 +97,13 @@ class FakeStore:
             raise self.error
         return [dict(item) for item in self.documents]
 
+    def update_document_metadata(self, document_id: str, values: dict[str, str]) -> int:
+        if self.error:
+            raise self.error
+        matches = [item for item in self.documents if item["document_id"] == document_id]
+        self.documents = [{**item, **values} if item in matches else item for item in self.documents]
+        return sum(item.get("chunk_count", 1) for item in matches)
+
     def delete_by_document_id(self, document_id: str) -> int:
         if self.error:
             raise self.error

@@ -584,3 +584,7 @@ Tested against two CDC public domain documents: the 2016 opioid prescribing guid
 - **A model on disk does not mean offline**: `huggingface_hub` asked `huggingface.co` for a list of AI agents once a day, and the reranker looked its model up online at every load.
   - **Why:** Both requests only appear in the log of a fresh machine or go unnoticed, because everything still works with internet. A 24-hour cache file in `~/.cache/huggingface` hides the first one.
   - **How to apply:** Load every Hugging Face model with `local_files_only=True` first. After adding or updating a model library, start the app with an empty `HF_HOME` and log its connections with `strace -f -e trace=connect`.
+
+- **The order of a list in a prompt changes the answer**: with "article" before "study" in the list of document types, `qwen2.5:7b` called a trial report an article; with "study" first it did not (`p6-type-suggest`, 2026-12-27).
+  - **Why:** Both words fitted, since a study is printed as a journal article. A clearer description did not help, the order did.
+  - **How to apply:** Put the narrower choice first and test the order like any other wording, on documents kept apart for that. Look at the mistakes by kind too: 24 of 26 right hid that both articles were wrong.

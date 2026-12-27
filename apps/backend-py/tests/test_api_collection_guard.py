@@ -13,6 +13,7 @@ REQUESTS = [
     ("POST", "/api/documents/id-1/summary", {}),
     ("POST", "/api/documents", {"content": b"hello", "headers": {"X-Filename": "a.txt"}}),
     ("DELETE", "/api/documents/id-1", {}),
+    ("PUT", "/api/documents/id-1/type", {"json": {"type": "study"}}),
 ]
 
 

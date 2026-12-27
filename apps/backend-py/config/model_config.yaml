@@ -58,6 +58,24 @@ ingestion:
     trigger: on_critical
     language: eng
 
+# What kind of document a file is. Only a label for sorting: it protects nothing.
+document_types:
+  suggest: false  # let the local model suggest a type when a file is added; the user can always change it
+  characters: 2000  # how much of the start of the document the model reads
+  # "unknown" is always possible as well. The order matters: with "article" before "study", a study printed in a
+  # journal was called an article
+  types:
+    study: "a report of medical research with methods and results, also if printed in a journal"
+    guideline: "recommendations to health workers on how to care for patients in general"
+    patient_record: "notes, a letter or a summary about the care of one patient"
+    operation_report: "a surgeon's account of one operation"
+    drug_information: "a leaflet or prescribing information about one medicine"
+    staff_record: "a record about an employee, such as an appraisal, leave or discipline"
+    judgment: "the decision of a court or a coroner in one case"
+    article: "a legal commentary or essay that discusses the law or a court case"
+    contract: "an agreement between parties, with their duties and terms"
+    legislation: "an act, regulation or other set of rules made by law"
+
 # Advanced RAG features (all disabled by default for backward compatibility)
 advanced_rag:
   chunking:

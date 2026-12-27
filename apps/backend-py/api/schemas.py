@@ -92,6 +92,14 @@ class CompareRequest(StrictModel):
     refuse_injection: bool | None = GUARD_VALUE
 
 
+class TypeRequest(StrictModel):
+    """
+    Type for a stored document. The endpoint compares it with the configured list.
+    """
+
+    type: str = Field(min_length=1, max_length=64)
+
+
 class NameRequest(StrictModel):
     """
     Name of an existing collection or model.

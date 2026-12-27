@@ -92,6 +92,8 @@ Block all outbound traffic for the application process.
 - Does not store data outside the local `data/` and `models/` directories
 - Does not certify compliance with any specific privacy regulation
 
+- **Document types protect nothing.** "Patient record" or "Staff record" is only a label for sorting. Anyone who can open the page can read every document in it, and a suggested type can be wrong
+
 ## Security Best Practices
 
 1. **Full-disk encryption** on the machine running RAG-404

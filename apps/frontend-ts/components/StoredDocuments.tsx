@@ -5,25 +5,31 @@ import { useConfirm } from "../lib/use-confirm";
 import type { DocumentList } from "../lib/use-documents";
 import { ActionButton } from "./ActionButton";
 import { ConfirmDelete } from "./ConfirmDelete";
+import { TypeMenu } from "./TypeMenu";
 
 /** Properties of {@link StoredDocuments}. */
 export interface StoredDocumentsProps {
   list: DocumentList;
+  /** Types the server accepts. */
+  types: string[];
   /** Whether the server cannot take a job now. */
   isBlocked: boolean;
   onDelete: (documents: StoredDocument[]) => void;
   onSummarise: (document: StoredDocument) => void;
+  onTypeChange: (document: StoredDocument, type: string) => void;
   onReload: () => void;
 }
 
 interface RowProps {
   document: StoredDocument;
+  types: string[];
   isBlocked: boolean;
   onDelete: () => void;
   onSummarise: () => void;
+  onTypeChange: (type: string) => void;
 }
 
-function Row({ document, isBlocked, onDelete, onSummarise }: RowProps) {
+function Row({ document, types, isBlocked, onDelete, onSummarise, onTypeChange }: RowProps) {
   const { isAsking, setIsAsking, cancelButton, openButton } = useConfirm();
   const { filename, file_type, chunk_count } = document;
   return (
@@ -47,6 +53,7 @@ function Row({ document, isBlocked, onDelete, onSummarise }: RowProps) {
             <ActionButton label={`Summarise ${filename}`} isOff={isBlocked} onClick={onSummarise}>Summarise</ActionButton>
             <ActionButton ref={openButton} label={`Delete ${filename}`} isOff={isBlocked} onClick={() => setIsAsking(true)}>Delete</ActionButton>
           </div>
+          {types.length > 0 && <TypeMenu document={document} types={types} isBlocked={isBlocked} onSave={onTypeChange} />}
         </>
       )}
     </li>
@@ -54,7 +61,7 @@ function Row({ document, isBlocked, onDelete, onSummarise }: RowProps) {
 }
 
 /** The documents that questions are answered from. */
-export function StoredDocuments({ list, isBlocked, onDelete, onSummarise, onReload }: StoredDocumentsProps) {
+export function StoredDocuments({ list, types, isBlocked, onDelete, onSummarise, onTypeChange, onReload }: StoredDocumentsProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   return (
     <div className="space-y-2">
@@ -75,20 +82,25 @@ export function StoredDocuments({ list, isBlocked, onDelete, onSummarise, onRelo
       )}
       {list.state === "ready" && list.documents.length === 0 && <p className="text-muted">Nothing is stored yet.</p>}
       {list.state === "ready" && list.documents.length > 0 && (
-        <ul aria-label="Stored documents" className="max-h-72 divide-y divide-line overflow-y-auto rounded-look border border-line bg-surface px-3">
-          {list.documents.map((document) => (
-            <Row
-              key={document.document_id}
-              document={document}
-              isBlocked={isBlocked}
-              onDelete={() => {
-                heading.current?.focus(); // The line goes away
-                onDelete([document]);
-              }}
-              onSummarise={() => onSummarise(document)}
-            />
-          ))}
-        </ul>
+        <>
+          {types.length > 0 && <p className="text-muted">The type is only a label. It does not restrict who can open a document.</p>}
+          <ul aria-label="Stored documents" className="max-h-72 divide-y divide-line overflow-y-auto rounded-look border border-line bg-surface px-3">
+            {list.documents.map((document) => (
+              <Row
+                key={document.document_id}
+                document={document}
+                types={types}
+                isBlocked={isBlocked}
+                onDelete={() => {
+                  heading.current?.focus(); // The line goes away
+                  onDelete([document]);
+                }}
+                onSummarise={() => onSummarise(document)}
+                onTypeChange={(type) => onTypeChange(document, type)}
+              />
+            ))}
+          </ul>
+        </>
       )}
       {list.state === "ready" && list.documents.length > 1 && (
         <ConfirmDelete

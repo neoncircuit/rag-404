@@ -183,7 +183,7 @@ To add a question: add one JSON object per line, keep IDs unique, use categories
 
 ## Labelled Document Types
 
-`data/eval/document_types.jsonl` says which type each of a set of legal and medical documents has. It exists to measure how well a model can name the type; nothing in the app uses it yet.
+`data/eval/document_types.jsonl` says which type each of a set of legal and medical documents has. It measures how well the local model names the type when `document_types.suggest` is on (`src/rag/document_types.py`).
 
 ```mermaid
 flowchart LR
@@ -204,6 +204,24 @@ flowchart LR
 - To add a real document: save it in `data/samples/` and add one line with `"made_up": false`. The file stays out of git, so the tests skip it on other computers.
 - To add a made-up one: end it with the same last line as the others. Tests check this, because a different line could give the type away. Never use text from a real patient or employee.
 - Made-up documents are short and tidy, so report the result for real documents separately.
+
+### Result (2026-12-27, `qwen2.5:7b`)
+
+Measure it again (needs Ollama and the real documents; run inside `apps/backend-py/`):
+
+```bash
+python scripts/eval_document_types.py
+```
+
+| Documents | Right, the same in all three runs |
+|---|---|
+| All 26 `measure` rows | 24 (92%) |
+| Of these, the 10 real ones | 9 |
+
+- MLflow run `e25f4b51fecc4fef8394d9e1d41d4fc2`; the script writes its JSON to `data/outputs/eval/document-types/`.
+- **Both mistakes are the same one: an article about a judgment is called a judgment.** Those are the only two articles in the set, so no article was named right. Correct the type of an article by hand.
+- The wording was adjusted on the 10 `try` rows only, which hold no article. The 26 others were measured once, after that. Any new wording needs new articles to measure, because these two are known now.
+- Not measured: llama.cpp, other models, documents in other languages, scanned PDFs.
 
 ## Orchestration and MLflow Logging
 

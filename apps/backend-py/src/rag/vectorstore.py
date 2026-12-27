@@ -253,7 +253,8 @@ class ChromaVectorStore:
         List unique documents in the current collection with metadata.
 
         Returns:
-            List of dicts with keys: document_id, filename, chunk_count, file_type.
+            List of dicts with keys: document_id, filename, chunk_count, file_type, document_type and
+            document_type_by ("model", "user" or None).
             Sorted by filename.
         """
         try:
@@ -270,12 +271,53 @@ class ChromaVectorStore:
                         "filename": meta.get("filename", meta.get("source", "unknown")),
                         "file_type": meta.get("file_type", "unknown"),
                         "chunk_count": 0,
+                        "document_type": meta.get("document_type", "unknown"),
+                        "document_type_by": meta.get("document_type_by"),
                     }
                 docs[doc_id]["chunk_count"] += 1
 
             return sorted(docs.values(), key=lambda d: d["filename"])
         except Exception as e:
             raise VectorStoreError("list_documents", str(e)) from e
+
+    def document_metadata(self, document_id: str) -> dict:
+        """
+        Read the metadata of one stored document.
+
+        Args:
+            document_id: The document_id metadata value to match.
+
+        Returns:
+            Metadata of one of its chunks, or an empty dict if it is not stored.
+        """
+        try:
+            found = self._collection.get(where={"document_id": document_id}, limit=1, include=["metadatas"])
+            return dict(found["metadatas"][0]) if found["metadatas"] else {}
+        except Exception as e:
+            raise VectorStoreError("document_metadata", str(e)) from e
+
+    def update_document_metadata(self, document_id: str, values: dict[str, str]) -> int:
+        """
+        Set metadata values on every chunk of a document. Its other metadata stays.
+
+        Args:
+            document_id: The document_id metadata value to match.
+            values: Names and new values.
+
+        Returns:
+            Number of chunks changed.
+        """
+        try:
+            ids = self._collection.get(where={"document_id": document_id}, include=[])["ids"]
+            size = self._client.get_max_batch_size()
+            for start in range(0, len(ids), size):
+                part = ids[start : start + size]
+                self._collection.update(ids=part, metadatas=[dict(values) for _ in part])
+            if ids:
+                self._revision += 1
+            return len(ids)
+        except Exception as e:
+            raise VectorStoreError("update_document_metadata", str(e)) from e
 
     def document_strategies(self, name: str) -> dict[str, set[str]]:
         """

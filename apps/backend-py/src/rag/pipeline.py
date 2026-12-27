@@ -5,6 +5,7 @@ End-to-end RAG pipeline orchestrator.
 import time
 from collections.abc import Generator
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from src.llm.base import LocalLLMBase
 from src.llm.embedding_client import LocalEmbeddingClient
@@ -15,6 +16,7 @@ from src.rag.chunker import TextChunker, renumber_chunks
 from src.rag.content_validator import ContentValidator
 from src.rag.context_assembler import ContextAssembler
 from src.rag.document_guard import removal_notes
+from src.rag.document_types import DocumentTyper
 from src.rag.hyde import HyDETransformer
 from src.rag.ingestion import DocumentLoader
 from src.rag.input_sanitizer import InputSanitizer
@@ -113,6 +115,7 @@ class RAGPipeline:
         self._template = RAGPromptTemplate()
         self._rewriter = QueryRewriter(llm_client)
         self._hyde = HyDETransformer(llm_client)
+        self._typer = DocumentTyper(llm_client)
         self._sanitizer = InputSanitizer()
         self._reranker = reranker or CrossEncoderReranker()
         self._bm25 = BM25Retriever(self._vectorstore)
@@ -260,13 +263,9 @@ class RAGPipeline:
             )
 
             # Load documents
-            from pathlib import Path
-
             path = Path(file_path)
-            if path.is_dir():
-                documents = self._loader.load_directory(str(path))
-            else:
-                documents = self._loader.load(str(path))
+            load = self._loader.load_directory if path.is_dir() else self._loader.load
+            documents = load(str(path))
 
             # Inject original filename into metadata if provided
             if original_name:
@@ -308,6 +307,7 @@ class RAGPipeline:
             texts = [chunk.content for chunk in all_chunks]
             embeddings = self._embedding.embed_documents(texts)
 
+            all_chunks = self._typer.label(documents, all_chunks, self._vectorstore)
             # Store only after new embeddings succeeded, replacing earlier copies
             for document_id in {chunk.document_id for chunk in all_chunks}:
                 self._vectorstore.delete_by_document_id(document_id)

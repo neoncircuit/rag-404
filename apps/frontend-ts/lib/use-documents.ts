@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { checkFile, type ChosenFile, describeState, type FileState, type UploadLimits } from "./chosen-files";
-import { addDocument, deleteDocument, listDocuments, previewDocument, type StoredDocument } from "./documents-api";
+import { addDocument, deleteDocument, listDocuments, previewDocument, setDocumentType, type StoredDocument, typeLabel } from "./documents-api";
 import type { ApiError, ShownCollection } from "./request";
 import type { Job, UseJobResult } from "./use-job";
 
@@ -25,6 +25,7 @@ export interface UseDocumentsResult {
   preview: (id: number) => void;
   hidePreview: (id: number) => void;
   remove: (documents: StoredDocument[]) => void;
+  setType: (document: StoredDocument, type: string) => void;
 }
 
 /**
@@ -148,6 +149,15 @@ export function useDocuments(limits: UploadLimits, jobs: UseJobResult, shown: Sh
     });
   };
 
+  const setType = ({ document_id, filename }: StoredDocument, type: string) => {
+    void run("type", async () => {
+      const result = await setDocumentType(document_id, type, shown.current);
+      if (result.ok) setAnnouncement(`${filename}: type is now ${typeLabel(type)}`);
+      else setNotice(`The type of ${filename} was not changed. ${result.error.message}`);
+      await readList();
+    });
+  };
+
   const choose = (chosen: File[]) => {
     const added = chosen.map((file): ChosenFile => ({ id: ++lastId.current, file, state: checkFile(file, limits), preview: null }));
     update([...latest.current, ...added]);
@@ -156,7 +166,7 @@ export function useDocuments(limits: UploadLimits, jobs: UseJobResult, shown: Sh
   };
 
   return {
-    list, startedEmpty, files, notice, announcement, choose, preview, remove,
+    list, startedEmpty, files, notice, announcement, choose, preview, remove, setType,
     reload: readList,
     takeOff: (id) => update(latest.current.filter((item) => item.id !== id || item.state.name === "adding")),
     addAll: () => addWhere((item) => item.state.name === "ready"),

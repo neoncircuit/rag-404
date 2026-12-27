@@ -31,7 +31,7 @@ export const SETTINGS = {
   domain: { default: "default", options: ["default", "legal", "medical"] },
   limits: { question_chars: 1000, history_items: 20, history_item_chars: 20000, upload_mb: 50, upload_types: [".pdf", ".txt", ".md", ".docx"] },
 };
-export const STORED = { document_id: "id-1", filename: "case.pdf", file_type: "pdf", chunk_count: 4 };
+export const STORED = { document_id: "id-1", filename: "case.pdf", file_type: "pdf", chunk_count: 4, document_type: "unknown", document_type_by: null };
 
 /** Replies saved from the real API: `list`, and each run under its name. */
 export const EVALS = JSON.parse(fixture("evals.json"));

@@ -12,6 +12,7 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException
 
 from api.compare import create_compare_router
+from api.document_types import create_document_types_router
 from api.documents import create_documents_router
 from api.errors import http_error_handler, invalid_request_handler
 from api.evals import create_evals_router
@@ -68,6 +69,7 @@ def create_app(
     lock = JobLock()
     app.include_router(create_router(services, lock, settings))
     app.include_router(create_documents_router(services, lock, settings))
+    app.include_router(create_document_types_router(services, lock))
     app.include_router(create_library_router(services, lock))
     app.include_router(create_compare_router(services, lock, settings))
     app.include_router(create_evals_router(evals_folder))

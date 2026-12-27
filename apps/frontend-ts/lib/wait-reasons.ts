@@ -6,6 +6,7 @@ export const WAIT_REASONS: Record<Job, string> = {
   preview: "Reading a document. You can send your question when this is done.",
   delete: "Deleting. You can send your question when this is done.",
   collection: "Changing the collection. You can send your question when this is done.",
+  type: "Changing the type of a document. You can send your question when this is done.",
   model: "Changing the model. You can send your question when this is done.",
 };
 

@@ -91,3 +91,19 @@ test("adding a document does not move the reader in the conversation", async ({ 
   await expect(page.getByRole("button", { name: "Documents (2)" })).toBeAttached();
   expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(1);
 });
+
+test("shows the suggested type and keeps a correction", async ({ page }) => {
+  await choose(page, file("case.txt", "The court decided."));
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  const menu = page.getByRole("combobox", { name: "Type of case.txt" });
+  await expect(menu).toHaveValue("judgment");
+  await expect(page.getByText("Suggested by the model")).toBeVisible();
+  await menu.selectOption("Patient record");
+  await page.getByRole("button", { name: "Save type of case.txt" }).click();
+  await expect(page.getByRole("button", { name: "Save type of case.txt" })).toBeHidden();
+  await expect(menu).toBeFocused();
+  await page.reload();
+  await page.getByRole("button", { name: "Documents (1)" }).click();
+  await expect(menu).toHaveValue("patient_record");
+  await expect(page.getByText("Suggested by the model")).toBeHidden();
+});

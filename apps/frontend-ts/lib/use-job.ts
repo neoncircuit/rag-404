@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 
 /** What the server is doing besides answering. */
-export type Job = "add" | "preview" | "delete" | "collection" | "model";
+export type Job = "add" | "preview" | "delete" | "collection" | "model" | "type";
 
 /** The running job, and the way to start one. */
 export interface UseJobResult {

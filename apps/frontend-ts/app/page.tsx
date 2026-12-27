@@ -147,6 +147,7 @@ export default function Home() {
                 <Documents
                   documents={documents}
                   limits={settings.limits}
+                  types={settings.document_types}
                   isAnswering={isAnswering}
                   jobs={jobs}
                   collection={opened}
