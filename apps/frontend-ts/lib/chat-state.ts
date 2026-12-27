@@ -18,6 +18,8 @@ export interface Exchange {
   question: string;
   /** Set for a summary, null for a question. */
   summaryOf: SummaryTarget | null;
+  /** Document types the question was limited to, or null for all documents. */
+  types: string[] | null;
   progress: Progress | null;
   answer: string;
   sources: Source[];
@@ -31,7 +33,7 @@ export interface Exchange {
 
 /** Changes to one conversation. */
 export type ChatAction =
-  | { type: "start"; id: number; question: string; summaryOf: SummaryTarget | null }
+  | { type: "start"; id: number; question: string; summaryOf: SummaryTarget | null; types?: string[] | null }
   | ({ type: "progress"; id: number } & Progress)
   | { type: "sources"; id: number; sources: Source[] }
   | { type: "token"; id: number; text: string }
@@ -44,7 +46,7 @@ export type ChatAction =
 export function chatReducer(exchanges: Exchange[], action: ChatAction): Exchange[] {
   if (action.type === "clear") return [];
   if (action.type === "start") {
-    return [...exchanges, { id: action.id, question: action.question, summaryOf: action.summaryOf, progress: null, answer: "", sources: [], state: "streaming", refusal: null, validation: null, latencyMs: null, error: null }];
+    return [...exchanges, { id: action.id, question: action.question, summaryOf: action.summaryOf, types: action.types ?? null, progress: null, answer: "", sources: [], state: "streaming", refusal: null, validation: null, latencyMs: null, error: null }];
   }
   return exchanges.map((exchange) => {
     if (exchange.id !== action.id) return exchange;
@@ -69,13 +71,15 @@ function cut(text: string, limit: number): string {
  *
  * @param exchanges - The conversation so far.
  * @param limits - `history_items` counts messages, so a question with its answer uses two.
+ * @param types - Types the next question is limited to. Earlier answers from other documents are then left out.
  * @returns The newest question and answer pairs that fit, oldest first.
  */
-export function buildHistory(exchanges: Exchange[], limits: ExchangeLimits): ChatHistoryItem[] {
+export function buildHistory(exchanges: Exchange[], limits: ExchangeLimits, types: string[] | null = null): ChatHistoryItem[] {
   const maxPairs = Math.floor(limits.history_items / 2);
   if (maxPairs < 1) return [];
   return exchanges
     .filter((exchange) => exchange.state === "done" && exchange.answer.trim() !== "")
+    .filter((exchange) => types === null || (exchange.types?.every((type) => types.includes(type)) ?? false))
     .slice(-maxPairs)
     .flatMap(({ question, answer }): ChatHistoryItem[] => [
       { role: "user", content: cut(question, limits.history_item_chars) },

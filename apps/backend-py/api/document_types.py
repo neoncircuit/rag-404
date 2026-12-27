@@ -11,7 +11,7 @@ from api.errors import error_body
 from api.jobs import JobLock, run_job
 from api.schemas import TypeRequest
 from api.services import PipelineServices
-from src.rag.document_types import correct_type, type_names
+from src.rag.document_types import correct_type
 
 
 def create_document_types_router(services: PipelineServices, lock: JobLock) -> APIRouter:
@@ -34,8 +34,6 @@ def create_document_types_router(services: PipelineServices, lock: JobLock) -> A
         """
         Store the type the user chose. Works without a model.
         """
-        if body.type not in type_names():
-            return JSONResponse(error_body("invalid_request", "There is no such document type."), status_code=422)
 
         def work() -> Response:
             services.check_collection(x_collection)

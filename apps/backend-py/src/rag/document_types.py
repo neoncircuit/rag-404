@@ -5,7 +5,7 @@ A type is only a label for sorting. It protects nothing.
 """
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import replace
 
 from config import get_model_config, get_prompt_config
@@ -34,6 +34,42 @@ def type_names(config: dict | None = None) -> list[str]:
     """
     section = get_model_config().get("document_types", {}) if config is None else config
     return [*section.get("types", {}), UNKNOWN]
+
+
+class TypeFilter:
+    """
+    Limits a search to documents of chosen types.
+
+    Documents without a stored type count as ``unknown``, and so do types that are no longer on the list.
+    """
+
+    def __init__(self, chosen: Sequence[str]) -> None:
+        """
+        Prepare the filter.
+
+        Args:
+            chosen: Names from ``type_names()``. Nothing matches an empty list.
+        """
+        self.chosen = tuple(chosen)
+        self._names = type_names()
+
+    @property
+    def where(self) -> dict | None:
+        """
+        The filter for the vector store, or None if every type is chosen.
+        """
+        if UNKNOWN not in self.chosen:
+            return {TYPE: {"$in": list(self.chosen)}}
+        # Also matches documents that have no such metadata
+        others = [name for name in self._names if name not in self.chosen]
+        return {TYPE: {"$nin": others}} if others else None
+
+    def matches(self, chunk: Chunk) -> bool:
+        """
+        Apply the same rule to one chunk, for the keyword search.
+        """
+        name = chunk.metadata.get(TYPE)
+        return (name if name in self._names else UNKNOWN) in self.chosen
 
 
 def opening_text(contents: Iterable[str], limit: int) -> str:

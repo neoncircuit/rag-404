@@ -514,7 +514,27 @@ flowchart LR
 - `src/rag/document_types.py` accepts only a word from the list. Any other reply, and any failure, becomes `unknown`, and the upload goes on.
 - An order hidden in a document can at worst cause a wrong label. A label protects nothing (`docs/privacy.md`).
 - Deleting a document also deletes its correction. The copy for the Compare view does not get corrections.
-- No answer uses the type yet.
+
+### Limiting a question to types
+
+`query()` and `query_stream()` take `document_types`. None, the default, searches everything.
+
+```mermaid
+flowchart LR
+    Q[Question and chosen types] --> V[Vector search with a Chroma filter]
+    Q --> B[Keyword search with the same rule]
+    V --> R[Fusion, re-ranking, layer 2]
+    B --> R
+    R -->|passages| A[Answer from these types only]
+    R -->|nothing| N[Refusal that names the filter]
+```
+
+- `TypeFilter` in `src/rag/document_types.py` holds the rule for both searches. A test compares the two on the same store.
+- Documents without a type count as `unknown`, and so do types that are no longer on the list.
+- The other documents are never searched instead.
+- Earlier answers in a chat can carry text from other types. With a filter on, the page sends only those that were limited to the same types or fewer.
+- The Compare view and summaries take no filter.
+- The filter picks types, not documents. Two judgments can still be mixed up in one answer.
 
 ## Open questions
 

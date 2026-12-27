@@ -62,3 +62,28 @@ def test_settings_list_the_types() -> None:
     assert offered["suggest"] is False
     assert len(offered["options"]) == 11
     assert offered["options"][-1] == "unknown"
+
+
+@pytest.mark.parametrize("chosen", [None, ["judgment"], ["study", "unknown"]])
+def test_chat_passes_the_chosen_types_on(chosen: list[str] | None) -> None:
+    """Left out or null means that everything is searched."""
+    fake = services()
+    settings = {} if chosen is None else {"document_types": chosen}
+    reply = make_client(fake).post("/api/chat", json={"question": "Why?", "settings": settings})
+    assert reply.status_code == 200
+    assert fake.pipeline.calls[0][1]["document_types"] == chosen
+
+
+@pytest.mark.parametrize("chosen", [[], ["recipe"], ["judgment", "recipe"], "judgment", [1], ["study"] * 60])
+def test_chat_refuses_types_that_are_not_on_the_list(chosen: object) -> None:
+    """A spelling mistake must not look like missing evidence, and an empty list is no choice."""
+    fake = services()
+    reply = make_client(fake).post("/api/chat", json={"question": "Why?", "settings": {"document_types": chosen}})
+    assert (reply.status_code, reply.json()["error"]["code"]) == (422, "invalid_request")
+    assert fake.pipeline.calls == []
+
+
+def test_compare_takes_no_types() -> None:
+    """It answers as it was measured."""
+    body = {"question": "Why?", "setup": "basic", "document_types": ["study"]}
+    assert make_client(services()).post("/api/compare", json=body).status_code == 422

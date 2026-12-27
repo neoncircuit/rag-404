@@ -61,7 +61,13 @@ def test_question_history_and_settings_reach_the_pipeline() -> None:
     assert make_client(services).post("/api/chat", json=body).status_code == 200
 
     options = {key: value for key, value in settings.items() if key != "domain"}
-    expected = {**options, "system_prompt": "legal", "history": history, "refuse_injection": None}
+    expected = {
+        **options,
+        "system_prompt": "legal",
+        "history": history,
+        "refuse_injection": None,
+        "document_types": None,
+    }
     assert services.pipeline.calls == [("Why?", expected)]
 
 

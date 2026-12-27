@@ -18,7 +18,7 @@ export interface ChatsState {
 
 /** Changes to the chats. */
 export type ChatsAction =
-  | { type: "ask"; chatId: number; collection: string | null; id: number; question: string; summaryOf: SummaryTarget | null }
+  | { type: "ask"; chatId: number; collection: string | null; id: number; question: string; summaryOf: SummaryTarget | null; types?: string[] | null }
   | { type: "exchange"; action: Exclude<ChatAction, { type: "start" | "clear" }> }
   | { type: "open"; chatId: number | null }
   | { type: "rename"; chatId: number; name: string }
@@ -44,8 +44,8 @@ export function chatsReducer(state: ChatsState, action: ChatsAction): ChatsState
 
   switch (action.type) {
     case "ask": {
-      const { chatId, collection, id, question, summaryOf } = action;
-      const start: ChatAction = { type: "start", id, question, summaryOf };
+      const { chatId, collection, id, question, summaryOf, types } = action;
+      const start: ChatAction = { type: "start", id, question, summaryOf, types };
       if (!state.chats.some((chat) => chat.id === chatId)) {
         const chat = { id: chatId, name: question.trim(), collection, exchanges: chatReducer([], start) };
         return { chats: [chat, ...state.chats], openId: chatId };

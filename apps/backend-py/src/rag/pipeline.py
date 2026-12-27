@@ -24,7 +24,7 @@ from src.rag.output_validator import OutputValidator
 from src.rag.passage_search import PassageSearch
 from src.rag.query_rewriter import QueryRewriter
 from src.rag.question_guard import QuestionGuard
-from src.rag.refusal import BLOCKED_QUESTION_REFUSAL, LOW_CONFIDENCE_REFUSAL, without_refusals
+from src.rag.refusal import BLOCKED_QUESTION_REFUSAL, evidence_refusal, without_refusals
 from src.rag.reranker import CrossEncoderReranker
 from src.rag.retrieval_filter import RetrievalSecurityFilter
 from src.rag.retrieval_scores import log_retrieval_scores
@@ -346,6 +346,7 @@ class RAGPipeline:
         use_hybrid: bool | None = None,
         use_hyde: bool | None = None,
         refuse_injection: bool | None = None,
+        document_types: list[str] | None = None,
     ) -> RAGResponse:
         """
         Run a full RAG query: retrieve context and generate an answer.
@@ -368,6 +369,7 @@ class RAGPipeline:
             use_hybrid: Override hybrid search config. None uses config default.
             use_hyde: Override HyDE config. None uses config default.
             refuse_injection: Override the question guard. None uses config default.
+            document_types: Search only documents of these types. None searches all.
 
         Returns:
             RAGResponse with answer and sources.
@@ -388,6 +390,7 @@ class RAGPipeline:
                     "max_tokens": max_tokens,
                     "min_confidence": min_confidence,
                     **asdict(switches),
+                    "document_types": "all" if document_types is None else ",".join(document_types),
                     "has_history": history is not None and len(history) > 0,
                 }
             )
@@ -401,7 +404,7 @@ class RAGPipeline:
             # Rewrite follow-up queries into standalone search queries
             search_query = self._rewriter.rewrite(question, history)
 
-            results = self._search.run(search_query, n, min_confidence, switches)
+            results = self._search.run(search_query, n, min_confidence, switches, document_types)
 
             # Layer 2: Sanitize and filter retrieved chunks
             results = self._retrieval_filter.filter_results(results)
@@ -410,7 +413,7 @@ class RAGPipeline:
 
             if not results:
                 return RAGResponse(
-                    answer=LOW_CONFIDENCE_REFUSAL,
+                    answer=evidence_refusal(document_types),
                     latency_ms=(time.perf_counter() - start) * 1000,
                 )
 
@@ -480,6 +483,7 @@ class RAGPipeline:
         use_hybrid: bool | None = None,
         use_hyde: bool | None = None,
         refuse_injection: bool | None = None,
+        document_types: list[str] | None = None,
     ) -> AnswerStream:
         """
         Run a RAG query with streaming output.
@@ -490,7 +494,7 @@ class RAGPipeline:
         Args:
             question: User's question.
             n_results, max_tokens, temperature, system_prompt, min_confidence, history: As in ``query()``.
-            use_reranking, use_hybrid, use_hyde, refuse_injection: As in ``query()``.
+            use_reranking, use_hybrid, use_hyde, refuse_injection, document_types: As in ``query()``.
 
         Returns:
             AnswerStream yielding text chunks and holding this call's sources,
@@ -510,6 +514,7 @@ class RAGPipeline:
                 use_hybrid,
                 use_hyde,
                 refuse_injection,
+                document_types,
             )
         )
 
@@ -527,6 +532,7 @@ class RAGPipeline:
         use_hybrid: bool | None,
         use_hyde: bool | None,
         refuse_injection: bool | None,
+        document_types: list[str] | None,
     ) -> Generator[str, None, None]:
         """
         Generate the answer for ``query_stream()``, recording results on ``stream``.
@@ -548,6 +554,7 @@ class RAGPipeline:
                     "max_tokens": max_tokens,
                     "min_confidence": min_confidence,
                     **asdict(switches),
+                    "document_types": "all" if document_types is None else ",".join(document_types),
                     "has_history": history is not None and len(history) > 0,
                     "streaming": True,
                 }
@@ -563,7 +570,7 @@ class RAGPipeline:
             # Rewrite follow-up queries into standalone search queries
             search_query = self._rewriter.rewrite(question, history)
 
-            results = self._search.run(search_query, n, min_confidence, switches)
+            results = self._search.run(search_query, n, min_confidence, switches, document_types)
 
             # Layer 2: Sanitize and filter retrieved chunks
             results = self._retrieval_filter.filter_results(results)
@@ -571,7 +578,7 @@ class RAGPipeline:
             log_retrieval_scores(self._mlflow, results)
 
             if not results:
-                yield from stream.refuse("low_confidence", LOW_CONFIDENCE_REFUSAL, start)
+                yield from stream.refuse("low_confidence", evidence_refusal(document_types), start)
                 return
 
             # Expose sources for UI before tokens start flowing

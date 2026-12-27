@@ -8,6 +8,7 @@ and Reciprocal Rank Fusion (RRF) to combine dense and sparse retrieval results.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from src.rag.chunker import Chunk
@@ -141,6 +142,7 @@ class BM25Retriever:
         self,
         query: str,
         n_results: int = 5,
+        keep: Callable[[Chunk], bool] | None = None,
     ) -> list[RetrievalResult]:
         """
         Retrieve chunks using BM25 keyword matching.
@@ -148,6 +150,7 @@ class BM25Retriever:
         Args:
             query: Search query string.
             n_results: Maximum number of results to return.
+            keep: Says which chunks may be returned. All of them if None.
 
         Returns:
             List of RetrievalResult sorted by BM25 score descending.
@@ -165,6 +168,8 @@ class BM25Retriever:
 
         results = []
         for chunk, score in zip(self._chunks, scores, strict=True):
+            if keep is not None and not keep(chunk):
+                continue
             if score_range > 0:
                 normalized = float((score - min_score) / score_range)
             else:

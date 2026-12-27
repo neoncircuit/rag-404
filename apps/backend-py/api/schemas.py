@@ -2,9 +2,11 @@
 Request models and limits for the API.
 """
 
-from typing import Any, Literal, get_args
+from typing import Annotated, Any, Literal, get_args
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+
+from src.rag.document_types import type_names
 
 Domain = Literal["default", "legal", "medical"]
 
@@ -40,6 +42,18 @@ def _ranged(name: str) -> Any:  # Any: the result is assigned to float and int f
 GUARD_VALUE: Any = Field(default=None, strict=True)  # Any: as in _ranged()
 
 
+def _known_type(name: str) -> str:
+    """
+    Accept only a type from the configured list.
+    """
+    if name not in type_names():
+        raise ValueError("no such document type")
+    return name
+
+
+DocumentType = Annotated[str, AfterValidator(_known_type)]
+
+
 class StrictModel(BaseModel):
     """
     Base model that rejects unknown fields.
@@ -68,6 +82,8 @@ class ChatSettings(StrictModel):
     n_results: int = _ranged("n_results")
     min_confidence: float = _ranged("min_confidence")
     refuse_injection: bool | None = GUARD_VALUE
+    # None searches all documents
+    document_types: list[DocumentType] | None = Field(default=None, min_length=1, max_length=50)
 
 
 class ChatRequest(StrictModel):
@@ -94,10 +110,10 @@ class CompareRequest(StrictModel):
 
 class TypeRequest(StrictModel):
     """
-    Type for a stored document. The endpoint compares it with the configured list.
+    Type for a stored document.
     """
 
-    type: str = Field(min_length=1, max_length=64)
+    type: DocumentType
 
 
 class NameRequest(StrictModel):

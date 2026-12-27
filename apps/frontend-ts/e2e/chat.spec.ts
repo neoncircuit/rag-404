@@ -55,3 +55,22 @@ test("refuses an order to ignore the document once the switch is on, also on a 3
   await expect(page.getByText("Question refused")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("limits a question to one document type", async ({ page }) => {
+  const add = (name: string) => page.request.post("/api/documents", { headers: { "X-Filename": name }, data: name });
+  for (const name of ["case.txt", "article.txt"]) expect((await add(name)).ok()).toBe(true);
+  try {
+    await page.goto("/");
+    await page.getByRole("group", { name: "Search only in" }).getByLabel("Judgment").check();
+    const sent = page.waitForRequest("/api/chat");
+    await page.getByLabel("Question", { exact: true }).fill("Why?");
+    await page.keyboard.press("Enter");
+    expect((await sent).postDataJSON().settings.document_types).toEqual(["judgment"]);
+    await expect(page.getByText("Answer to Why?")).toBeVisible();
+    await expect(page.getByText("Searched only: Judgment")).toBeVisible();
+    await page.setViewportSize({ width: 360, height: 740 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  } finally {
+    for (const { document_id } of await (await page.request.get("/api/documents")).json()) await page.request.delete(`/api/documents/${document_id}`);
+  }
+});

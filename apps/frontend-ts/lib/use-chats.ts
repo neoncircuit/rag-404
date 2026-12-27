@@ -45,7 +45,7 @@ export function useChats(limits: ExchangeLimits, shown: ShownCollection): UseCha
     dispatch({ type: "exchange", action: { type: "stop", id } });
   }, []);
 
-  const run = (question: string, summaryOf: SummaryTarget | null, stream: (signal: AbortSignal, chat: Chat | null) => AsyncGenerator<ChatEvent>) => {
+  const run = (question: string, summaryOf: SummaryTarget | null, types: string[] | null, stream: (signal: AbortSignal, chat: Chat | null) => AsyncGenerator<ChatEvent>) => {
     if (running.current) return;
     // Another collection was opened since: its texts belong in a chat of their own
     const chat = openChat && fits(openChat, shown.current) ? openChat : null;
@@ -53,7 +53,7 @@ export function useChats(limits: ExchangeLimits, shown: ShownCollection): UseCha
     const controller = new AbortController();
     const { signal } = controller;
     running.current = { id, controller };
-    dispatch({ type: "ask", chatId: chat?.id ?? ++lastId.current, collection: shown.current, id, question, summaryOf });
+    dispatch({ type: "ask", chatId: chat?.id ?? ++lastId.current, collection: shown.current, id, question, summaryOf, types });
 
     void (async () => {
       for await (const event of stream(signal, chat)) {
@@ -67,12 +67,13 @@ export function useChats(limits: ExchangeLimits, shown: ShownCollection): UseCha
 
   const ask = (question: string, settings: ChatSettings) => {
     if (question.trim() === "") return;
-    run(question, null, (signal, chat) =>
-      streamChat({ question, history: buildHistory(chat?.exchanges ?? [], limits), settings }, { signal, collection: shown.current }));
+    const types = settings.document_types ?? null;
+    run(question, null, types, (signal, chat) =>
+      streamChat({ question, history: buildHistory(chat?.exchanges ?? [], limits, types), settings }, { signal, collection: shown.current }));
   };
 
   const summarise = (target: SummaryTarget) =>
-    run(`Summary of ${target.filename}`, target, (signal) => streamSummary(target.document_id, { signal, collection: shown.current }));
+    run(`Summary of ${target.filename}`, target, null, (signal) => streamSummary(target.document_id, { signal, collection: shown.current }));
 
   useEffect(() => stop, [stop]); // Leaving the page
 

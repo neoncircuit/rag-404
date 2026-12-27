@@ -107,7 +107,7 @@ class BrowserPipeline(FakePipeline):
         self.store.delete_by_document_id(document_id)
         name = original_name or Path(file_path).name
         entry = {"document_id": document_id, "filename": name, "file_type": Path(name).suffix[1:], "chunk_count": 3}
-        entry.update(document_type="judgment", document_type_by="model")
+        entry.update(document_type="article" if "article" in name else "judgment", document_type_by="model")
         self.store.documents.append(entry)
         return super().ingest(file_path, original_name)
 

@@ -15,9 +15,11 @@ import { Results } from "../components/Results";
 import { Settings } from "../components/Settings";
 import { Sidebar, type View } from "../components/Sidebar";
 import { type PanelName, TopBar } from "../components/TopBar";
+import { TypeFilter } from "../components/TypeFilter";
 import type { Exchange, SummaryTarget } from "../lib/chat-state";
 import { type Chat, fits } from "../lib/chats-state";
 import { openCollection } from "../lib/library-api";
+import { offeredTypes } from "../lib/type-filter";
 import { useChats } from "../lib/use-chats";
 import { useChoices } from "../lib/use-choices";
 import { useCollection } from "../lib/use-collection";
@@ -35,7 +37,7 @@ export default function Home() {
   const [chosenView, setView] = useState<View>("chat");
   const [chosenPanel, setPanel] = useState<PanelName | null | undefined>(undefined);
   const [isMenuOpen, setMenuOpen] = useState(false);
-  const { settings, domain, guard, choices, changed, ...choose } = useChoices();
+  const { settings, domain, guard, types, choices, changed, ...choose } = useChoices();
   // The collection on the screen. Sent along, because the server may have opened another one
   const known = useRef<string | null>(null);
   const { chats, openChat, answeringId, ...chat } = useChats(settings.limits, known);
@@ -103,13 +105,14 @@ export default function Home() {
   };
   const canAsk = !jobs.isBlocked && !isElsewhere;
   const ask = (question: string) => {
-    if (canAsk) chat.ask(question, { ...choices, ...changed });
+    if (canAsk) chat.ask(question, { ...choices, ...changed, ...(types.length > 0 ? { document_types: types } : {}) });
   };
   const askAgain = ({ summaryOf, question }: Exchange) => {
     if (summaryOf === null) ask(question);
     else if (canAsk) chat.summarise(summaryOf);
   };
 
+  const offered = offeredTypes(documents.list.state === "ready" ? documents.list.documents : [], settings.document_types, types);
   const guardSwitch = guard !== null && <GuardSwitch isOn={guard} onChange={choose.setGuard} />;
   const waitReason = jobs.job && WAIT_REASONS[jobs.job];
   const isWritingHere = answeringId !== null && answeringId === openChat?.id;
@@ -177,6 +180,7 @@ export default function Home() {
                 {isElsewhere && openChat.collection && !waitReason && (
                   <Elsewhere collection={openChat.collection} problem={problem} isOff={jobs.isBlocked} onOpen={() => openCollectionOf(openChat)} />
                 )}
+                {offered.length > 0 && <TypeFilter types={offered} chosen={types} onChange={choose.setTypes} />}
                 <QuestionBox
                   boxRef={box}
                   limit={settings.limits.question_chars}

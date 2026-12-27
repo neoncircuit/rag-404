@@ -46,7 +46,9 @@ def test_everything_off_is_the_vector_search_only(search: PassageSearch) -> None
     """The setup that Chat uses by default."""
     found = search.run("question", 5, 0.3, OFF)
     assert found == search.retriever.retrieve_with_threshold.return_value
-    search.retriever.retrieve_with_threshold.assert_called_once_with("question", min_score=0.3, max_results=5)
+    search.retriever.retrieve_with_threshold.assert_called_once_with(
+        "question", min_score=0.3, max_results=5, where_filter=None
+    )
     for part in (search.keywords.retrieve, search.hyde.transform, search.reranker.rerank):
         part.assert_not_called()
 
@@ -54,8 +56,10 @@ def test_everything_off_is_the_vector_search_only(search: PassageSearch) -> None
 def test_only_the_vector_search_sees_the_made_up_answer(search: PassageSearch) -> None:
     """Keywords and the re-ranker need the words of the question."""
     search.run("question", 1, 0.3, SearchSwitches(True, True, True))
-    search.retriever.retrieve_with_threshold.assert_called_once_with("made-up answer", min_score=0.3, max_results=20)
-    search.keywords.retrieve.assert_called_once_with("question", n_results=20)
+    search.retriever.retrieve_with_threshold.assert_called_once_with(
+        "made-up answer", min_score=0.3, max_results=20, where_filter=None
+    )
+    search.keywords.retrieve.assert_called_once_with("question", n_results=20, keep=None)
     query, candidates = search.reranker.rerank.call_args.args
     assert query == "question"
     assert {item.chunk.metadata["page"] for item in candidates} == {1, 2, 3}

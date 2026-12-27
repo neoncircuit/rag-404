@@ -11,7 +11,21 @@ BLOCKED_QUESTION_REFUSAL = (
     "This question was not answered, because it tells the app to ignore your documents or to state "
     "a given claim. Ask what the documents say instead."
 )
-_REFUSALS = frozenset({LOW_CONFIDENCE_REFUSAL, BLOCKED_QUESTION_REFUSAL})
+FILTERED_REFUSAL = f"{LOW_CONFIDENCE_REFUSAL} The search was limited to the document types you chose. Other documents were not searched."
+_REFUSALS = frozenset({LOW_CONFIDENCE_REFUSAL, FILTERED_REFUSAL, BLOCKED_QUESTION_REFUSAL})
+
+
+def evidence_refusal(document_types: list[str] | None) -> str:
+    """
+    Choose the refusal for a question without enough evidence.
+
+    Args:
+        document_types: Types the search was limited to, or None.
+
+    Returns:
+        Text for the user, which mentions a filter if there was one.
+    """
+    return LOW_CONFIDENCE_REFUSAL if document_types is None else FILTERED_REFUSAL
 
 
 def without_refusals(history: list[dict] | None) -> list[dict]:

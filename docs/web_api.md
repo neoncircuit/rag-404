@@ -51,7 +51,8 @@ Every response carries a Content-Security-Policy with `default-src 'self'` and `
   "history": [{"role": "user", "content": "..."}, {"role": "assistant", "content": "..."}],
   "settings": {
     "domain": "legal", "temperature": 0.2, "max_tokens": 512,
-    "n_results": 5, "min_confidence": 0.3, "refuse_injection": true
+    "n_results": 5, "min_confidence": 0.3, "refuse_injection": true,
+    "document_types": ["judgment"]
   }
 }
 ```
@@ -66,6 +67,7 @@ Every response carries a Content-Security-Policy with `default-src 'self'` and `
 | `n_results` | 1–20; safety layer 2 passes on at most `security.retrieval.max_chunks` (5), so `GET /api/settings` names that as the highest value | 5 |
 | `min_confidence` | 0–1 | 0.3 |
 | `refuse_injection` | `true` or `false`: whether the question guard checks this question. Other types are rejected. It is not remembered, and does nothing if `security.enabled` is false | `security.query.refuse_injection` |
+| `document_types` | 1–50 names from `document_types.options` of `GET /api/settings`: only these documents are searched. An empty list and unknown names are rejected | all documents |
 
 The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page reads it with `fetch`. Events, in order:
 
@@ -78,7 +80,7 @@ The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page 
 | `error` | `{"code": "...", "message": "..."}`; ends the stream | 0 or 1 |
 
 - `Source` = `{"index": 1, "filename": "case.pdf", "page": 3, "score": 0.57, "snippet": "first 500 characters", "ocr_backend": null, "region": null}`. `index` matches the `[1]` in the answer. `region` is `"footnote"` for a footnote of a PDF (only with `ingestion.pdf.footnote_detection`), else null. File paths on disk are never sent.
-- `refusal` covers only the pipeline's own checks: too little evidence (`low_confidence`), or a question refused by the question guard (`blocked_question`, only when `refuse_injection` is on for this question). When the model itself says the context has no answer, that is normal answer text.
+- `refusal` covers only the pipeline's own checks: too little evidence (`low_confidence`; with `document_types`, the text says that the search was limited), or a question refused by the question guard (`blocked_question`, only when `refuse_injection` is on for this question). When the model itself says the context has no answer, that is normal answer text.
 - `validation.warnings` with `passed: true` are notes for the user, for example that parts of a document or instructions to an AI were left out.
 - **Layer 4 runs after the text has been shown**. If `validation.passed` is false, the page must show the warning on that answer.
 - If the check did not run, `passed` is false and a warning says so. It is never reported as passed.

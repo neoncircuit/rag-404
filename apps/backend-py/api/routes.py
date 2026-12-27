@@ -69,6 +69,7 @@ def create_router(services: PipelineServices, lock: JobLock, web: WebSettings) -
                 min_confidence=body.settings.min_confidence,
                 history=[item.model_dump() for item in body.history],
                 refuse_injection=body.settings.refuse_injection,
+                document_types=body.settings.document_types,
             )
 
         return await start_answer(lock, prepare)

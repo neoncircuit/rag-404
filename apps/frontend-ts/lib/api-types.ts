@@ -16,6 +16,8 @@ export interface ChatSettings {
   min_confidence?: number;
   /** Whether to refuse an order to ignore the documents. */
   refuse_injection?: boolean;
+  /** Search only documents of these types. Left out: all documents. */
+  document_types?: string[];
 }
 
 /** Body of `POST /api/chat`. */

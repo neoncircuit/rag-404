@@ -14,6 +14,9 @@ export interface UseChoicesResult {
   /** Null when the server decides, and then there is no switch. */
   guard: boolean | null;
   setGuard: (isOn: boolean) => void;
+  /** Document types to search. Empty for all documents. */
+  types: string[];
+  setTypes: (types: string[]) => void;
   changed: ChangedSettings;
   setChanged: (changed: ChangedSettings) => void;
   /** Domain and switch, as they are sent. */
@@ -25,6 +28,7 @@ export function useChoices(): UseChoicesResult {
   const [settings, setSettings] = useState(FALLBACK_SETTINGS);
   const [chosenDomain, setDomain] = useState<ChatDomain | null>(null);
   const [chosenGuard, setGuard] = useState<boolean | null>(null);
+  const [types, setTypes] = useState<string[]>([]);
   const [changed, setChanged] = useState<ChangedSettings>({});
   const domain = chosenDomain ?? settings.domain.default;
   const guard = settings.refuse_injection === null ? null : (chosenGuard ?? settings.refuse_injection);
@@ -38,5 +42,5 @@ export function useChoices(): UseChoicesResult {
   }, []);
 
   const choices = { domain, ...(guard === null ? {} : { refuse_injection: guard }) };
-  return { settings, domain, setDomain, guard, setGuard, changed, setChanged, choices };
+  return { settings, domain, setDomain, guard, setGuard, types, setTypes, changed, setChanged, choices };
 }

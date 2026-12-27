@@ -1,4 +1,5 @@
 import type { Exchange } from "../lib/chat-state";
+import { typeLabel } from "../lib/documents-api";
 import { SourceList } from "./SourceList";
 
 /** Properties of {@link Answer}. */
@@ -29,14 +30,15 @@ function describeWait({ summaryOf, progress, sources }: Exchange): string {
 
 /** One question or summary with its answer, sources and warnings. */
 export function Answer({ exchange, heading, canAsk, onAskAgain }: AnswerProps) {
-  const { question, summaryOf, answer, sources, state, refusal, validation, error } = exchange;
+  const { question, summaryOf, types, answer, sources, state, refusal, validation, error } = exchange;
   const what = summaryOf ? "summary" : "answer";
   return (
     <article className="space-y-3 wrap-anywhere">
       <h2 className={`rounded-look border border-line bg-surface px-3 py-2 font-medium whitespace-pre-wrap ${heading ? "" : "ml-auto w-fit max-w-[85%]"}`}>{heading ?? question}</h2>
+      {types && <p className="text-sm text-muted">Searched only: {types.map(typeLabel).join(", ")}</p>}
       {refusal === "low_confidence" && (
         <p role="alert" className={WARNING}>
-          <strong>404: answer not found</strong> Not enough evidence in your documents.
+          <strong>404: answer not found</strong> {types ? "Not enough evidence in the chosen document types. Other documents were not searched." : "Not enough evidence in your documents."}
         </p>
       )}
       {refusal === "blocked_question" && (
