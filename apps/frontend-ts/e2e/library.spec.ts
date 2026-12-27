@@ -89,7 +89,7 @@ test("changes the model and a setting with the keyboard", async ({ page }) => {
   await expect(page.getByText("Answer to Why?")).toBeVisible();
 });
 
-test("collections and settings fit a 360 pixel wide page in all schemes", async ({ page }) => {
+test("menu, collections and settings fit a 360 pixel wide page in all schemes", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await add(page, "a.txt", "b.txt");
   await page.getByLabel("New collection").fill(LONG);
@@ -99,13 +99,26 @@ test("collections and settings fit a 360 pixel wide page in all schemes", async 
   await page.getByRole("button", { name: "Delete all" }).click();
   await page.getByLabel("Collection", { exact: true }).selectOption("default");
   await page.getByRole("button", { name: "Delete collection" }).click();
+  await fitsInAllSchemes(page);
   await page.getByRole("button", { name: "Settings" }).click();
   await expect(page.getByLabel("Model", { exact: true })).toBeVisible();
+  await fitsInAllSchemes(page);
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByLabel("Question", { exact: true }).fill(LONG);
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText(`Answer to ${LONG}`)).toBeVisible();
+  await fitsInAllSchemes(page);
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("button", { name: "Delete chat" }).click();
+  await fitsInAllSchemes(page);
+});
+
+async function fitsInAllSchemes(page: Page) {
   for (const scheme of ["night", "case", "clinical", "terminal", "neon"]) {
-    await page.getByLabel("Colours").selectOption(scheme);
+    await page.evaluate((name) => (document.documentElement.dataset.scheme = name), scheme);
     const problems = await page.evaluate(() => {
       const found = document.documentElement.scrollWidth > innerWidth ? ["page scrolls sideways"] : [];
-      for (const element of document.querySelectorAll<HTMLElement>("header *, section[aria-label=Documents] *:not(.sr-only, option), section[aria-label=Settings] *:not(option)")) {
+      for (const element of document.querySelectorAll<HTMLElement>("header *, main *:not(.sr-only), section[aria-label=Documents] *:not(.sr-only, option), section[aria-label=Settings] *:not(option)")) {
         const { left, right } = element.getBoundingClientRect();
         if (left < 0 || right > innerWidth) found.push(`${element.tagName} ${element.textContent?.slice(0, 30)}`);
       }
@@ -113,4 +126,4 @@ test("collections and settings fit a 360 pixel wide page in all schemes", async 
     });
     expect(problems, scheme).toEqual([]);
   }
-});
+}

@@ -29,7 +29,7 @@ export interface Exchange {
   error: null | { code: string; message: string };
 }
 
-/** Changes to the conversation. */
+/** Changes to one conversation. */
 export type ChatAction =
   | { type: "start"; id: number; question: string; summaryOf: SummaryTarget | null }
   | ({ type: "progress"; id: number } & Progress)

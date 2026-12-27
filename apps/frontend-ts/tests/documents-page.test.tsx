@@ -189,7 +189,7 @@ describe("documents section", () => {
 
   it("announces each change", async () => {
     await openPage(store((name) => (name === "b.txt" ? unreadable() : undefined)).documents);
-    const region = () => within(screen.getByRole("region", { name: "Documents" })).getByRole("status").textContent;
+    const region = () => document.querySelector("p.sr-only[role=status]")?.textContent;
     choose(textFile("a.txt"), textFile("b.exe"));
     expect(region()).toContain("Files chosen: 2. b.exe: Failed: Only");
     click("Add");

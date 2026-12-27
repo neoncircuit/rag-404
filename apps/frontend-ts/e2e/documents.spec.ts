@@ -61,10 +61,10 @@ test("a long name fits a 360 pixel wide page in all schemes", async ({ page }) =
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.getByRole("button", { name: `Delete ${LONG_NAME}`, exact: true }).click();
   for (const scheme of ["night", "case", "clinical", "terminal", "neon"]) {
-    await page.getByLabel("Colours").selectOption(scheme);
+    await page.evaluate((name) => (document.documentElement.dataset.scheme = name), scheme); // The choice is in the other half of the panel
     const problems = await page.evaluate(() => {
       const found = document.documentElement.scrollWidth > innerWidth ? ["page scrolls sideways"] : [];
-      for (const element of document.querySelectorAll<HTMLElement>("section[aria-label=Documents] *:not(.sr-only)")) {
+      for (const element of document.querySelectorAll<HTMLElement>("header *, section[aria-label=Documents] *:not(.sr-only)")) {
         const { left, right } = element.getBoundingClientRect();
         if (left < 0 || right > innerWidth || element.scrollWidth > element.clientWidth + 1 && element.clientWidth > 0) {
           found.push(`${element.tagName} ${element.textContent?.slice(0, 30)}`);

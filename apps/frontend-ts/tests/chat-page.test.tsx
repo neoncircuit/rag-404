@@ -121,6 +121,7 @@ describe("chat page", () => {
     let deliver: (response: Response) => void = () => undefined;
     fakeServer([], { settings: new Promise((resolve) => (deliver = resolve)) });
     await openPage();
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     const select = screen.getByLabelText("Domain");
     expect(screen.queryByRole("note")).toBeNull();
     fireEvent.change(select, { target: { value: "medical" } });

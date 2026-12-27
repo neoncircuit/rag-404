@@ -24,6 +24,7 @@ test("compares both setups on a wide and on a 360 pixel wide page", async ({ pag
     expect(left?.y).toBe(right?.y);
     expect((left?.x ?? 0) + (left?.width ?? 0)).toBeLessThan(right?.x ?? 0);
 
+    await page.getByRole("button", { name: "Documents (0)" }).click(); // The panel would cover the answers on a narrow page
     await page.setViewportSize({ width: 360, height: 740 });
     const [first, second] = await boxes();
     expect((first?.y ?? 0) + (first?.height ?? 0)).toBeLessThan(second?.y ?? 0);

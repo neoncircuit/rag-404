@@ -138,7 +138,7 @@ Launch the finished web app on `http://127.0.0.1:8404` (repairs the environment,
 ./run.sh
 ```
 
-The page has five colour schemes and a light, dark or system mode; the header remembers the choice in the browser. Add, preview and delete documents under **Documents** at the top of the page. **Results** shows your evaluation runs; a fresh clone has none until you run one (see [docs/evaluation.md](docs/evaluation.md#running-an-evaluation)).
+The page has five colour schemes and a light, dark or system mode; choose them under **Settings**, and the browser remembers them. The sidebar lists your chats, which are gone after a reload. Add, preview and delete documents under **Documents** at the top right. **Results** shows your evaluation runs; a fresh clone has none until you run one (see [docs/evaluation.md](docs/evaluation.md#running-an-evaluation)).
 
 Start it for a demo. This also opens a `demo` collection with the sample article, loads the models, keeps them loaded and tests one question; wait for "Demo ready" (see [docs/setup_guide.md](docs/setup_guide.md#prepare-a-demo)). [docs/demo_script.md](docs/demo_script.md) says what to show and say:
 

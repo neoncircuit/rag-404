@@ -1,198 +1,205 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Answer } from "../components/Answer";
+import { ChatList } from "../components/ChatList";
 import { Compare } from "../components/Compare";
 import { Disclaimer } from "../components/Disclaimer";
 import { Documents } from "../components/Documents";
 import { DomainSelect } from "../components/DomainSelect";
+import { Elsewhere } from "../components/Elsewhere";
 import { GuardSwitch } from "../components/GuardSwitch";
 import { LookControls } from "../components/LookControls";
 import { QuestionBox } from "../components/QuestionBox";
 import { Results } from "../components/Results";
-import { type ChangedSettings, Settings } from "../components/Settings";
-import { StatusLine } from "../components/StatusLine";
-import { FALLBACK_SETTINGS, getSettings } from "../lib/api";
-import type { ChatDomain } from "../lib/api-types";
-import type { Exchange } from "../lib/chat-state";
-import { useChat } from "../lib/use-chat";
+import { Settings } from "../components/Settings";
+import { Sidebar, type View } from "../components/Sidebar";
+import { type PanelName, TopBar } from "../components/TopBar";
+import type { Exchange, SummaryTarget } from "../lib/chat-state";
+import { type Chat, fits } from "../lib/chats-state";
+import { openCollection } from "../lib/library-api";
+import { useChats } from "../lib/use-chats";
+import { useChoices } from "../lib/use-choices";
+import { useCollection } from "../lib/use-collection";
 import { useCompare } from "../lib/use-compare";
 import { useDocuments } from "../lib/use-documents";
 import { useFollow } from "../lib/use-follow";
-import { type Job, useJob } from "../lib/use-job";
+import { useIsNarrow } from "../lib/use-is-narrow";
+import { useJob } from "../lib/use-job";
 import { useLook } from "../lib/use-look";
 import { useStatus } from "../lib/use-status";
+import { CHATTING, COMPARING, OTHER_CHAT, WAIT_REASONS } from "../lib/wait-reasons";
 
-const WAIT_REASONS: Record<Job, string> = {
-  add: "Adding documents. You can send your question when this is done.",
-  preview: "Reading a document. You can send your question when this is done.",
-  delete: "Deleting. You can send your question when this is done.",
-  collection: "Changing the collection. You can send your question when this is done.",
-  model: "Changing the model. You can send your question when this is done.",
-};
-
-const COMPARING = "Comparing two answers. You can send your question when this is done.";
-const CHATTING = "The chat is writing an answer. You can send your question when this is done.";
-
-type View = "chat" | "compare" | "results";
-const VIEWS: [View, string][] = [["chat", "Chat"], ["compare", "Compare"], ["results", "Results"]];
-
-/** The page: the chat with its documents, a comparison of the two setups, and the evaluation results. */
+/** The page: chats with their documents, a comparison of the two setups, and the evaluation results. */
 export default function Home() {
-  const [settings, setSettings] = useState(FALLBACK_SETTINGS);
   const [chosenView, setView] = useState<View>("chat");
-  const [chosen, setChosen] = useState<ChatDomain | null>(null);
-  const domain = chosen ?? settings.domain.default;
-  const [chosenGuard, setGuard] = useState<boolean | null>(null);
-  const guard = settings.refuse_injection === null ? null : (chosenGuard ?? settings.refuse_injection);
-  // Without a switch the server decides
-  const choices = { domain, ...(guard === null ? {} : { refuse_injection: guard }) };
+  const [chosenPanel, setPanel] = useState<PanelName | null | undefined>(undefined);
+  const [isMenuOpen, setMenuOpen] = useState(false);
+  const { settings, domain, guard, choices, changed, ...choose } = useChoices();
   // The collection on the screen. Sent along, because the server may have opened another one
   const known = useRef<string | null>(null);
-  const chat = useChat(settings.limits, known);
+  const { chats, openChat, answeringId, ...chat } = useChats(settings.limits, known);
   const comparison = useCompare(known);
-  const isAnswering = chat.isAnswering || comparison.isComparing;
-  const [changed, setChanged] = useState<ChangedSettings>({});
+  const isAnswering = answeringId !== null || comparison.isComparing;
   const jobs = useJob(isAnswering);
   const documents = useDocuments(settings.limits, jobs, known);
-  const isWaiting = jobs.job !== null;
-  const status = useStatus(isAnswering || isWaiting);
+  const status = useStatus(isAnswering || jobs.job !== null);
+  const { reload } = documents;
+  const { clear: clearComparison } = comparison;
+  const refresh = useCallback(async () => {
+    clearComparison();
+    await reload();
+  }, [clearComparison, reload]);
+  const { opened, enter } = useCollection(status?.collection ?? null, known, refresh);
+  const [problem, setProblem] = useState<string | null>(null);
+  const isElsewhere = openChat !== null && !fits(openChat, opened);
+
   // An unreachable server says nothing about the copy, so the view stays
   const canCompare = status ? status.compare : chosenView === "compare";
   const view = chosenView === "compare" && !canCompare ? "chat" : chosenView;
-  const isChat = view === "chat";
+  const isNarrow = useIsNarrow();
+  const panel = chosenPanel === undefined && documents.startedEmpty ? "documents" : (chosenPanel ?? null);
+  const isCovered = isNarrow && panel !== null;
+  const isChat = view === "chat" && !isCovered;
   const look = useLook();
-  useFollow(chat.exchanges, chat.exchanges.length, isChat);
+  const exchanges = openChat?.exchanges ?? [];
+  useFollow(exchanges, `${openChat?.id}:${exchanges.length}`, isChat);
 
+  const box = useRef<HTMLTextAreaElement>(null);
+  const [starts, setStarts] = useState(0);
   useEffect(() => {
-    const controller = new AbortController();
-    void getSettings(controller.signal).then((next) => {
-      if (next) setSettings(next);
-    });
-    return () => controller.abort();
-  }, []);
+    if (starts > 0) box.current?.focus();
+  }, [starts]);
 
-  // The server may open another collection by itself, for example "default" after a restart
-  const collection = status?.collection ?? null;
-  const { reload } = documents;
-  const { forget } = chat;
-  const { clear: clearComparison } = comparison;
-  useEffect(() => {
+  /** Bring one part to the front. Where there is little room, menu and panel make way. */
+  const show = (next: View) => {
+    setView(next);
+    setMenuOpen(false);
+    if (isNarrow) setPanel(null);
+  };
+  const startChat = () => {
+    chat.open(null);
+    show("chat");
+    setStarts(starts + 1);
+  };
+  const openCollectionOf = ({ collection }: Chat) => {
     if (collection === null) return;
-    const hasChanged = known.current !== null && known.current !== collection;
-    known.current = collection;
-    if (!hasChanged) return;
-    forget();
-    const start = async () => {
-      clearComparison();
-      await reload();
-    };
-    void start();
-  }, [collection, forget, clearComparison, reload]);
-
+    void jobs.run("collection", async () => {
+      setProblem(null);
+      const result = await openCollection(collection);
+      if (result.ok) await enter(result.value.current);
+      else setProblem(result.error.message);
+    });
+  };
+  const openListed = (next: Chat) => {
+    setProblem(null);
+    chat.open(next.id);
+    show("chat");
+    if (!fits(next, opened)) openCollectionOf(next);
+  };
+  const summarise = (target: SummaryTarget) => {
+    chat.summarise(target);
+    show("chat");
+  };
+  const canAsk = !jobs.isBlocked && !isElsewhere;
   const ask = (question: string) => {
-    if (!jobs.isBlocked) chat.ask(question, { ...choices, ...changed });
+    if (canAsk) chat.ask(question, { ...choices, ...changed });
   };
   const askAgain = ({ summaryOf, question }: Exchange) => {
     if (summaryOf === null) ask(question);
-    else if (!jobs.isBlocked) chat.summarise(summaryOf);
+    else if (canAsk) chat.summarise(summaryOf);
   };
 
-  const guardSwitch = guard !== null && <GuardSwitch isOn={guard} onChange={setGuard} />;
+  const guardSwitch = guard !== null && <GuardSwitch isOn={guard} onChange={choose.setGuard} />;
   const waitReason = jobs.job && WAIT_REASONS[jobs.job];
+  const isWritingHere = answeringId !== null && answeringId === openChat?.id;
+  const otherAnswer = comparison.isComparing ? COMPARING : answeringId !== null && !isWritingHere ? OTHER_CHAT : null;
+  const chatCollection = openChat?.collection ?? opened;
 
   return (
-    <>
-      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-decor" />
-      <main className={`mx-auto flex min-h-screen flex-col px-4 pt-1 ${view === "compare" ? "max-w-6xl" : "max-w-3xl"}`}>
-        <header className="space-y-3 border-b border-line py-4">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <h1 aria-label="RAG-404" className="text-xl font-semibold">
-              RAG<span aria-hidden="true" className="text-decor">{"//"}</span>404
-            </h1>
-            <span className="rounded-look bg-accent px-2 py-1 text-xs font-medium text-on-accent">
-              Offline: your documents stay on this computer
-            </span>
-            <nav aria-label="Views" className="ml-auto flex">
-              {VIEWS.filter(([name]) => name !== "compare" || canCompare).map(([name, label]) => (
-                <button
-                  key={name}
-                  type="button"
-                  aria-current={view === name ? "page" : undefined}
-                  onClick={() => setView(name)}
-                  className="border border-control bg-surface px-3 py-1.5 text-sm first:rounded-l-look last:rounded-r-look not-first:border-l-0 hover:bg-page aria-[current]:bg-accent aria-[current]:text-on-accent"
-                >
-                  {label}
-                </button>
-              ))}
-            </nav>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm">
-            {view !== "results" && (
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <DomainSelect value={domain} options={settings.domain.options} onChange={setChosen} />
-                {isChat && (
-                  <button
-                    type="button"
-                    onClick={chat.clear}
-                    className="rounded-look border border-control bg-surface px-3 py-1.5 hover:bg-page"
-                  >
-                    New chat
-                  </button>
+    <div className="flex min-h-dvh max-md:flex-col">
+      <Sidebar view={view} canCompare={canCompare} status={status} isMenuOpen={isMenuOpen} onMenuChange={setMenuOpen} onViewChange={show} onNewChat={startChat}>
+        <ChatList
+          chats={chats}
+          openId={view === "chat" ? (openChat?.id ?? null) : null}
+          answeringId={answeringId}
+          onOpen={openListed}
+          onRename={chat.rename}
+          onDelete={(id) => {
+            chat.remove(id);
+            setStarts(starts + 1); // Its buttons are gone, so the keyboard focus needs a new place
+          }}
+        />
+      </Sidebar>
+      <div className="flex min-w-0 grow flex-col">
+        <TopBar
+          title={view === "chat" ? (openChat?.name ?? "New chat") : view === "compare" ? "Compare the two setups" : "Measured results"}
+          detail={view === "chat" && chatCollection ? `Collection: ${chatCollection}` : null}
+          documentCount={documents.list.state === "ready" ? documents.list.documents.length : null}
+          panel={panel}
+          onPanelChange={setPanel}
+        />
+        <p role="status" className="sr-only">{documents.announcement}</p>
+        <div className="flex grow">
+          {panel !== null && (
+            <aside aria-label="Side panel" className="w-full min-w-0 px-4 lg:sticky lg:top-14 lg:order-last lg:max-h-[calc(100dvh-3.5rem)] lg:w-80 lg:shrink-0 lg:self-start lg:overflow-y-auto lg:border-l lg:border-line">
+              {panel === "documents" ? (
+                <Documents
+                  documents={documents}
+                  limits={settings.limits}
+                  isAnswering={isAnswering}
+                  jobs={jobs}
+                  collection={opened}
+                  onCollectionOpened={async (name) => {
+                    if (openChat && !fits(openChat, name)) chat.open(null);
+                    await enter(name);
+                  }}
+                  onSummarise={summarise}
+                />
+              ) : (
+                <Settings ranges={settings.ranges} changed={changed} status={status} jobs={jobs} onChange={choose.setChanged}>
+                  <DomainSelect value={domain} options={settings.domain.options} onChange={choose.setDomain} />
+                  <LookControls look={look.look} onSchemeChange={look.setScheme} onModeChange={look.setMode} />
+                </Settings>
+              )}
+            </aside>
+          )}
+          <main hidden={isCovered} className="min-w-0 grow px-4">
+            {/* Only hidden, so typed text and the reader's place stay */}
+            <div hidden={!isChat} className="mx-auto flex min-h-full max-w-3xl flex-col">
+              {!openChat && <p className="pt-6 text-muted">Ask your first question. The answer comes only from the documents of the open collection.</p>}
+              <section aria-label="Conversation" className="grow space-y-8 py-6">
+                {exchanges.map((exchange) => <Answer key={exchange.id} exchange={exchange} canAsk={canAsk} onAskAgain={askAgain} />)}
+              </section>
+              <div className="sticky bottom-0 space-y-2 border-t border-line bg-page py-3">
+                <Disclaimer domain={domain} />
+                {isElsewhere && openChat.collection && !waitReason && (
+                  <Elsewhere collection={openChat.collection} problem={problem} isOff={jobs.isBlocked} onOpen={() => openCollectionOf(openChat)} />
                 )}
+                <QuestionBox
+                  boxRef={box}
+                  limit={settings.limits.question_chars}
+                  answering={isWritingHere}
+                  isBlocked={isElsewhere}
+                  blockedReason={otherAnswer ?? waitReason}
+                  onAsk={ask}
+                  onStop={chat.stop}
+                >
+                  {guardSwitch}
+                </QuestionBox>
+              </div>
+            </div>
+            {view === "compare" && (
+              <div className="mx-auto max-w-6xl">
+                <Compare comparison={comparison} choices={choices} limit={settings.limits.question_chars} blockedReason={answeringId !== null ? CHATTING : waitReason}>
+                  {guardSwitch}
+                </Compare>
               </div>
             )}
-            <StatusLine status={status} />
-          </div>
-          <LookControls look={look.look} onSchemeChange={look.setScheme} onModeChange={look.setMode} />
-        </header>
-        {/* Only hidden, so the conversation, a running answer and chosen files stay */}
-        <div hidden={!isChat} className="flex grow flex-col">
-          <Documents
-            documents={documents}
-            limits={settings.limits}
-            isAnswering={isAnswering}
-            jobs={jobs}
-            collection={collection}
-            onCollectionOpened={async (name) => {
-              known.current = name;
-              chat.forget();
-              comparison.clear();
-              await documents.reload();
-            }}
-            onSummarise={chat.summarise}
-          />
-          <Settings ranges={settings.ranges} changed={changed} status={status} jobs={jobs} onChange={setChanged} />
-          <section aria-label="Conversation" className="grow space-y-8 py-6">
-            {chat.exchanges.map((exchange) => (
-              <Answer key={exchange.id} exchange={exchange} canAsk={!jobs.isBlocked} onAskAgain={askAgain} />
-            ))}
-          </section>
-          <div className="sticky bottom-0 space-y-2 border-t border-line bg-page py-3">
-            <Disclaimer domain={domain} />
-            <QuestionBox
-              limit={settings.limits.question_chars}
-              answering={chat.isAnswering}
-              blockedReason={comparison.isComparing ? COMPARING : waitReason}
-              onAsk={ask}
-              onStop={chat.stop}
-            >
-              {guardSwitch}
-            </QuestionBox>
-          </div>
+            {view === "results" && <div className="mx-auto max-w-3xl"><Results /></div>}
+          </main>
         </div>
-        {view === "compare" && (
-          <Compare
-            comparison={comparison}
-            choices={choices}
-            limit={settings.limits.question_chars}
-            blockedReason={chat.isAnswering ? CHATTING : waitReason}
-          >
-            {guardSwitch}
-          </Compare>
-        )}
-        {view === "results" && <Results />}
-      </main>
-    </>
+      </div>
+    </div>
   );
 }

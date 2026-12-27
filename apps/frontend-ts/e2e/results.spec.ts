@@ -19,10 +19,11 @@ test("shows results and comes back to the same chat", async ({ page }) => {
 test("results fit a 360 pixel wide page in all schemes", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/");
+  await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("button", { name: "Results" }).click();
   await expect(page.getByRole("table")).toBeVisible();
   for (const scheme of ["night", "case", "clinical", "terminal", "neon"]) {
-    await page.getByLabel("Colours").selectOption(scheme);
+    await page.evaluate((name) => (document.documentElement.dataset.scheme = name), scheme);
     const problems = await page.evaluate(() => {
       const found = document.documentElement.scrollWidth > innerWidth ? ["page scrolls sideways"] : [];
       for (const element of document.querySelectorAll<HTMLElement>("header *, section[aria-label='Evaluation results'] *:not(.sr-only)")) {

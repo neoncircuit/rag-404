@@ -45,15 +45,15 @@ export function Compare({ comparison, choices, limit, blockedReason, children }:
             const exchange = exchanges[index];
             const time = exchange?.latencyMs == null ? "" : ` · ${(exchange.latencyMs / 1000).toFixed(1)} s`;
             return (
-              <div key={setup} className="min-w-0 space-y-3">
+              <div key={setup} className="min-w-0 space-y-3 lg:row-span-2 lg:grid lg:grid-rows-subgrid lg:gap-y-3 lg:space-y-0">
                 <p className="text-sm text-muted">{DESCRIPTIONS[setup]}</p>
                 {exchange ? (
                   <Answer exchange={exchange} heading={`${setup}${time}`} canAsk={!isComparing && blockedReason === null} onAskAgain={({ question }) => ask(question)} />
                 ) : (
-                  <>
+                  <div className="space-y-3">
                     <h2 className="rounded-look border border-line bg-surface px-3 py-2 font-medium">{setup}</h2>
                     <p className="text-muted">{isComparing ? "Starts when basic is done." : "Not started."}</p>
-                  </>
+                  </div>
                 )}
               </div>
             );

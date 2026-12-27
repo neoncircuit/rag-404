@@ -72,7 +72,7 @@ describe("summaries", () => {
 });
 
 describe("collections", () => {
-  it("opens another one, reads its documents, and forgets earlier answers", async () => {
+  it("opens another one, reads its documents, and sends no earlier answers", async () => {
     let reads = 0;
     const documents = () => Response.json(++reads === 1 ? [STORED] : []);
     const { requests, state } = await open("Documents", [token("one") + done(), token("two") + done(), token("three") + done()], { documents });
@@ -84,7 +84,7 @@ describe("collections", () => {
     expect(await screen.findByText("Collection work is open.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Documents (0)" })).toBeTruthy();
     expect(await screen.findByText("qwen2.5:7b · 4 chunks · collection work")).toBeTruthy();
-    expect(screen.getByText("one")).toBeTruthy();
+    expect(screen.queryByText("one")).toBeNull();
     await ask("second?", "two");
     await ask("third?", "three");
     expect(requests[1]?.body.history).toEqual([]);
@@ -110,11 +110,13 @@ describe("collections", () => {
     state.status = STATUS;
     await ask("first?", "one");
     await waitFor(() => expect(reads).toBe(2));
+    expect(screen.getByText("This chat belongs to collection work, which is not open.")).toBeTruthy();
+    click("New chat");
     await ask("second?", "two");
     expect(requests[1]?.body.history).toEqual([]);
   });
 
-  it("names the collection it shows, and starts afresh when the server has another one open", async () => {
+  it("names the collection it shows, and asks nothing in another one that the server has open", async () => {
     const calls: { method: string; collection: unknown }[] = [];
     const moved = () => failure(409, "collection_changed", "Another collection was opened.");
     const documents = (method: string, _url: string, init?: RequestInit) => {
@@ -144,7 +146,9 @@ describe("collections", () => {
     await screen.findByText("qwen2.5:7b · 4 chunks");
     expect([sent(0), sent(1), sent(2)]).toEqual(["work", "work", "work"]);
     click("Ask again");
-    expect(await screen.findByText("two")).toBeTruthy();
+    expect(requests).toHaveLength(3);
+    click("New chat");
+    await ask("second?", "two");
     expect([sent(3), requests[3]?.body.history]).toEqual(["default", []]);
   });
 

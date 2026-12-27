@@ -2,16 +2,18 @@ import { expect, test } from "./fixture";
 
 test("remembers Case file in Light mode after reloading", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Settings" }).click();
   await page.getByLabel("Colours").selectOption("case");
-  await page.getByLabel("Mode").selectOption("light");
+  await page.getByLabel("Mode", { exact: true }).selectOption("light");
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.scheme)).toBe("case");
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.mode)).toBe("light");
 
   await page.reload();
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.scheme)).toBe("case");
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.mode)).toBe("light");
+  await page.getByRole("button", { name: "Settings" }).click();
   await expect(page.getByLabel("Colours")).toHaveValue("case");
-  await expect(page.getByLabel("Mode")).toHaveValue("light");
+  await expect(page.getByLabel("Mode", { exact: true })).toHaveValue("light");
   const colours = await page.evaluate(() => ({
     stored: localStorage.getItem("rag-404-look"),
     background: getComputedStyle(document.body).backgroundColor,
@@ -27,7 +29,8 @@ test("remembers Case file in Light mode after reloading", async ({ page }) => {
 test("System mode follows the system light and dark setting", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
-  await page.getByLabel("Mode").selectOption("system");
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByLabel("Mode", { exact: true }).selectOption("system");
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.mode)).toBe("system");
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(18, 19, 28)");
 

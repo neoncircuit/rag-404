@@ -277,7 +277,7 @@ The JSON top level contains `schema_version`, `domain`, `started_at`, `git_commi
 
 ## Results in the Web Page
 
-**Results** at the top of the web page shows the files in `data/outputs/eval/`: the measures of each category with one column per configuration, how many questions a value is based on, the judge and the code version. It warns about runs that should not be quoted, for example a short test run one that is not in MLflow, or one judged without the checked notes. It cannot start a run.
+**Results** in the sidebar of the web page shows the files in `data/outputs/eval/`: the measures of each category with one column per configuration, how many questions a value is based on, the judge and the code version. It warns about runs that should not be quoted, for example a short test run one that is not in MLflow, or one judged without the checked notes. It cannot start a run.
 
 ## RAGAS: The Academic Framework
 

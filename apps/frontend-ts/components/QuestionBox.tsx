@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
+import { type KeyboardEvent, type ReactNode, type Ref, useId, useState } from "react";
 
 /** Properties of {@link QuestionBox}. */
 export interface QuestionBoxProps {
@@ -6,6 +6,9 @@ export interface QuestionBoxProps {
   answering: boolean;
   /** Why a question cannot be sent now. Typing stays possible. */
   blockedReason: string | null;
+  /** Whether nothing can be sent for a reason that is shown elsewhere. */
+  isBlocked?: boolean;
+  boxRef?: Ref<HTMLTextAreaElement>;
   onAsk: (question: string) => void;
   onStop: () => void;
   /** Shown beside the button. */
@@ -13,11 +16,11 @@ export interface QuestionBoxProps {
 }
 
 /** Question entry that handles Enter, Shift+Enter and IME composition. */
-export function QuestionBox({ limit, answering, blockedReason, onAsk, onStop, children }: QuestionBoxProps) {
+export function QuestionBox({ limit, answering, blockedReason, isBlocked = false, boxRef, onAsk, onStop, children }: QuestionBoxProps) {
   const id = useId(); // The compare view has a box of its own
   const [value, setValue] = useState("");
   const count = Array.from(value).length;
-  const canSend = !answering && blockedReason === null && value.trim().length > 0 && count <= limit;
+  const canSend = !answering && !isBlocked && blockedReason === null && value.trim().length > 0 && count <= limit;
 
   const send = (): void => {
     if (!canSend) return;
@@ -37,6 +40,7 @@ export function QuestionBox({ limit, answering, blockedReason, onAsk, onStop, ch
     <div>
       <label htmlFor={id} className="mb-1 block text-sm font-medium">Question</label>
       <textarea
+        ref={boxRef}
         id={id}
         value={value}
         onChange={(event) => setValue(event.currentTarget.value)}

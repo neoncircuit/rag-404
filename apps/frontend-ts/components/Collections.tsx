@@ -106,7 +106,7 @@ export function Collections({ jobs, opened, onOpened }: CollectionsProps) {
           3–63 letters, digits, “.”, “_” or “-”, without spaces. It must start and end with a letter or digit.
         </p>
       </form>
-      <p className="text-muted">Questions are answered from the open collection only. After opening another one, earlier answers stay on the screen but are not used for new questions.</p>
+      <p className="text-muted">Questions are answered from the open collection only. Each chat belongs to one collection, so opening another one starts a new chat.</p>
       {notice && <p role={notice.isError ? "alert" : "status"} className={notice.isError ? "text-error" : ""}>{notice.text}</p>}
     </div>
   );

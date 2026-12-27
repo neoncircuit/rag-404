@@ -124,7 +124,7 @@ To validate and repair the environment without launching:
 ### 2. Upload documents
 
 On `http://127.0.0.1:8404`:
-1. Open **Documents** at the top of the page
+1. Open **Documents** at the top right of the page
 2. Choose files from:
    - `tests/fixtures/documents/` — synthetic mock documents
    - `data/test_documents/` — downloaded public domain documents
@@ -134,7 +134,7 @@ If a PDF shows a warning about missing or sparse text in **Preview**, the file m
 
 ### 3. Select a domain prompt
 
-In **Domain** at the top of the page, choose:
+In **Domain** under **Settings**, choose:
 - **Legal** — for court/contract queries
 - **Medical** — for clinical/guideline queries
 

@@ -67,9 +67,9 @@
   --look-radius: 0px;
 }
 
-/* Keeps the focused element out from under the question box */
+/* Keeps the focused element out from under the top bar and the question box */
 html {
-  scroll-padding-bottom: 14rem;
+  scroll-padding-block: 4rem 14rem;
 }
 
 body {

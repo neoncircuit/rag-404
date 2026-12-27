@@ -17,10 +17,10 @@ export interface LookControlsProps {
   onModeChange: (mode: Mode) => void;
 }
 
-/** The two header selects for the colour scheme and light/dark mode. */
+/** The two selects for the colour scheme and light/dark mode. */
 export function LookControls({ look, onSchemeChange, onModeChange }: LookControlsProps) {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       <div className="flex items-center gap-2">
         <label htmlFor="look-scheme" className="text-muted">Colours</label>
         <select

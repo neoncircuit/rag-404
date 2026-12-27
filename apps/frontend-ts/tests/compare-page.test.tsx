@@ -35,6 +35,7 @@ describe("compare view", () => {
     const [basic, full] = [openReply(), openReply()];
     const { requests } = fakeServer([basic.response, full.response], { status: READY });
     await openCompare();
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     fireEvent.change(screen.getByLabelText("Domain"), { target: { value: "legal" } });
     ask();
     expect(await within(view()).findByText("Starts when basic is done.")).toBeTruthy();

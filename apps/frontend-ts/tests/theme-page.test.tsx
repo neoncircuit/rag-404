@@ -7,6 +7,7 @@ import { done, fakeServer, token } from "./fake-server";
 async function openPage() {
   const result = render(<Home />);
   await screen.findByText("qwen2.5:7b · 4 chunks");
+  fireEvent.click(screen.getByRole("button", { name: "Settings" }));
   return result;
 }
 

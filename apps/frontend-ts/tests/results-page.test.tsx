@@ -94,7 +94,6 @@ describe("results view", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Results" }));
     expect(page.scrollTop).toBe(0);
-    expect(screen.queryByRole("button", { name: "New chat" })).toBeNull();
     expect(screen.queryByRole("region", { name: "Conversation" })).toBeNull(); // Hidden, not removed
     page.scrollTop = 50;
     fireEvent.scroll(window);

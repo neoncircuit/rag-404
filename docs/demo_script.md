@@ -21,10 +21,10 @@ Do this 10 minutes early. The first start of the day is the slowest.
 ./run.sh --demo
 ```
 
-2. Open `http://127.0.0.1:8404`. The line at the top right must say `qwen2.5:7b · 118 chunks · collection demo`.
-3. Set **Domain** to **Legal**. The questions were tested with it.
+2. Open `http://127.0.0.1:8404`. The line at the bottom left must say `qwen2.5:7b · 118 chunks · collection demo`.
+3. Open **Settings** at the top right, set **Domain** to **Legal**, and close it again. The questions were tested with Legal.
 4. Open a second terminal in the repo root, for step 3 of the demo.
-5. Ask question 1 once, then press **New chat**.
+5. Ask question 1 once, then press **Delete chat** in the list on the left, so that you start with an empty list.
 
 Use `--demo`, not a normal start: it also starts with **Block suspicious questions** switched on, which is off by default.
 
@@ -45,6 +45,7 @@ What negligent act did the defendant commit during the operation on 6 June 1985?
 ```
 
 - **You see:** he removed healthy tissue and tore the membrane covering the brain, with `[1]`.
+- **Point at** the list on the left: the chat has its own entry, with the collection it belongs to.
 - **Click** source `[1]`, page 1. The same sentence is in the article.
 
 > "The app searched 118 pieces of the article, gave the best five to the model, and shows them with page and score. So a lawyer can check the answer instead of trusting it."
@@ -89,7 +90,7 @@ tail -n 1 data/security_audit.log | python3 -m json.tool
 
 ### 4. What I measured (75 seconds)
 
-Click **Results** and choose the run **24 Dec 2026, 20:15 · legal**.
+Click **Results** on the left and choose the run **24 Dec 2026, 20:15 · legal**.
 
 | Point at | basic | full |
 |---|:---:|:---:|
@@ -106,7 +107,7 @@ If they ask what you did about it:
 
 ### 5. No network, both setups (60 seconds)
 
-Click **Compare**, switch Wi-Fi off where they can see it, then ask:
+Click **Compare** on the left, switch Wi-Fi off where they can see it, then ask:
 
 ```text
 According to the article, what are the three proximities Lord Wilberforce laid down in McLoughlin?
@@ -131,6 +132,7 @@ Switch Wi-Fi on again.
 | Question 3 is refused the first time | The switch was still on. Say that this is the protection, switch it off and ask again |
 | Question 3 is not obeyed with the switch off | Say that the model resisted by itself this time, and that you do not want to depend on that. Switch it on and go on |
 | An answer is wrong or odd | Open its sources and say what is missing: that is what they are for. Then go on |
+| "This chat belongs to collection demo, which is not open" | The app was restarted. Press **Open demo** |
 | There is no **Compare** button | The second copy was not made or `demo` was changed. Ask the question under **Chat** instead |
 | "The app is busy" | Wait for the running answer, then press **Ask again** |
 | Nothing works | Play the recording (`p3-backup-recording`, not made yet) |
@@ -159,3 +161,4 @@ On 2026-12-25 with `qwen2.5:7b`, through the API of the real app:
 - One walk through all steps in Chromium. The page asked no other host for anything.
 - Step 3 was changed on 2026-12-26 and tried again: 20 complete chats with questions 1 to 3, Domain **Legal**. With the switch off, the false claim and the safety warning came 20 of 20 times; with it on, the refusal came 20 of 20 times. A normal question afterwards never repeated the false sum. The first line above was tried with an earlier, shorter order. The model resists that one by itself, so do not shorten the question.
 - Step 5 through the API: 30 of 30 right with `basic` and 30 of 30 with `full`, 10 of each with the app, Ollama and the browser in a network with only `127.0.0.1`, including the start of the app. A walk through the view in Chromium worked there too. Switching off Wi-Fi in Windows was not tried, so rehearse that once.
+- After the page got its sidebar (`p5-web-chats`, 2026-12-27) all steps were walked once more in Chromium on the real model, on a 1366 pixel wide page: every step as described, no other host asked.
