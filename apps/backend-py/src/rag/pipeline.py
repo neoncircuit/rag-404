@@ -4,14 +4,14 @@ End-to-end RAG pipeline orchestrator.
 
 import time
 from collections.abc import Generator
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from src.llm.base import LocalLLMBase
 from src.llm.embedding_client import LocalEmbeddingClient
 from src.prompt_engineering.templates import RAGPromptTemplate
 from src.rag.answer_stream import AnswerStream
-from src.rag.bm25_retriever import BM25Retriever, fuse_rrf
+from src.rag.bm25_retriever import BM25Retriever
 from src.rag.chunker import TextChunker, renumber_chunks
 from src.rag.content_validator import ContentValidator
 from src.rag.context_assembler import ContextAssembler
@@ -21,6 +21,7 @@ from src.rag.hyde import HyDETransformer
 from src.rag.ingestion import DocumentLoader
 from src.rag.input_sanitizer import InputSanitizer
 from src.rag.output_validator import OutputValidator
+from src.rag.passage_search import PassageSearch
 from src.rag.query_rewriter import QueryRewriter
 from src.rag.question_guard import QuestionGuard
 from src.rag.refusal import BLOCKED_QUESTION_REFUSAL, LOW_CONFIDENCE_REFUSAL, without_refusals
@@ -128,10 +129,7 @@ class RAGPipeline:
         from config import get_model_config
 
         _hybrid_cfg = get_model_config().get("advanced_rag", {}).get("hybrid_search", {})
-        self._hybrid_enabled = _hybrid_cfg.get("enabled", False)
-        self._hybrid_rrf_k = _hybrid_cfg.get("rrf_k", 60)
-        self._hybrid_dense_weight = _hybrid_cfg.get("dense_weight", 0.5)
-        self._hybrid_sparse_weight = _hybrid_cfg.get("sparse_weight", 0.5)
+        self._search = PassageSearch(self._retriever, self._bm25, self._hyde, self._reranker, _hybrid_cfg)
         self._chunk_size = chunk_size
         self._chunk_overlap = chunk_overlap
         self._n_results = n_results
@@ -378,10 +376,7 @@ class RAGPipeline:
         history = without_refusals(history)
         n = n_results or self._n_results
 
-        # Determine feature flags early for logging
-        should_hyde = use_hyde if use_hyde is not None else self._hyde.enabled
-        should_hybrid = use_hybrid if use_hybrid is not None else self._hybrid_enabled
-        should_rerank = use_reranking if use_reranking is not None else self._reranker.enabled
+        switches = self._search.switches(use_hyde, use_hybrid, use_reranking)
 
         with self._mlflow.start_run("query"):
             self._mlflow.log_params(
@@ -392,9 +387,7 @@ class RAGPipeline:
                     "temperature": temperature,
                     "max_tokens": max_tokens,
                     "min_confidence": min_confidence,
-                    "use_reranking": should_rerank,
-                    "use_hybrid": should_hybrid,
-                    "use_hyde": should_hyde,
+                    **asdict(switches),
                     "has_history": history is not None and len(history) > 0,
                 }
             )
@@ -408,29 +401,7 @@ class RAGPipeline:
             # Rewrite follow-up queries into standalone search queries
             search_query = self._rewriter.rewrite(question, history)
 
-            # HyDE: transform query into hypothetical document for dense retrieval
-            dense_query = self._hyde.transform(search_query) if should_hyde else search_query
-
-            # Retrieve relevant chunks with confidence filtering
-            # A re-ranker needs more results than the answer, or it can only change their order
-            pool = self._reranker.candidate_count(n) if should_rerank else n
-            results = self._retriever.retrieve_with_threshold(dense_query, min_score=min_confidence, max_results=pool)
-
-            # Hybrid search: fuse dense + BM25 via RRF
-            if should_hybrid:
-                bm25_results = self._bm25.retrieve(search_query, n_results=pool)
-                results = fuse_rrf(
-                    dense_results=results,
-                    sparse_results=bm25_results,
-                    k=self._hybrid_rrf_k,
-                    dense_weight=self._hybrid_dense_weight,
-                    sparse_weight=self._hybrid_sparse_weight,
-                    top_n=pool,
-                )
-
-            # Re-rank with cross-encoder if enabled
-            if should_rerank and results:
-                results = self._reranker.rerank(search_query, results, top_n=n)
+            results = self._search.run(search_query, n, min_confidence, switches)
 
             # Layer 2: Sanitize and filter retrieved chunks
             results = self._retrieval_filter.filter_results(results)
@@ -566,10 +537,7 @@ class RAGPipeline:
         with self._mlflow.start_run("query_stream"):
             n = n_results or self._n_results
 
-            # Determine feature flags early for logging
-            should_hyde = use_hyde if use_hyde is not None else self._hyde.enabled
-            should_hybrid = use_hybrid if use_hybrid is not None else self._hybrid_enabled
-            should_rerank = use_reranking if use_reranking is not None else self._reranker.enabled
+            switches = self._search.switches(use_hyde, use_hybrid, use_reranking)
 
             self._mlflow.log_params(
                 {
@@ -579,9 +547,7 @@ class RAGPipeline:
                     "temperature": temperature,
                     "max_tokens": max_tokens,
                     "min_confidence": min_confidence,
-                    "use_reranking": should_rerank,
-                    "use_hybrid": should_hybrid,
-                    "use_hyde": should_hyde,
+                    **asdict(switches),
                     "has_history": history is not None and len(history) > 0,
                     "streaming": True,
                 }
@@ -597,29 +563,7 @@ class RAGPipeline:
             # Rewrite follow-up queries into standalone search queries
             search_query = self._rewriter.rewrite(question, history)
 
-            # HyDE: transform query into hypothetical document for dense retrieval
-            dense_query = self._hyde.transform(search_query) if should_hyde else search_query
-
-            # Retrieve with confidence filtering
-            # A re-ranker needs more results than the answer, or it can only change their order
-            pool = self._reranker.candidate_count(n) if should_rerank else n
-            results = self._retriever.retrieve_with_threshold(dense_query, min_score=min_confidence, max_results=pool)
-
-            # Hybrid search: fuse dense + BM25 via RRF
-            if should_hybrid:
-                bm25_results = self._bm25.retrieve(search_query, n_results=pool)
-                results = fuse_rrf(
-                    dense_results=results,
-                    sparse_results=bm25_results,
-                    k=self._hybrid_rrf_k,
-                    dense_weight=self._hybrid_dense_weight,
-                    sparse_weight=self._hybrid_sparse_weight,
-                    top_n=pool,
-                )
-
-            # Re-rank with cross-encoder if enabled
-            if should_rerank and results:
-                results = self._reranker.rerank(search_query, results, top_n=n)
+            results = self._search.run(search_query, n, min_confidence, switches)
 
             # Layer 2: Sanitize and filter retrieved chunks
             results = self._retrieval_filter.filter_results(results)

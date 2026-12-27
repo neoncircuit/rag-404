@@ -78,7 +78,7 @@ apps/             web app, built during sprint-002 (contract: docs/web_api.md)
 src/
   llm/            LLM backends behind LocalLLMBase (Ollama, llama.cpp) + embedding client; create_client() factory
   rag/            pipeline.py orchestrates ingest/query/summarize; chunker, retriever, vectorstore (Chroma),
-                  bm25_retriever (hybrid/RRF), reranker, hyde, query_rewriter, ocr (optional),
+                  passage_search (the search step of both answer paths), bm25_retriever (hybrid/RRF), reranker, hyde, query_rewriter, ocr (optional),
                   document_types (suggested or corrected label of a document);
                   security layers: content_validator, input_sanitizer, retrieval_filter, context_assembler, output_validator
   eval/           judge backends (JudgeBase: ollama, gemini, anthropic) + retrieval/refusal metrics + judge retry

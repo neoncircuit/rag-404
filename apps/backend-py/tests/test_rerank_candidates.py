@@ -62,9 +62,7 @@ def pipeline(tmp_path: Path) -> RAGPipeline:
     texts = [f"What did the court allow? Part {n}." for n in range(CHUNKS - 1)] + [FACTS]
     chunks = [Chunk(content=text, document_id="doc", chunk_index=n) for n, text in enumerate(texts)]
     store.add_documents(chunks, [[1.0, n / 50] for n in range(CHUNKS)])
-    built = RAGPipeline(llm, embedding, store)
-    built._reranker = _reranker()
-    return built
+    return RAGPipeline(llm, embedding, store, reranker=_reranker())
 
 
 def _ask_both(pipeline: RAGPipeline, **options: bool) -> tuple[list[list[str]], list[tuple[int, int | None]]]:

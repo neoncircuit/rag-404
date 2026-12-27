@@ -67,14 +67,15 @@ graph TD
     RAG --> LLM[LLM Client]
     RAG --> Embed[LocalEmbeddingClient]
     RAG --> Store[(ChromaVectorStore)]
-    RAG --> Ret[Retriever]
+    RAG --> Search[PassageSearch]
+    Search --> Ret[Retriever]
     RAG --> Chunk[TextChunker]
     RAG --> Loader[DocumentLoader]
     RAG --> Template[RAGPromptTemplate]
-    RAG --> BM25[BM25Retriever]
-    RAG --> Reranker[CrossEncoderReranker]
+    Search --> BM25[BM25Retriever]
+    Search --> Reranker[CrossEncoderReranker]
     RAG --> Rewriter[QueryRewriter]
-    RAG --> HyDE[HyDETransformer]
+    Search --> HyDE[HyDETransformer]
     RAG --> Sanitizer[InputSanitizer]
     RAG --> ECache[(EmbeddingCache)]
     RAG --> RCache[(ResponseCache)]
@@ -142,7 +143,7 @@ flowchart TD
     LLM --> OUT[Response with source citations]
 ```
 
-The keyword index follows the vector store. `ChromaVectorStore` bumps a revision on every add, delete, collection switch and collection deletion; `BM25Retriever` checks the collection name, revision and number of chunks on each hybrid search and rebuilds lazily from the store's chunks when it changed (including a restart or a delete made by another program with the same folder open). When hybrid search is off, no keyword index is built. `query()` and `query_stream()` use the same retriever.
+The keyword index follows the vector store. `ChromaVectorStore` bumps a revision on every add, delete, collection switch and collection deletion; `BM25Retriever` checks the collection name, revision and number of chunks on each hybrid search and rebuilds lazily from the store's chunks when it changed (including a restart or a delete made by another program with the same folder open). When hybrid search is off, no keyword index is built. `query()` and `query_stream()` share one search step, `PassageSearch` in `src/rag/passage_search.py`, which holds everything from HyDE to re-ranking.
 
 With re-ranking on, both searches fetch `advanced_rag.reranker.max_candidates` (20) chunks instead of `n_results` (5), and the re-ranker keeps the best `n_results`. If its model cannot load, the first `n_results` are used. With re-ranking off, both searches fetch `n_results`.
 
