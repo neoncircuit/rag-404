@@ -331,6 +331,24 @@ Mean of three runs each, `qwen2.5:7b`. Before: the three runs in the section abo
 - **How to apply:** test that a setting changes what a step receives. The limit of 20 had a test, but only for the re-ranker on its own.
 - **Finding more pages does not always give better answers.** Two later trials, joining text across pages and giving the model more text around each passage, each fixed one answer and broke another, so neither was built (`tasks/todo.md`). Read the answers before keeping a retrieval change.
 
+## Cutting at sentence ends did not help (2026-12-27, not kept)
+
+`full` cuts PDF text at line ends, so most of its chunks begin in the middle of a sentence. In a trial on two court judgments, one cut fell between "certified the cause of death as" and the cause, and the answer came out without it. Cutting at sentence ends looked like the obvious repair and passed all its tests.
+
+Mean of three runs each on the legal set, `full`, `qwen2.5:7b`. Sources: `data/outputs/eval/sentence-cuts-before/` and `sentence-cuts-after/`, MLflow experiment `rag-404`. The local judge scored them, so judge scores are left out.
+
+| Measure | Before | After |
+|---|:---:|:---:|
+| Factual, recall@5 (pages) | 1.00 | 0.92 |
+| Factual, nDCG@5 (pages) | 0.88 | 0.84 |
+| Analytical, recall@5 (pages) | 0.65 | 0.63 |
+| Analytical, nDCG@5 (pages) | 0.64 | 0.57 |
+
+- **It repaired some answers and broke others.** On 23 more questions about real judgments and medical documents, the cause of death and a trial result became right in all three runs, but the text of a criminal charge was cut instead. In the legal set, `legal-fact-caparo` went from right to wrong in all three runs. Claude read the answers; James has not checked them.
+- **Why:** every cut loses something, and cleaner cuts only move the loss. Chunks of about 500 characters cannot hold a whole charge, or a three-stage test with its introduction.
+- **Do not count right answers by keywords alone.** The count said 53 before and 61 after, of 69, and included answers with the wrong reasons.
+- **How to apply:** measure a change of the chunks on questions it was not made for, and read the answers before keeping it. Not tried: larger chunks.
+
 ## Legal Baseline (2026-12-22)
 
 **Replaced by the section above.** Kept because it shows what a judge without the notes misses.
