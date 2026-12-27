@@ -32,7 +32,7 @@ def _log_run(payload: dict, path: Path) -> str | None:
         return None
     summary = payload["summary"]
     with mlflow.start_run(run_name=f"document-types-{payload['use']}"):
-        keys = ("use", "model", "git_commit", "labels_sha256", "prompt_sha256")
+        keys = ("use", "allow_unverified", "model", "git_commit", "labels_sha256", "prompt_sha256")
         mlflow.log_params({**{key: payload[key] for key in keys}, "results_json": str(path)})
         for step, run in enumerate(summary["runs"]):
             mlflow.log_metrics({key: float(value) for key, value in run.items()}, step=step)
@@ -46,6 +46,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--use", choices=["try", "measure"], default="measure")
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--model", default=None, help="Another installed model")
+    parser.add_argument("--allow-unverified", action="store_true", help="Also use labels nobody has checked")
     args = parser.parse_args(argv)
     # MLflow otherwise retries for minutes when its server is down
     os.environ.setdefault("MLFLOW_HTTP_REQUEST_MAX_RETRIES", "1")
@@ -55,7 +56,7 @@ def main(argv: list[str] | None = None) -> int:
     typer = DocumentTyper(llm)
     start = time.perf_counter()
     rows = measure(
-        read_rows(labels, args.use),
+        read_rows(labels, args.use, args.allow_unverified),
         typer.suggest,
         args.runs,
         resolve_path("data/eval/document_types"),
@@ -66,6 +67,7 @@ def main(argv: list[str] | None = None) -> int:
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=PROJECT_ROOT)
     payload = {
         "use": args.use,
+        "allow_unverified": args.allow_unverified,
         "model": llm.model_name,
         "git_commit": commit.stdout.strip(),
         "labels_sha256": hashlib.sha256(labels.read_bytes()).hexdigest(),

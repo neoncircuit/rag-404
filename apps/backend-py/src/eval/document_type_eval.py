@@ -13,19 +13,20 @@ from src.rag.ingestion import DocumentLoader
 from src.utils.security_logger import SecurityAuditLogger
 
 
-def read_rows(path: Path, use: str) -> list[dict]:
+def read_rows(path: Path, use: str, allow_unverified: bool = False) -> list[dict]:
     """
-    Read the labels that a person has checked.
+    Read the labels, by default only those that a person has checked.
 
     Args:
         path: File with one label per line.
         use: ``try`` for adjusting the wording, ``measure`` for the result.
+        allow_unverified: Also read labels that nobody has checked yet.
 
     Returns:
         Rows with this use.
     """
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
-    return [row for row in rows if row["use"] == use and row["verified_by"]]
+    return [row for row in rows if row["use"] == use and (row["verified_by"] or allow_unverified)]
 
 
 def measure(

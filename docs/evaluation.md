@@ -205,7 +205,7 @@ flowchart LR
 - To add a made-up one: end it with the same last line as the others. Tests check this, because a different line could give the type away. Never use text from a real patient or employee.
 - Made-up documents are short and tidy, so report the result for real documents separately.
 
-### Result (2026-12-27, `qwen2.5:7b`)
+### Result (2026-12-28, `qwen2.5:7b`)
 
 Measure it again (needs Ollama and the real documents; run inside `apps/backend-py/`):
 
@@ -213,14 +213,15 @@ Measure it again (needs Ollama and the real documents; run inside `apps/backend-
 python scripts/eval_document_types.py
 ```
 
-| Documents | Right, the same in all three runs |
-|---|---|
-| All 26 `measure` rows | 24 (92%) |
-| Of these, the 10 real ones | 9 |
+| Wording of the prompt | Right of the 30 `measure` rows, the same in all three runs | Right of the 10 real ones | MLflow run |
+|---|---|---|---|
+| First version | 28 | 9 | `56750f0ef5244f1996f86380ed851a43` |
+| With "A text that comments on a decision of a court is an article, not a judgment." | 30 | 10 | `dade0f5897df4358851299a52a2104d1` |
 
-- MLflow run `e25f4b51fecc4fef8394d9e1d41d4fc2`; the script writes its JSON to `data/outputs/eval/document-types/`.
-- **Both mistakes are the same one: an article about a judgment is called a judgment.** Those are the only two articles in the set, so no article was named right. Correct the type of an article by hand.
-- The wording was adjusted on the 10 `try` rows only, which hold no article. The 26 others were measured once, after that. Any new wording needs new articles to measure, because these two are known now.
+- The first version called two articles about a judgment a judgment, one of them the real SJLS article. The sentence was chosen on the `try` rows only, where it corrected two more of the same kind.
+- **30 of 30 does not mean that it is always right.** The two corrected documents were already known when the sentence was written. Three articles added to test it were named right by the first version too, so they prove nothing about the change. New real articles would.
+- Most documents are made up, tidy and in English.
+- The first 26 rows were also measured alone on 2026-12-27: 24 right, run `e25f4b51fecc4fef8394d9e1d41d4fc2`.
 - Not measured: llama.cpp, other models, documents in other languages, scanned PDFs.
 
 ## Orchestration and MLflow Logging

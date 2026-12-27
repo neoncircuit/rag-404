@@ -61,3 +61,4 @@ def test_only_checked_rows_of_the_chosen_use_are_read(tmp_path: Path) -> None:
     path.write_text("\n".join(json.dumps(item) for item in rows), encoding="utf-8")
     assert [item["file"] for item in read_rows(path, "measure")] == ["a.txt"]
     assert [item["file"] for item in read_rows(path, "try")] == ["b.txt"]
+    assert [item["file"] for item in read_rows(path, "measure", allow_unverified=True)] == ["a.txt", "c.txt"]

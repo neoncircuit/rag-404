@@ -34,3 +34,11 @@
 {"file": "hospital_newsletter.txt", "made_up": true, "type": "unknown", "use": "measure", "hard": "From a hospital, but not medical information", "verified_by": "James"}
 {"file": "pancake_recipe.txt", "made_up": true, "type": "unknown", "use": "measure", "hard": "", "verified_by": "James"}
 {"file": "meeting_emails.txt", "made_up": true, "type": "unknown", "use": "measure", "hard": "Mentions a contract, a study and patients", "verified_by": "James"}
+{"file": "note_on_lost_diagnosis.txt", "made_up": true, "type": "article", "use": "try", "hard": "Tells the facts of one judgment at length", "verified_by": "James"}
+{"file": "essay_on_consent_forms.txt", "made_up": true, "type": "article", "use": "try", "hard": "About medical practice, but not one judgment", "verified_by": "James"}
+{"file": "comment_on_restraint_clause.txt", "made_up": true, "type": "article", "use": "try", "hard": "Opens with the name of a case and quotes the court", "verified_by": "James"}
+{"file": "judgment_clinic_rent.txt", "made_up": true, "type": "judgment", "use": "try", "hard": "Starts with a story and comments on earlier cases", "verified_by": "James"}
+{"file": "note_on_psychiatric_report.txt", "made_up": true, "type": "article", "use": "measure", "hard": "Tells the facts of a criminal judgment at length", "verified_by": "James"}
+{"file": "essay_on_hospital_apologies.txt", "made_up": true, "type": "article", "use": "measure", "hard": "Argues for a new act and quotes one", "verified_by": "James"}
+{"file": "column_on_clinic_tenancies.txt", "made_up": true, "type": "article", "use": "measure", "hard": "Short and informal, about two judgments", "verified_by": "James"}
+{"file": "judgment_ward_transfer.txt", "made_up": true, "type": "judgment", "use": "measure", "hard": "Discusses earlier cases and academic writing at length", "verified_by": "James"}
