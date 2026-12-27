@@ -12,4 +12,4 @@ live in `tasks/` beside this file.
 Anything started but not finished, with the reason. Carried-over items should appear
 in the next sprint.
 
-- <task-slug> — <reason>
+- `p2-sentence-cuts`: built and measured on 2026-12-27, then taken out (James). It repaired some answers and broke others, see `docs/lessons.md`. Not carried over

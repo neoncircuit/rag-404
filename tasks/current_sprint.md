@@ -15,6 +15,7 @@ Each entry maps to a folder in `tasks/active/`.
 In this order. A task has no folder until the planner creates it with `new-task.sh`; the planner then replaces its line here. Stop after a task if its result does not justify the next one.
 
 - [x] Chat dashboard with several chats (`sprints/sprint-005/tasks/p5-web-chats/`)
+- [x] Cut text at sentence ends in the full setup: tried, measured, not kept (`sprints/sprint-005/tasks/p2-sentence-cuts/`)
 - [ ] Labelled set of document types (`active/p6-type-set/`)
 - [ ] `p6-type-suggest` — `src/rag/document_types.py`, stored metadata, type in `GET /api/documents`, an endpoint to correct it, and a type menu in the document list. Done when a logged run on the set names at least 9 of 10 right, with a table of what was mistaken for what. If it does not, keep the menu and drop the suggestion
 - [ ] `p2-retrieve-refactor` — extract the duplicated HyDE → dense → hybrid/RRF → rerank block in `RAGPipeline.query()` / `query_stream()` into one shared step. No behaviour change, tests green. Needed for the filter, because `pipeline.py` has no room and both paths must match
@@ -73,6 +74,7 @@ Mid-sprint calls worth remembering. One line each.
 - 2026-12-27: Document types come before the recording and the deck, which are now Sprint 006 (James).
 - 2026-12-26: The ten types in the list are agreed (James).
 - 2026-12-27: The chat dashboard is added in front of document types, after a mockup that James approved. Chats are not saved to disk (James).
+- 2026-12-27: The text-cutting fix is added after a trial on two court judgments lost an answer to a cut (James).
 - 2026-12-27: James demonstrates live from their laptop. The recording is a fallback and for the CV.
 
 ## Agent Instructions
