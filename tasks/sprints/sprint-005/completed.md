@@ -10,6 +10,7 @@ live in `tasks/` beside this file.
 | 2026-12-28 | p6-type-suggest | Type menu for each stored document, and a suggestion by the local model (off by default) | 24 of 26 right in three runs (MLflow `e25f4b51fecc4fef8394d9e1d41d4fc2`), but both articles called judgments; `make check` and 23 browser tests exit 0; llama.cpp not tried; PASS, built and reviewed in the same session |
 | 2026-12-28 | p6-type-articles | One sentence in the prompt tells an article from the judgment it discusses; eight more labelled documents | 30 of 30 right, before 28 (MLflow `dade0f5897df4358851299a52a2104d1`, `56750f0ef5244f1996f86380ed851a43`); evidence thin, see `docs/evaluation.md`; `make check` exits 0; James confirmed the labels; PASS, built and reviewed in the same session |
 | 2026-12-28 | p2-retrieve-refactor | `query()` and `query_stream()` share one search step in `src/rag/passage_search.py`; `pipeline.py` 726 to 670 lines | 256 recorded answers identical before and after; `make check` exits 0 (1184 and 246 passed); llama.cpp not run; PASS, built and reviewed in the same session |
+| 2026-12-28 | p6-type-filter | A question can be limited to chosen document types, in both searches and both answer paths; a refusal names the filter | `make check` exits 0 (1222 and 256 passed), 24 browser tests, 10 questions with the real model; an answer mixed two judgments with and without the filter, not fixed; PASS, built and reviewed in the same session |
 
 ## Not Completed
 
