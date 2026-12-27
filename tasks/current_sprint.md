@@ -17,7 +17,7 @@ In this order. A task has no folder until the planner creates it with `new-task.
 - [x] Chat dashboard with several chats (`sprints/sprint-005/tasks/p5-web-chats/`)
 - [x] Cut text at sentence ends in the full setup: tried, measured, not kept (`sprints/sprint-005/tasks/p2-sentence-cuts/`)
 - [x] Labelled set of document types (`sprints/sprint-005/tasks/p6-type-set/`)
-- [ ] `p6-type-suggest` — `src/rag/document_types.py`, stored metadata, type in `GET /api/documents`, an endpoint to correct it, and a type menu in the document list. Done when a logged run on the set names at least 9 of 10 right, with a table of what was mistaken for what. If it does not, keep the menu and drop the suggestion
+- [x] Suggest and correct document types (`sprints/sprint-005/tasks/p6-type-suggest/`)
 - [ ] `p2-retrieve-refactor` — extract the duplicated HyDE → dense → hybrid/RRF → rerank block in `RAGPipeline.query()` / `query_stream()` into one shared step. No behaviour change, tests green. Needed for the filter, because `pipeline.py` has no room and both paths must match
 - [ ] `p6-type-filter` — limit a question to chosen types. Vector search can already filter; keyword search cannot yet. If nothing of the chosen types fits, refuse (rule 6) and say that a filter was on; never search the rest silently
 - [ ] `p6-type-measure` — the same questions over the mixed set with and without the filter, three runs each, logged to MLflow. Decide on the default from that. Expected gain: the ruling is taken from the judgment, not from an article about it

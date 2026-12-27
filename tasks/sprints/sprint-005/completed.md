@@ -7,6 +7,7 @@ live in `tasks/` beside this file.
 | --- | --- | --- | --- |
 | 2026-12-27 | p5-web-chats | Chat dashboard: several chats in a sidebar, each with its own collection; documents and settings in a side panel | `make check` exits 0 (1116 and 238 passed), `pnpm e2e` (22 passed); all demo steps walked once with `qwen2.5:7b`; PASS, built and reviewed in the same session |
 | 2026-12-27 | p6-type-set | 36 labelled documents for ten types and `unknown`, 10 of them real, with a test that checks the set | `make check` exits 0 (1125 and 238 passed); James confirmed all 36 types from a list; PASS, built and reviewed in the same session |
+| 2026-12-28 | p6-type-suggest | Type menu for each stored document, and a suggestion by the local model (off by default) | 24 of 26 right in three runs (MLflow `e25f4b51fecc4fef8394d9e1d41d4fc2`), but both articles called judgments; `make check` and 23 browser tests exit 0; llama.cpp not tried; PASS, built and reviewed in the same session |
 
 ## Not Completed
 
