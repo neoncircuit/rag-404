@@ -267,6 +267,45 @@ python scripts/eval_mixups.py --marks
 - Many questions name one person by a nickname, which is the hardest case. This is no estimate of how often answers are mixed up in daily use.
 - Not measured: llama.cpp, other models. The legal golden set has one document, so marks change nothing there.
 
+## Filter by Document Type
+
+`data/eval/document_type_questions.jsonl` asks 32 questions over all 44 labelled documents. The wording names the kind of document that should answer, such as "What did the court decide" or "What do legal writers say". Each question is asked with and without the filter (`docs/architecture.md`, Filter by type).
+
+```mermaid
+flowchart LR
+    Q[Question with its type] --> N[Search everything] --> A[Answer]
+    Q --> T[Search this type only] --> B[Answer]
+    A & B --> C{Right document among the passages? Right answer?}
+```
+
+- 27 questions have their answer in a document of the chosen type.
+- 5 have it only in another type, such as a ruling that is known only from an article. They show what a wrong choice costs.
+- The types are the labels that James confirmed, so mistakes of the suggestion do not count here.
+
+Measure it (needs Ollama and the real documents; run inside `apps/backend-py/`; without `--filter` for the comparison):
+
+```bash
+python scripts/eval_mixups.py --set types --marks --filter
+```
+
+### Result (2026-12-28, `qwen2.5:7b`, three runs)
+
+| Setup | Filter | Right document found, of 27 | Right answer, of 27 | Fact of another document, of 27 | Right, of 5 in another type | MLflow run |
+|---|---|---|---|---|---|---|
+| `basic` | off | 22, 22, 22 | 22, 20, 22 | 2, 2, 2 | 4, 4, 4 | `7f84a9a78fea4d82a2169d9d079343fc` |
+| `basic` | on | 26, 26, 26 | 21, 21, 22 | 0, 0, 0 | 0, 0, 0 | `9587df5b41274f648f571c535bc33d0b` |
+| `full` | off | 24, 24, 24 | 20, 19, 19 | 2, 3, 2 | 2, 3, 3 | `da1954a3b33848caac7e30b782fd9d30` |
+| `full` | on | 27, 27, 27 | 24, 25, 26 | 0, 0, 0 | 0, 0, 0 | `013c5dd3ae4a4c03ba12e7e6396cbdd4` |
+
+**Decision: a question searches all types unless someone chooses some.** The filter helps a person who knows where the answer is. It hides every answer that is in another type, so it must not be set for them.
+
+- Without the filter, "What did the court decide" about a late doctor was answered from an article about another case in all runs of both setups. In `full` this also happened with a question about rent. The filter stopped both.
+- In `basic` the filter finds more right documents but not more right answers: the model often does not see the fact in the passage.
+- "Right" is generous for `full` with the filter: one question counts in all three runs, although the answers give the amount and then say that it cannot be determined. Without it the numbers are 23, 24, 25.
+- The two answers counted in `basic` as facts of another document are the late doctor and a dose from a drug label where a patient was asked for. The second is a wrong source, not a false fact.
+- None of the 30 answers that failed because of the filter says so. They say that the passages do not contain it. Only the refusal for weak evidence names the filter.
+- Most documents are short and made up, and the author of the filter wrote the questions. Not measured: suggested types, llama.cpp, other models.
+
 ## Orchestration and MLflow Logging
 
 `RAGEvaluator` (`src/rag/evaluator.py`) ties the pieces together:

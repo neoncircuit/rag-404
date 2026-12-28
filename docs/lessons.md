@@ -585,6 +585,10 @@ Tested against two CDC public domain documents: the 2016 opioid prescribing guid
   - **Why:** Both requests only appear in the log of a fresh machine or go unnoticed, because everything still works with internet. A 24-hour cache file in `~/.cache/huggingface` hides the first one.
   - **How to apply:** Load every Hugging Face model with `local_files_only=True` first. After adding or updating a model library, start the app with an empty `HF_HOME` and log its connections with `strace -f -e trace=connect`.
 
+- **Measure what a filter hides, not only what it finds**: with a filter by document type, the right document was found for 26 of 27 questions instead of 22, but none of 5 questions was answered whose answer was in another type (`p6-type-measure`, 2026-12-28).
+  - **Why:** Questions written for a feature favour it. The five questions against it decided the default.
+  - **How to apply:** Add questions that the feature should fail. Count whether the right document was found apart from whether the answer is right, because a small model can miss a fact that is in front of it.
+
 - **"Do not mix sources" does not help if the text does not say what is what**: the prompt had this rule, and `qwen2.5:7b` still gave one patient the medicine of another (`p2-document-marks`, 2026-12-28).
   - **Why:** Passages were numbered, but nothing said which came from the same document. Letters for the documents did not help either. The first words of each document did, because they name the case or the patient.
   - **How to apply:** Give the model the information that a rule needs before making the rule stricter. Read the answers as well as the counts: the pattern count missed the worst mistake.

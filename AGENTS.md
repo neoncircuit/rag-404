@@ -87,7 +87,7 @@ src/
   utils/          logger, SQLite cache, MLflow client (degrades gracefully), security audit logger, token counter
   handlers/       custom exceptions — the only exceptions code may raise
 config/           model_config.yaml (backends, features, security, MLflow) · prompt_templates.yaml · logging_config.yaml
-scripts/          setup, repair_deps.py (dependency check + repair, used by run.sh), model/test-doc download, check.py (CI mirror), diagnose_rag, domain eval scripts, eval_document_types.py (suggested types), eval_mixups.py (answers that mix up documents), prepare_demo.py (used by run.sh --demo; its steps are in demo_steps.py, local_app.py calls the running app)
+scripts/          setup, repair_deps.py (dependency check + repair, used by run.sh), model/test-doc download, check.py (CI mirror), diagnose_rag, domain eval scripts, eval_document_types.py (suggested types), eval_mixups.py (answers that mix up documents, filter by type), prepare_demo.py (used by run.sh --demo; its steps are in demo_steps.py, local_app.py calls the running app)
 docs/             learning modules 1–5, architecture, privacy, setup, demo_script.md, lessons.md (permanent lessons)
 tests/            pytest, mirrors src/; @pytest.mark.integration = needs live Ollama (skipped in CI)
 data/             runtime data — gitignored except committed eval sets
@@ -171,6 +171,10 @@ python scripts/eval_document_types.py
 Count answers that mix up documents (needs Ollama and the real documents in `data/samples/`; without `--marks` for the comparison) (run inside `apps/backend-py/`):
 ```bash
 python scripts/eval_mixups.py --marks
+```
+Measure the filter by document type (same needs; without `--filter` for the comparison) (run inside `apps/backend-py/`):
+```bash
+python scripts/eval_mixups.py --set types --marks --filter
 ```
 Start the web app on `http://127.0.0.1:8404` (after `pnpm build`; restart it after every build, because the page's script hashes are read at the start) (run inside `apps/backend-py/`):
 ```bash

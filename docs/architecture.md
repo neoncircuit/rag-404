@@ -534,6 +534,8 @@ flowchart LR
 - The other documents are never searched instead.
 - Earlier answers in a chat can carry text from other types. With a filter on, the page sends only those that were limited to the same types or fewer.
 - The Compare view and summaries take no filter.
+- No type is chosen by default. The filter finds the right document more often, but hides every answer in another type (`docs/evaluation.md`, Filter by Document Type).
+- If the passages of the chosen types do not have the answer, the model says so without naming the filter. Only the refusal for weak evidence names it.
 - The filter picks types, not documents. Two judgments can still be mixed up in one answer, see below.
 
 ## Keeping documents apart
