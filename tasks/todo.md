@@ -41,8 +41,7 @@ Closed 2026-12-28. See `sprints/sprint-005/sprint.md`.
 
 ## Sprint 006 — Recording and deck
 
-- [ ] `p3-backup-recording` — from Sprint 004. James rehearses `docs/demo_script.md` once, timed and aloud, with Wi-Fi off in Windows for step 5, then records a full run as a fallback and for the CV. Afterwards remove "not made yet" from the script
-- [ ] `p4-deck` — supports the live demo, which James gives from their own laptop. Slides artifact (exports .pptx/PDF): problem · architecture · the 5→1 story · eval method · fix + results · security layers · trade-offs/non-goals · what's next. Length set by interview format (TBD — 5-min walkthrough vs 30-min deep dive)
+Opened 2026-12-28. Its tasks are in `current_sprint.md` only.
 
 ## Deferred
 
