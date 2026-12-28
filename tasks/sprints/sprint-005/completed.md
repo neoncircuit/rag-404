@@ -12,6 +12,7 @@ live in `tasks/` beside this file.
 | 2026-12-28 | p2-retrieve-refactor | `query()` and `query_stream()` share one search step in `src/rag/passage_search.py`; `pipeline.py` 726 to 670 lines | 256 recorded answers identical before and after; `make check` exits 0 (1184 and 246 passed); llama.cpp not run; PASS, built and reviewed in the same session |
 | 2026-12-28 | p6-type-filter | A question can be limited to chosen document types, in both searches and both answer paths; a refusal names the filter | `make check` exits 0 (1222 and 256 passed), 24 browser tests, 10 questions with the real model; an answer mixed two judgments with and without the filter, not fixed; PASS, built and reviewed in the same session |
 | 2026-12-28 | p2-document-marks | Each passage names the first words of its document, on by default; mixed-up answers 12 to 0 of 99 (basic) and 16 to 3 of 99 (full) | `make check` exits 0 (1242 and 256 passed), four measured runs in MLflow; one question is still mixed up in the full setup; counted by hand, not blind; PASS, built and reviewed in the same session |
+| 2026-12-28 | p6-type-measure | Filter by type measured on 32 questions; no type is chosen by default | Right document found 26 instead of 22 of 27 (basic) and 27 instead of 24 (full), but 0 of 5 answers in another type; four runs in MLflow; `make check` exits 0 (1245 and 256 passed); PASS, built and reviewed in the same session |
 
 ## Not Completed
 
