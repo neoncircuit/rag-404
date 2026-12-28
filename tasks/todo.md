@@ -37,7 +37,7 @@ Closed 2026-12-27, all but the recording. See `sprints/sprint-004/sprint.md`.
 
 ## Sprint 005 — Document types
 
-Opened 2026-12-27. Its tasks and design are in `current_sprint.md` only, with `p2-retrieve-refactor` from the list above.
+Closed 2026-12-28. See `sprints/sprint-005/sprint.md`.
 
 ## Sprint 006 — Recording and deck
 
