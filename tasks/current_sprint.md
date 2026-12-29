@@ -22,6 +22,8 @@ In this order. A task has no folder until the planner creates it with `new-task.
 - [x] Keep long chats inside the context of the model (`sprints/sprint-006/tasks/p2-long-chats/`)
 - [x] Edit a question and delete any chat from the list (`sprints/sprint-006/tasks/p3-edit-question/`)
 - [x] Read an answer aloud with a voice of this computer (`sprints/sprint-006/tasks/p3-read-aloud/`)
+- [x] Offer a summary of the whole document when a question asks for one (`sprints/sprint-006/tasks/p3-summary-offer/`)
+- [x] Copy an answer with its sources (`sprints/sprint-006/tasks/p3-copy-answer/`)
 
 ## Constraints
 
