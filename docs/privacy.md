@@ -30,6 +30,7 @@ flowchart LR
 | Cache | Local (SQLite in data/cache/) | None |
 | Documents | Local (never copied to cloud) | None |
 | Logs | Local (data/outputs/) | None |
+| Read aloud | The browser speaks with a voice of the operating system | None. Voices that the browser marks as online are never used |
 
 This project does **not** claim regulatory certification (for example HIPAA, GDPR, or equivalent). Local processing reduces exposure versus cloud chat tools, but organizational policy, access control, and encryption remain your responsibility.
 

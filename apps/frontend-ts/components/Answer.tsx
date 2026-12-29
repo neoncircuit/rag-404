@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Exchange } from "../lib/chat-state";
 import { typeLabel } from "../lib/documents-api";
 import { AnswerMetrics } from "./AnswerMetrics";
+import { ReadAloud } from "./ReadAloud";
 import { SourceList } from "./SourceList";
 
 /** Properties of {@link Answer}. */
@@ -36,6 +37,7 @@ function describeWait({ summaryOf, progress, sources }: Exchange): string {
 export function Answer({ exchange, heading, title, canAsk, onAskAgain }: AnswerProps) {
   const { question, summaryOf, types, answer, sources, state, refusal, validation, latencyMs, usage, error } = exchange;
   const what = summaryOf ? "summary" : "answer";
+  const safetyWarning = `Safety warning. ${summaryOf ? "Check this summary against the document." : "Check this answer against the sources."}`;
   return (
     <article className="space-y-3 wrap-anywhere">
       {title ?? <h2 className={`rounded-look border border-line bg-surface px-3 py-2 font-medium whitespace-pre-wrap ${heading ? "" : "ml-auto w-fit max-w-[85%]"}`}>{heading ?? question}</h2>}
@@ -57,7 +59,7 @@ export function Answer({ exchange, heading, title, canAsk, onAskAgain }: AnswerP
       {state === "stopped" && <p className="text-sm text-muted">Stopped. This {what} is incomplete.</p>}
       {validation?.passed === false && (
         <div role="alert" className={WARNING}>
-          <strong>Safety warning. {summaryOf ? "Check this summary against the document." : "Check this answer against the sources."}</strong>
+          <strong>{safetyWarning}</strong>
           <ul className="list-disc pl-5">
             {validation.warnings.map((warning, index) => <li key={index}>{warning}</li>)}
           </ul>
@@ -79,6 +81,7 @@ export function Answer({ exchange, heading, title, canAsk, onAskAgain }: AnswerP
           </button>
         </div>
       )}
+      {state === "done" && answer !== "" && <ReadAloud text={answer} warning={validation?.passed === false ? safetyWarning : undefined} />}
       {sources.length > 0 && <SourceList sources={sources} />}
       {usage && <AnswerMetrics usage={usage} latencyMs={heading ? null : latencyMs} />}
     </article>

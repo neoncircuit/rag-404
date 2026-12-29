@@ -20,6 +20,7 @@ import { TypeFilter } from "../components/TypeFilter";
 import type { Exchange, SummaryTarget } from "../lib/chat-state";
 import { type Chat, fits } from "../lib/chats-state";
 import { openCollection } from "../lib/library-api";
+import { stopSpeech } from "../lib/speech";
 import { offeredTypes } from "../lib/type-filter";
 import { useChats } from "../lib/use-chats";
 import { useChoices } from "../lib/use-choices";
@@ -67,6 +68,10 @@ export default function Home() {
   const look = useLook();
   const exchanges = openChat?.exchanges ?? [];
   useFollow(exchanges, `${openChat?.id}:${exchanges.at(-1)?.id}`, isChat);
+
+  useEffect(() => {
+    if (!isChat) stopSpeech(); // Its button is out of sight
+  }, [isChat]);
 
   const box = useRef<HTMLTextAreaElement>(null);
   const [starts, setStarts] = useState(0);
