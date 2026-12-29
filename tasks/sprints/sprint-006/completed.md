@@ -6,6 +6,7 @@ live in `tasks/` beside this file.
 | Date | Task | What shipped | Verified by |
 | --- | --- | --- | --- |
 | 2026-12-29 | p2-named-documents | A question that names a stored court case is answered from that judgment only; off by default | Right answers on 19 new questions 13 instead of 9 (basic) and 15 instead of 12 (full), measured in MLflow; `make check` exits 0 (1293 and 256 passed); PASS, built and reviewed in the same session |
+| 2026-12-29 | p3-token-metrics | Tokens read and written, speed, time and context use under each answer, with a warning when text did not fit | Tried on the real model, also with a chat that was cut; `make check` exits 0 (1314 and 268 passed), 24 browser tests; llama.cpp only with fakes; PASS, built and reviewed in the same session |
 
 ## Not Completed
 

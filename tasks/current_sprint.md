@@ -18,6 +18,7 @@ In this order. A task has no folder until the planner creates it with `new-task.
 - [ ] `p3-backup-recording` — James rehearses `docs/demo_script.md` once, timed and aloud, with Wi-Fi off in Windows for step 5, then records a full run as a fallback for the interview and for the CV. Afterwards remove "not made yet" from the script
 - [ ] `p4-deck` — supports the live demo: problem · architecture · the 5→1 story · evaluation method · fix and results · security layers · trade-offs and non-goals · what is next. Length set by the interview format, not decided (5-minute walkthrough or 30-minute deep dive)
 - [x] Search the document that the question names (`sprints/sprint-006/tasks/p2-named-documents/`)
+- [x] Show how much the model reads and writes (`sprints/sprint-006/tasks/p3-token-metrics/`)
 
 ## Constraints
 
@@ -39,6 +40,7 @@ Anything preventing progress. Add an entry the moment a task is blocked.
 
 Mid-sprint calls worth remembering. One line each.
 
+- 2026-12-29: The app also gets token counts under each answer, although it was not to change in this sprint (James).
 - 2026-12-28: A recording is also shown in the README, so that visitors see the app at work (James).
 - 2026-12-27: James demonstrates live from their laptop. The recording is a fallback and for the CV.
 
