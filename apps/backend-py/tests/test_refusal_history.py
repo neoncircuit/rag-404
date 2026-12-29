@@ -49,7 +49,7 @@ def test_only_refused_turns_are_dropped(history: list[dict] | None, expected: li
 @pytest.fixture
 def llm() -> MagicMock:
     """Model that always writes the same text."""
-    model = MagicMock(model_name="fake")
+    model = MagicMock(model_name="fake", context_size=4096)
     model.generate.return_value = "Who appealed the case?"
     model.generate_stream.side_effect = lambda *args, **kwargs: iter(["The plaintiff."])
     model.count_tokens.return_value = 1

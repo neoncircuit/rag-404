@@ -36,7 +36,9 @@ A warm answer takes 1 to 4 seconds, so one sentence is enough:
 | How is the PDF cut up? | At sentence ends, up to about 512 characters, 118 pieces here |
 | Why not LangChain? | To understand each part and to be able to change it. In a team I would use a framework where it saves time |
 
-**They point at the figures under the answer:** "The model read about 850 tokens: the rules, five passages and my question. The bar shows how full its memory is. That is why I send five passages and not all 12 pages. It costs nothing per token, it runs here." If the bar is almost full: "Then I start a new chat. The app warns if text did not fit, because Ollama cuts it without an error."
+**They point at the figures under the answer:** "The model read about 850 tokens: the rules, five passages and my question. The bar shows how full its memory is. That is why I send five passages and not all 12 pages. It costs nothing per token, it runs here." If they ask what happens when it is full: "Ollama cuts the start without an error, and that is where the safety rules are. These figures showed me that long chats ran into it. Now the app sends only the newest messages that fit, and says so."
+
+**In a long chat, ask whole questions:** after 15 questions, "And did the plaintiff win?" got no clear answer in 3 of 3 trials. Name the plaintiff and the case, or start a new chat.
 
 ### 2. A question the document cannot answer
 

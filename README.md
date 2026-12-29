@@ -56,7 +56,7 @@ All features are config-driven and **disabled by default**. In the [legal baseli
 | Query Rewriting | `src/rag/query_rewriter.py` | Rewrite follow-up questions into standalone search queries |
 | HyDE | `src/rag/hyde.py` | Embed a hypothetical answer instead of the raw query for denser recall |
 | Document Summarization | `src/rag/pipeline.py` | Map-reduce summary over all chunks of a document |
-| Stateful RAG | `src/rag/pipeline.py` | Include conversation history in generation prompts |
+| Stateful RAG | `src/rag/chat_history.py` | Include the newest part of the conversation that fits in generation prompts, and say when older messages were left out |
 | Question Guard (off by default, switch on the page) | `src/rag/question_guard.py` | Refuse questions that order the model to ignore its sources |
 | Footnote Detection (off by default) | `src/rag/pdf_regions.py` | Keep footnotes in PDFs apart from the main text and mark them as such |
 | Document Guard (off by default) | `src/rag/document_guard.py` | Remove sentences in documents that give orders to an AI, and tell the user |

@@ -14,7 +14,8 @@ def mock_llm() -> MagicMock:
     """
     Mock LLM client for query rewriting tests.
     """
-    client = MagicMock()
+    client = MagicMock(context_size=4096)
+    client.count_tokens.side_effect = lambda text: len(text) // 4
     client.generate.return_value = "How do I install KubeCraft on ARM-based nodes?"
     return client
 

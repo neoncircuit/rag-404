@@ -13,6 +13,7 @@ from src.llm.usage import TokenUsage
 from src.prompt_engineering.templates import RAGPromptTemplate
 from src.rag.answer_stream import AnswerStream
 from src.rag.bm25_retriever import BM25Retriever
+from src.rag.chat_history import dropped_note, fit_history, format_history
 from src.rag.chunker import TextChunker, renumber_chunks
 from src.rag.content_validator import ContentValidator
 from src.rag.context_assembler import ContextAssembler
@@ -25,7 +26,7 @@ from src.rag.ingestion import DocumentLoader
 from src.rag.input_sanitizer import InputSanitizer
 from src.rag.output_validator import OutputValidator
 from src.rag.passage_search import PassageSearch
-from src.rag.query_rewriter import QueryRewriter, format_history
+from src.rag.query_rewriter import QueryRewriter
 from src.rag.question_guard import QuestionGuard
 from src.rag.refusal import BLOCKED_QUESTION_REFUSAL, evidence_refusal, without_refusals
 from src.rag.reranker import CrossEncoderReranker
@@ -416,7 +417,6 @@ class RAGPipeline:
 
             # Layer 2: Sanitize and filter retrieved chunks
             results = self._retrieval_filter.filter_results(results)
-
             log_retrieval_scores(self._mlflow, results)
 
             if not results:
@@ -426,20 +426,9 @@ class RAGPipeline:
                     usage=self._llm.usage(),
                 )
 
-            notes = removal_notes([result.chunk.content for result in results])
-
-            # Format prompt — use conversational template when history is present
-            context, resolved_system_prompt = self._assemble(results, search_query, system_prompt, use_citations)
-
-            if history:
-                prompt = self._template.format_conversational(
-                    question, context, format_history(history), system_prompt=resolved_system_prompt
-                )
-            elif use_citations:
-                prompt = self._template.format_with_citations(question, context, system_prompt=resolved_system_prompt)
-            else:
-                prompt = self._template.format_rag_prompt(question, context, system_prompt=resolved_system_prompt)
-
+            prompt, context, notes = self._build_prompt(
+                question, results, search_query, system_prompt, history, max_tokens, use_citations
+            )
             answer = self._llm.generate(prompt, max_tokens=max_tokens, temperature=temperature)
 
             # Layer 4: Validate output for injection influence
@@ -468,19 +457,39 @@ class RAGPipeline:
 
         return response
 
-    def _assemble(
-        self, results: list[RetrievalResult], question: str, system_prompt: str | None, numbered: bool
-    ) -> tuple[str, str]:
+    def _build_prompt(
+        self,
+        question: str,
+        results: list[RetrievalResult],
+        search_query: str,
+        system_prompt: str | None,
+        history: list[dict],
+        max_tokens: int,
+        numbered: bool = True,
+    ) -> tuple[str, str, list[str]]:
         """
-        Layer 3: format the passages as untrusted text, and harden the system prompt.
+        Layer 3: put the passages as untrusted text under a hardened system prompt, with as much history as fits.
+
+        Returns:
+            Prompt, the text of the passages in it, and notes for the user.
         """
-        names = self._marks.names(results, question)
+        names = self._marks.names(results, search_query)
         context = self._retriever.format_context(results, numbered=numbered, names=names)
-        prompt = self._template.resolve_system_prompt(system_prompt)
+        rules = self._template.resolve_system_prompt(system_prompt)
         if self._context_assembler.enabled:
             context = self._context_assembler.wrap_context(context, remind=True)
-            prompt = self._context_assembler.harden_system_prompt(prompt)
-        return self._marks.add_rule(context, names), prompt
+            rules = self._context_assembler.harden_system_prompt(rules)
+        context = self._marks.add_rule(context, names)
+
+        bare = self._template.format_conversational(question, context, "", system_prompt=rules)
+        kept = fit_history(history, bare, max_tokens, self._llm) if history else []
+        if kept:
+            prompt = self._template.format_conversational(question, context, format_history(kept), system_prompt=rules)
+        elif numbered:
+            prompt = self._template.format_with_citations(question, context, system_prompt=rules)
+        else:
+            prompt = self._template.format_rag_prompt(question, context, system_prompt=rules)
+        return prompt, context, [*removal_notes([r.chunk.content for r in results]), *dropped_note(history, kept)]
 
     def query_stream(
         self,
@@ -587,7 +596,6 @@ class RAGPipeline:
 
             # Layer 2: Sanitize and filter retrieved chunks
             results = self._retrieval_filter.filter_results(results)
-
             log_retrieval_scores(self._mlflow, results)
 
             if not results:
@@ -597,17 +605,9 @@ class RAGPipeline:
             # Expose sources for UI before tokens start flowing
             stream.set_sources(results)
 
-            notes = removal_notes([result.chunk.content for result in results])
-
-            # Format prompt — use conversational template when history is present
-            context, resolved_system_prompt = self._assemble(results, search_query, system_prompt, True)
-
-            if history:
-                prompt = self._template.format_conversational(
-                    question, context, format_history(history), system_prompt=resolved_system_prompt
-                )
-            else:
-                prompt = self._template.format_with_citations(question, context, system_prompt=resolved_system_prompt)
+            prompt, context, notes = self._build_prompt(
+                question, results, search_query, system_prompt, history, max_tokens
+            )
 
             # Stream generation while accumulating full answer for Layer 4
             answer_parts: list[str] = []

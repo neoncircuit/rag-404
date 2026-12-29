@@ -219,8 +219,9 @@ class OllamaClient(LocalLLMBase):
         Returns:
             Estimated token count.
         """
-        # Rough heuristic: ~4 characters per token for English text
-        return max(1, len(text) // 4)
+        # About 4 bytes per token in English and in other scripts, but a token for every digit
+        digits = sum(map(str.isdigit, text))
+        return max(1, digits + (len(text.encode()) - digits) // 4)
 
     def unload_model(self) -> None:
         """

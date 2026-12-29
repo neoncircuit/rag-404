@@ -508,9 +508,27 @@ flowchart LR
 
 - Ollama sends the counts with the end of each reply, and `ollama ps` tells the context size that it really uses. With llama.cpp the tokenizer of the model counts a streamed answer. The text length is never used as a count.
 - **Ollama shortens a prompt that is too long without an error.** Version 0.32.5 cut 6,033 tokens to 2,050 and reported only those. The app notices it because so few tokens cannot hold so much text: text that fitted had 4.2 to 5.0 bytes per token, and the limit is 6.5. A text with very few bytes per token, such as numbers or code, could pass unnoticed when it is cut.
-- What is lost is the start: the safety rules, and possibly sources. A long chat gets there, because up to 20 earlier messages are sent along. In one trial the eleventh question, after long answers, was cut.
+- What is lost is the start: the safety rules, and possibly sources. Long chats got there until the size of the history was limited (next section). The warning stays, because that limit rests on an estimate.
 - One client counts one answer at a time. The web API never runs two at once. Two streams read in turns by a script would mix their counts.
 - An answer that is stopped has no counts.
+
+## Long chats
+
+The page sends up to 20 earlier messages. `src/rag/chat_history.py` keeps the newest that fit beside the rules, the sources, the question and the longest reply allowed.
+
+```mermaid
+flowchart LR
+    P[Rules, sources, question] --> R[Room for the reply] --> L[What is left] --> H[Newest questions with their answers]
+    H --> D{All of them?}
+    D -->|yes| A[Answer]
+    D -->|no| N[Answer with a note]
+```
+
+- Whole messages only, and never an answer without its question. If none fits, the question is asked like a first one.
+- The rewriting of a follow-up question has the same limit, besides its own of `max_history_turns`.
+- llama.cpp counts with the tokenizer of the model. Ollama has none to ask, so its size is estimated: one token for each digit and one for 4 bytes of other text. Compared with the real counts for 43 parts of 22 test documents it was between 14% too low (tables) and 23% too high, so 20% are added.
+- A higher **answer length** in the settings leaves less room for earlier messages.
+- What an older message said is gone for the model. It is not summarised.
 
 ## Document types
 

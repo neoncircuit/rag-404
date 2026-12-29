@@ -22,6 +22,7 @@ class TestRAGPipeline:
         llm = MagicMock()
         llm.model_loaded = True
         llm.model_name = "mock-llm"
+        llm.context_size = 4096
         llm.generate.return_value = "This is a generated answer based on the context."
         llm.generate_stream.return_value = iter(["This ", "is ", "streaming."])
         llm.count_tokens.return_value = 10

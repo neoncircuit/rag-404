@@ -119,6 +119,13 @@ class TestOllama:
         assert usage is not None
         assert usage.context_size is None
 
+    def test_estimate_knows_digits_and_other_scripts(self, ollama: tuple[OllamaClient, MagicMock]) -> None:
+        """Real counts of qwen2.5: a digit is a token, and the Chinese sentence has 16."""
+        client, _ = ollama
+        assert client.count_tokens("word " * 40) == 50
+        assert client.count_tokens("1994") == 4
+        assert 14 <= client.count_tokens("原告是死者的母亲，她因女儿的死亡而患上严重抑郁症。") <= 25
+
 
 class TestLlamaCpp:
     @pytest.fixture

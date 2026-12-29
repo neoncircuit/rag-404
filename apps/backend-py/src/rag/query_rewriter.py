@@ -8,22 +8,10 @@ chunks even when the question contains pronouns or implicit context.
 
 from config import get_model_config, get_prompt_config
 from src.llm.base import LocalLLMBase
+from src.rag.chat_history import fit_history, format_history
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
-
-
-def format_history(history: list[dict]) -> str:
-    """
-    Format a conversation for a prompt.
-
-    Args:
-        history: Conversation messages as [{"role": "user/assistant", "content": str}].
-
-    Returns:
-        One line for each message.
-    """
-    return "\n".join(f"{message.get('role', 'user').capitalize()}: {message.get('content', '')}" for message in history)
 
 
 class QueryRewriter:
@@ -84,10 +72,8 @@ class QueryRewriter:
         if not has_exchange:
             return question
 
-        formatted_history = format_history(history[-self._max_history_turns * 2 :])
-
         try:
-            rewritten = self._do_rewrite(question, formatted_history)
+            rewritten = self._do_rewrite(question, history[-self._max_history_turns * 2 :])
             if rewritten and rewritten.strip():
                 logger.debug(f"Query rewritten: '{question}' -> '{rewritten.strip()}'")
                 return rewritten.strip()
@@ -96,13 +82,13 @@ class QueryRewriter:
             logger.warning(f"Query rewriting failed, using original: {e}")
             return question
 
-    def _do_rewrite(self, question: str, formatted_history: str) -> str:
+    def _do_rewrite(self, question: str, history: list[dict]) -> str:
         """
         Call the LLM to perform the rewrite.
 
         Args:
             question: The user's current question.
-            formatted_history: Formatted conversation history string.
+            history: Latest messages. Only the newest that fit are used.
 
         Returns:
             The LLM's rewritten query string.
@@ -112,7 +98,11 @@ class QueryRewriter:
             "Rewrite this follow-up into a standalone question.\n\n"
             "History:\n{history}\n\nFollow-up: {question}\n\nStandalone question:",
         )
-        prompt = template.format(history=formatted_history, question=question)
+        bare = template.format(history="", question=question)
+        kept = fit_history(history, bare, self._max_rewrite_tokens, self._llm)
+        if not kept:
+            return question
+        prompt = template.format(history=format_history(kept), question=question)
         return self._llm.generate(
             prompt,
             max_tokens=self._max_rewrite_tokens,

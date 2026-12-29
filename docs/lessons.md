@@ -596,3 +596,7 @@ Tested against two CDC public domain documents: the 2016 opioid prescribing guid
 - **The order of a list in a prompt changes the answer**: with "article" before "study" in the list of document types, `qwen2.5:7b` called a trial report an article; with "study" first it did not (`p6-type-suggest`, 2026-12-27).
   - **Why:** Both words fitted, since a study is printed as a journal article. A clearer description did not help, the order did.
   - **How to apply:** Put the narrower choice first and test the order like any other wording, on documents kept apart for that. Look at the mistakes by kind too: 24 of 26 right hid that both articles were wrong. Run the old wording on newly added test documents as well: three new articles were right with both wordings, so they showed nothing about the change.
+
+- **A prompt that is too long fails silently, and loses the rules first**: in a chat with long answers, the eleventh question reached the model without the safety rules (`p2-long-chats`, 2026-12-29).
+  - **Why:** All earlier messages were sent along, and nothing compared the size with the context. Ollama halves such a prompt without an error, and then reports the size of the rest, so a plain "50% used" looked healthy.
+  - **How to apply:** Whatever grows with use (history, sources, summaries) gets the room that is left, not the other way round. Show the size, and test with a chat that is longer than any demo.

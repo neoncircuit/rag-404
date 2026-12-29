@@ -79,7 +79,8 @@ src/
   llm/            LLM backends behind LocalLLMBase (Ollama, llama.cpp) + embedding client; create_client() factory;
                   usage.py (tokens read and written for one answer)
   rag/            pipeline.py orchestrates ingest/query/summarize; chunker, retriever, vectorstore (Chroma),
-                  passage_search (the search step of both answer paths), bm25_retriever (hybrid/RRF), reranker, hyde, query_rewriter, ocr (optional),
+                  passage_search (the search step of both answer paths), bm25_retriever (hybrid/RRF), reranker, hyde, query_rewriter,
+                  chat_history (how much of a long chat fits in the prompt), ocr (optional),
                   document_types (suggested or corrected label of a document), document_marks (keeps documents apart in the prompt),
                   document_names (finds the court cases that a question names);
                   security layers: content_validator, input_sanitizer, retrieval_filter, context_assembler, output_validator
