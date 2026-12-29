@@ -556,6 +556,32 @@ flowchart LR
 - Answers sometimes repeat the first words of a document.
 - Results: `docs/evaluation.md`, Mixed-up Documents. It lowers the number of mix-ups and does not rule them out.
 
+## Questions that name a court case
+
+"In Public Prosecutor v Tan Chor Jin, who was killed?" leads the search to the first page of the judgment, because the title stands there. The answer is on a later page. `src/rag/document_names.py` finds the case that a question names. It is off by default (`advanced_rag.named_documents.enabled`).
+
+```mermaid
+flowchart LR
+    Q[Standalone question] --> N{Names a stored case?}
+    N -->|no| A[Search as before]
+    N -->|yes| T[Take the title out] --> S[Search only this judgment]
+    S -->|nothing| W[Search it again with the title]
+    W -->|nothing| R[Refusal]
+    W -->|passages| O
+    S -->|passages| O[Add its first passage] --> M[Mark the passages with the case]
+    A --> P[Layer 2 and prompt with the full question]
+    M --> P
+```
+
+- A case is known by its own title and neutral citation at the start of the text, such as `[2007] SGHC 77`. No model is asked.
+- The question may use the title, the citation, or two words of a party: "Anthony Ler", "Mimi Wong". "Tan Chor Yong" does not match Tan Chor Jin. In small letters the name must be complete.
+- The first passage is always among the results, because the judge and the lawyers often stand only there.
+- If a question names several cases, only these are searched, and the titles stay in the search text.
+- Passages of one document are marked as well (previous section). Else the model said that they have nothing about the named case.
+- Only judgments have names. A question may name an act although a judgment has the answer. Nicknames are not known.
+- An answer in another document is not found if the question names a case. The filter by type applies as well.
+- Results: `docs/evaluation.md`, Questions That Name a Case.
+
 ## Open questions
 
 Decisions the docs don't cover yet (AGENTS.md rule 12). Until each one is answered, agents take the most conservative option.

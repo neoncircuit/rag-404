@@ -86,3 +86,24 @@ def test_the_type_questions_fit_the_labels() -> None:
             assert (types[source] in row["types"]) is (row["kind"] == "one"), row["id"]
         assert not score(row, row["question"])["mixed"], row["id"]
         assert row["kind"] == "elsewhere" or not score(row, row["question"])["right"], row["id"]
+
+
+def test_a_document_without_a_label_stays_unlabelled(tmp_path: Path) -> None:
+    """Cases can be measured before a person has labelled them."""
+    store, pipeline = MagicMock(), MagicMock()
+    store.list_documents.return_value = [{"document_id": "1", "filename": "new.pdf"}]
+    add_documents(pipeline, store, tmp_path, ["samples/new.pdf"], {})
+    store.update_document_metadata.assert_not_called()
+
+
+def test_the_name_questions_are_usable() -> None:
+    """Known sources, both uses, and no question that answers itself or has a fact of another case."""
+    path = resolve_path("data/eval/document_name_questions.jsonl")
+    rows = [*read_questions(path, "try"), *read_questions(path, "measure"), *read_questions(path, "confirm")]
+    assert len({row["id"] for row in rows}) == len(rows)
+    files = {Path(name).name for name in DOCUMENTS["cases"]}
+    for row in rows:
+        assert row["documents"] == "cases"
+        assert set(row["source"].split("|")) <= files, row["id"]
+        assert not score(row, row["question"])["mixed"], row["id"]
+        assert row["kind"] == "both" or not score(row, row["question"])["right"], row["id"]

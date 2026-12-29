@@ -19,6 +19,16 @@ DOCUMENTS = {
         "samples/Arms Offences Act.pdf",
         "samples/1487-1994-sjls-jul-171.pdf",
     ],
+    "cases": [
+        "samples/[1972] SGCA 5.pdf",
+        "samples/[2001] SGHC 357.pdf",
+        "samples/[2001] SGHC 361.pdf",
+        "samples/[2005] SGHC 154.pdf",
+        "samples/[2006] SGHC 9.pdf",
+        "samples/[2007] SGHC 77.pdf",
+        "samples/Arms Offences Act.pdf",
+        "samples/1487-1994-sjls-jul-171.pdf",
+    ],
     "medical": [
         "samples/fda-norvasc-2017.pdf",
         "samples/fda-glucophage-2018.pdf",
@@ -41,7 +51,8 @@ def read_questions(path: Path, use: str) -> list[dict]:
 
     Args:
         path: File with one question per line.
-        use: ``try`` for adjusting the wording, ``measure`` for the result.
+        use: ``try`` for adjusting the wording, ``measure`` for the result, ``confirm`` for a second result
+            after a change that the first one suggested.
 
     Returns:
         Questions with this use.
@@ -75,13 +86,14 @@ def add_documents(
         store: The same store.
         data: The ``data/`` folder.
         names: Paths below it.
-        labels: From ``read_labels()``.
+        labels: From ``read_labels()``. A document without one stays unlabelled.
     """
     for name in names:
         pipeline.ingest(str(data / name), original_name=Path(name).name)
     types = {Path(name).name: label for name, label in labels.items()}
     for document in store.list_documents():
-        correct_type(store, document["document_id"], types[document["filename"]])
+        if document["filename"] in types:
+            correct_type(store, document["document_id"], types[document["filename"]])
 
 
 def score(row: dict, answer: str) -> dict[str, bool]:

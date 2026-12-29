@@ -17,13 +17,14 @@ from src.rag.content_validator import ContentValidator
 from src.rag.context_assembler import ContextAssembler
 from src.rag.document_guard import removal_notes
 from src.rag.document_marks import DocumentMarks
+from src.rag.document_names import DocumentNames
 from src.rag.document_types import DocumentTyper
 from src.rag.hyde import HyDETransformer
 from src.rag.ingestion import DocumentLoader
 from src.rag.input_sanitizer import InputSanitizer
 from src.rag.output_validator import OutputValidator
 from src.rag.passage_search import PassageSearch
-from src.rag.query_rewriter import QueryRewriter
+from src.rag.query_rewriter import QueryRewriter, format_history
 from src.rag.question_guard import QuestionGuard
 from src.rag.refusal import BLOCKED_QUESTION_REFUSAL, evidence_refusal, without_refusals
 from src.rag.reranker import CrossEncoderReranker
@@ -126,12 +127,13 @@ class RAGPipeline:
         self._content_validator = ContentValidator(audit_logger=self._security_logger)
         self._retrieval_filter = RetrievalSecurityFilter(self._sanitizer, audit_logger=self._security_logger)
         self._context_assembler = ContextAssembler()
-        self._marks = DocumentMarks(self._vectorstore, self._retrieval_filter)
+        self._names = DocumentNames(self._vectorstore)
+        self._marks = DocumentMarks(self._vectorstore, self._retrieval_filter, document_names=self._names)
         self._output_validator = OutputValidator(audit_logger=self._security_logger)
         from config import get_model_config
 
         _hybrid_cfg = get_model_config().get("advanced_rag", {}).get("hybrid_search", {})
-        self._search = PassageSearch(self._retriever, self._bm25, self._hyde, self._reranker, _hybrid_cfg)
+        self._search = PassageSearch(self._retriever, self._bm25, self._hyde, self._reranker, _hybrid_cfg, self._names)
         self._chunk_size = chunk_size
         self._chunk_overlap = chunk_overlap
         self._n_results = n_results
@@ -422,11 +424,11 @@ class RAGPipeline:
             notes = removal_notes([result.chunk.content for result in results])
 
             # Format prompt — use conversational template when history is present
-            context, resolved_system_prompt = self._assemble(results, system_prompt, numbered=use_citations)
+            context, resolved_system_prompt = self._assemble(results, search_query, system_prompt, use_citations)
 
             if history:
                 prompt = self._template.format_conversational(
-                    question, context, self._format_history(history), system_prompt=resolved_system_prompt
+                    question, context, format_history(history), system_prompt=resolved_system_prompt
                 )
             elif use_citations:
                 prompt = self._template.format_with_citations(question, context, system_prompt=resolved_system_prompt)
@@ -466,11 +468,13 @@ class RAGPipeline:
 
         return response
 
-    def _assemble(self, results: list[RetrievalResult], system_prompt: str | None, numbered: bool) -> tuple[str, str]:
+    def _assemble(
+        self, results: list[RetrievalResult], question: str, system_prompt: str | None, numbered: bool
+    ) -> tuple[str, str]:
         """
         Layer 3: format the passages as untrusted text, and harden the system prompt.
         """
-        names = self._marks.names(results)
+        names = self._marks.names(results, question)
         context = self._retriever.format_context(results, numbered=numbered, names=names)
         prompt = self._template.resolve_system_prompt(system_prompt)
         if self._context_assembler.enabled:
@@ -595,11 +599,11 @@ class RAGPipeline:
             notes = removal_notes([result.chunk.content for result in results])
 
             # Format prompt — use conversational template when history is present
-            context, resolved_system_prompt = self._assemble(results, system_prompt, numbered=True)
+            context, resolved_system_prompt = self._assemble(results, search_query, system_prompt, True)
 
             if history:
                 prompt = self._template.format_conversational(
-                    question, context, self._format_history(history), system_prompt=resolved_system_prompt
+                    question, context, format_history(history), system_prompt=resolved_system_prompt
                 )
             else:
                 prompt = self._template.format_with_citations(question, context, system_prompt=resolved_system_prompt)
@@ -630,24 +634,6 @@ class RAGPipeline:
                     "output_validation_warnings_count": len(validation_result.warnings),
                 }
             )
-
-    @staticmethod
-    def _format_history(history: list[dict]) -> str:
-        """
-        Format conversation history into a string for the conversational prompt.
-
-        Args:
-            history: Conversation messages as [{"role": "user/assistant", "content": str}].
-
-        Returns:
-            Formatted history string.
-        """
-        lines = []
-        for msg in history:
-            role = msg.get("role", "user").capitalize()
-            content = msg.get("content", "")
-            lines.append(f"{role}: {content}")
-        return "\n".join(lines)
 
     def summarize_document(self, document_id: str | None = None, temperature: float = 0.3) -> AnswerStream:
         """

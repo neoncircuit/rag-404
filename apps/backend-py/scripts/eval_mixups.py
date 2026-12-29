@@ -32,19 +32,28 @@ from src.eval.run_config import CONFIGURATIONS, build_pipeline  # noqa: E402
 from src.eval.tracking import create_tracker  # noqa: E402
 from src.rag.vectorstore import ChromaVectorStore  # noqa: E402
 
-QUESTIONS = {"mixups": "data/eval/document_mixups.jsonl", "types": "data/eval/document_type_questions.jsonl"}
+QUESTIONS = {
+    "mixups": "data/eval/document_mixups.jsonl",
+    "types": "data/eval/document_type_questions.jsonl",
+    "names": "data/eval/document_name_questions.jsonl",
+}
 # In folders of their own, because the Results page reads the files beside them
-FOLDERS = {"mixups": "data/outputs/eval/document-mixups", "types": "data/outputs/eval/type-filter"}
+FOLDERS = {
+    "mixups": "data/outputs/eval/document-mixups",
+    "types": "data/outputs/eval/type-filter",
+    "names": "data/outputs/eval/named-documents",
+}
 
 
-def _settings(marks: bool) -> Callable[[str], dict]:
-    """Config loader for a measurement: the marks as asked, and nothing written to the audit log."""
+def _settings(marks: bool, named: bool) -> Callable[[str], dict]:
+    """Config loader for a measurement: both switches as asked, and nothing written to the audit log."""
 
     def load(name: str) -> dict:
         config = load_config(name)
         if name == "model_config":
             config["security"]["audit"]["enabled"] = False
             config["advanced_rag"]["document_marks"]["enabled"] = marks
+            config["advanced_rag"].setdefault("named_documents", {})["enabled"] = named
             # The types come from the labels, not from the model
             config["document_types"]["suggest"] = False
         return config
@@ -80,6 +89,8 @@ def _log_run(payload: dict, path: Path) -> str | None:
     marks = "on" if payload["document_marks"] else "off"
     by_type = "on" if payload["type_filter"] else "off"
     name = f"document-{payload['question_set']}-{payload['use']}-{payload['setup']}-marks-{marks}-filter-{by_type}"
+    if payload["named_documents"]:
+        name += "-named"
     with mlflow.start_run(run_name=name):
         keys = (
             "question_set",
@@ -87,6 +98,7 @@ def _log_run(payload: dict, path: Path) -> str | None:
             "use",
             "setup",
             "document_marks",
+            "named_documents",
             "model",
             "git_commit",
             "questions_sha256",
@@ -101,11 +113,12 @@ def _log_run(payload: dict, path: Path) -> str | None:
 def main(argv: list[str] | None = None) -> int:
     """Measure, print and save the result."""
     parser = argparse.ArgumentParser(description="Count answers that mix up documents")
-    parser.add_argument("--use", choices=["try", "measure"], default="measure")
+    parser.add_argument("--use", choices=["try", "measure", "confirm"], default="measure")
     parser.add_argument("--setup", choices=sorted(CONFIGURATIONS), default="basic")
     parser.add_argument("--marks", action="store_true", help="Turn on advanced_rag.document_marks")
     parser.add_argument("--set", choices=sorted(QUESTIONS), default="mixups", help="Which questions to ask")
     parser.add_argument("--filter", action="store_true", help="Search only the types that each question names")
+    parser.add_argument("--named", action="store_true", help="Turn on advanced_rag.named_documents")
     parser.add_argument("--runs", type=int, default=3)
     args = parser.parse_args(argv)
     if args.filter and args.set != "types":
@@ -116,7 +129,7 @@ def main(argv: list[str] | None = None) -> int:
     model = config["ollama"]["default_model"]
     questions = resolve_path(QUESTIONS[args.set])
     start = time.perf_counter()
-    with patch("config.load_config", _settings(args.marks)):
+    with patch("config.load_config", _settings(args.marks, args.named)):
         rows = _run(read_questions(questions, args.use), args.setup, model, args.runs, args.filter)
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=PROJECT_ROOT)
     payload = {
@@ -125,6 +138,7 @@ def main(argv: list[str] | None = None) -> int:
         "use": args.use,
         "setup": args.setup,
         "document_marks": args.marks,
+        "named_documents": args.named,
         "model": model,
         "git_commit": commit.stdout.strip(),
         "questions_sha256": hashlib.sha256(questions.read_bytes()).hexdigest(),

@@ -52,11 +52,11 @@ def _config_switches() -> dict[str, bool]:
         key: bool(is_on and (security.get(section) or {}).get(key, False)) for section, key in SECURITY_SWITCHES
     }
     pdf = config.get("ingestion", {}).get("pdf") or {}
-    marks = config.get("advanced_rag", {}).get("document_marks") or {}
+    advanced = config.get("advanced_rag", {})
     return {
         **switches,
         "footnote_detection": bool(pdf.get("footnote_detection", False)),
-        "document_marks": bool(marks.get("enabled", False)),
+        **{key: bool((advanced.get(key) or {}).get("enabled", False)) for key in ("document_marks", "named_documents")},
     }
 
 

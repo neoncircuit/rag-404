@@ -13,6 +13,19 @@ from src.utils.logger import get_logger
 logger = get_logger(__name__)
 
 
+def format_history(history: list[dict]) -> str:
+    """
+    Format a conversation for a prompt.
+
+    Args:
+        history: Conversation messages as [{"role": "user/assistant", "content": str}].
+
+    Returns:
+        One line for each message.
+    """
+    return "\n".join(f"{message.get('role', 'user').capitalize()}: {message.get('content', '')}" for message in history)
+
+
 class QueryRewriter:
     """
     Rewrites conversational follow-up questions into standalone queries.
@@ -71,7 +84,7 @@ class QueryRewriter:
         if not has_exchange:
             return question
 
-        formatted_history = self._format_history(history)
+        formatted_history = format_history(history[-self._max_history_turns * 2 :])
 
         try:
             rewritten = self._do_rewrite(question, formatted_history)
@@ -105,25 +118,3 @@ class QueryRewriter:
             max_tokens=self._max_rewrite_tokens,
             temperature=self._rewrite_temperature,
         )
-
-    def _format_history(self, history: list[dict]) -> str:
-        """
-        Format conversation history into a string for the rewrite prompt.
-
-        Takes the most recent turns up to max_history_turns pairs.
-
-        Args:
-            history: Conversation history messages.
-
-        Returns:
-            Formatted history string.
-        """
-        max_messages = self._max_history_turns * 2
-        recent = history[-max_messages:]
-
-        lines = []
-        for msg in recent:
-            role = msg.get("role", "user").capitalize()
-            content = msg.get("content", "")
-            lines.append(f"{role}: {content}")
-        return "\n".join(lines)

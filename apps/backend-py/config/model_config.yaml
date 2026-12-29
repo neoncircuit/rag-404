@@ -87,6 +87,9 @@ advanced_rag:
     enabled: true  # tell the model which passages come from the same document, so it does not mix them up
     characters: 150  # how much of the start of a document describes it
 
+  named_documents:
+    enabled: false  # a question that names a stored court case is answered from that judgment only
+
   query_rewriting:
     enabled: true
     max_history_turns: 4

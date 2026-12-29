@@ -306,6 +306,54 @@ python scripts/eval_mixups.py --set types --marks --filter
 - None of the 30 answers that failed because of the filter says so. They say that the passages do not contain it. Only the refusal for weak evidence names the filter.
 - Most documents are short and made up, and the author of the filter wrote the questions. Not measured: suggested types, llama.cpp, other models.
 
+## Questions That Name a Case
+
+`data/eval/document_name_questions.jsonl` asks 62 questions that mostly name one of six judgments. The Arms Offences Act and a law article are stored beside them. It measures `advanced_rag.named_documents` (`docs/architecture.md`, Questions that name a court case).
+
+```mermaid
+flowchart LR
+    T[8 try questions] --> A[Adjust] --> M[31 measure questions]
+    M -->|two design changes| C[23 new confirm questions]
+    C -->|one fix| F[Both sets again: the result below]
+```
+
+Measure it (needs Ollama and the real documents; run inside `apps/backend-py/`; without `--named` for the comparison; `--use measure` for the other set):
+
+```bash
+python scripts/eval_mixups.py --set names --use confirm --marks --named
+```
+
+### Result (2026-12-29, `qwen2.5:7b`, marks on, three runs)
+
+| Questions | Setup | Named cases | Right, about one case | Right, about two | Right, answer in another document | MLflow run |
+|---|---|---|---|---|---|---|
+| `confirm` | `basic` | off | 9, 9, 9 of 19 | 0, 0, 1 of 2 | 2, 2, 2 of 2 | `2d436b8bee8e4193b100e64cc2f613bd` |
+| `confirm` | `basic` | on | 13, 13, 13 of 19 | 2, 2, 2 of 2 | 2, 2, 2 of 2 | `05ebdbb718eb43fb8abfd77770c1a2cc` |
+| `confirm` | `full` | off | 12, 12, 11 of 19 | 2, 2, 2 of 2 | 2, 2, 2 of 2 | `520b631e173948d791455ace41b120ab` |
+| `confirm` | `full` | on | 15, 15, 15 of 19 | 2, 2, 2 of 2 | 2, 2, 2 of 2 | `e433741e901c4449abbebd06af4eecdb` |
+| `measure` | `basic` | off | 11, 10, 10 of 26 | 0, 0, 0 of 3 | 1, 2, 1 of 2 | `bdfbeaa30a6c4aed92468affc935f9a6` |
+| `measure` | `basic` | on | 18, 19, 19 of 26 | 3, 2, 3 of 3 | 1, 1, 1 of 2 | `00a2af2960934a28ab921b422e6b7404` |
+| `measure` | `full` | off | 13, 11, 11 of 26 | 1, 1, 1 of 3 | 2, 1, 2 of 2 | `d2488c6bbf824f12ae16a66f4b33416d` |
+| `measure` | `full` | on | 18, 20, 19 of 26 | 1, 1, 1 of 3 | 1, 1, 1 of 2 | `aae2539e705145a3bf0411da17037852` |
+
+- The `measure` answers led to two changes: acts no longer count as named, and the first passage of the judgment is always added. So `measure` is no clean result. The `confirm` questions were written after that.
+- The `confirm` answers led to one more fix: if nothing fits without the title, the search uses the title. It can only change questions that were refused, and it brought back one, "When was Public Prosecutor v Tan Chor Jin decided?".
+- "Right" is loose. It counts some answers that name the fact and then say that it is not stated. These are more frequent without the feature.
+- What it costs: "In Public Prosecutor v Chee Cheong Hin Constance, was another accused sentenced to death?" cannot be answered from another judgment any more.
+- The model still says "not in the documents" for facts that are there, such as the sentence of Took Leng How.
+- The author of the feature wrote the questions, and nobody else has checked them. Not measured: llama.cpp, other models, courts outside Singapore.
+
+The older questions seldom name a case. With the feature on, before the last fix (three runs each, compare with the tables above):
+
+| Questions | Setup | Automatic mix-up count | Right, about one document | MLflow run |
+|---|---|---|---|---|
+| Mixed-up documents | `basic` | 0, 1, 1 | 17, 17, 16 of 28 | `8a6a5e36d4774ca3ac6f0dc9852c82ca` |
+| Mixed-up documents | `full` | 1, 3, 1 | 21, 21, 22 of 28 | `9be3aade46844c179a31056f8089f65b` |
+| Document types, no filter | `basic` | 2, 2, 2 | 22, 22, 22 of 27 | `aa2ba0723fd340f19f843210c61ea860` |
+| Document types, no filter | `full` | 4, 3, 3 | 19, 19, 21 of 27 | `52a0a8aeffad434b894e582c806f5a32` |
+
+Without it the counts were 1, 0, 1 and 1, 2, 3 for mixed-up documents, and 2, 2, 2 and 2, 3, 2 for types. The added ones in `full` are questions that name no case, where the search is the same as before and only the made-up search text (HyDE) differs between runs.
+
 ## Orchestration and MLflow Logging
 
 `RAGEvaluator` (`src/rag/evaluator.py`) ties the pieces together:

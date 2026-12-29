@@ -31,7 +31,8 @@ def search() -> PassageSearch:
     hyde.enabled = reranker.enabled = False
     reranker.candidate_count.return_value = 20
     reranker.rerank.side_effect = lambda _query, results, top_n: results[:top_n]
-    return PassageSearch(retriever, keywords, hyde, reranker, {"rrf_k": 10})
+    names = MagicMock(find=lambda _question: [], search_text=lambda question: question)
+    return PassageSearch(retriever, keywords, hyde, reranker, {"rrf_k": 10}, names)
 
 
 def test_switches_follow_the_configuration_unless_given(search: PassageSearch) -> None:
@@ -79,3 +80,17 @@ def test_both_answer_paths_use_the_shared_step(path: object) -> None:
     source = inspect.getsource(path)
     assert "self._search.run(" in source
     assert "retrieve_with_threshold" not in source and "fuse_rrf" not in source
+
+
+@pytest.mark.parametrize(("question", "searched"), [("When was A v B decided?", 2), ("When was it decided?", 1)])
+def test_searches_with_the_title_if_nothing_fits_without_it(question: str, searched: int) -> None:
+    """The date stands beside the title, and "When was decided?" leads nowhere."""
+    retriever, title = MagicMock(), Chunk("A v B, 22 May 2007", metadata={"chunk_index": 0}, document_id="case")
+    retriever.retrieve_with_threshold.side_effect = lambda query, **_options: (
+        [RetrievalResult(title, 0.8)] if "A v B" in query else []
+    )
+    names = MagicMock(find=lambda _question: ["case"], search_text=lambda text: text.replace(" A v B", ""))
+    search = PassageSearch(retriever, MagicMock(), MagicMock(), MagicMock(), {}, names)
+    results = search.run(question, 5, 0.3, SearchSwitches(use_hybrid=False, use_reranking=False, use_hyde=False))
+    assert [result.chunk.content for result in results] == ([title.content] if searched == 2 else [])
+    assert retriever.retrieve_with_threshold.call_count == searched
