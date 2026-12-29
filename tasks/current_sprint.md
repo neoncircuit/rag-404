@@ -20,6 +20,7 @@ In this order. A task has no folder until the planner creates it with `new-task.
 - [x] Search the document that the question names (`sprints/sprint-006/tasks/p2-named-documents/`)
 - [x] Show how much the model reads and writes (`sprints/sprint-006/tasks/p3-token-metrics/`)
 - [x] Keep long chats inside the context of the model (`sprints/sprint-006/tasks/p2-long-chats/`)
+- [x] Edit a question and delete any chat from the list (`sprints/sprint-006/tasks/p3-edit-question/`)
 
 ## Constraints
 
