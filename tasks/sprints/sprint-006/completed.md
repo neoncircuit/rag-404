@@ -9,6 +9,7 @@ live in `tasks/` beside this file.
 | 2026-12-29 | p3-token-metrics | Tokens read and written, speed, time and context use under each answer, with a warning when text did not fit | Tried on the real model, also with a chat that was cut; `make check` exits 0 (1314 and 268 passed), 24 browser tests; llama.cpp only with fakes; PASS, built and reviewed in the same session |
 | 2026-12-29 | p2-long-chats | Only the newest messages that fit are sent to the model, with a note when older ones were left out | Four chats with 61 questions on the real model, none cut; `make check` exits 0 (1324 and 268 passed); llama.cpp only with fakes; PASS, built and reviewed in the same session |
 | 2026-12-30 | p3-edit-question | A question can be edited in its place and asked again, and every chat in the list has its own delete button | Tried with the real model at 1366 and 390 pixels; `make check` exits 0 (1324 and 276 passed), 25 browser tests; PASS, built and reviewed in the same session |
+| 2026-12-30 | p3-read-aloud | A button that speaks an answer with a local English voice; online voices of the browser are never used | Heard by James on Windows; `make check` exits 0 (1324 and 287 passed), 26 browser tests with a stand-in for speech; PASS, built and reviewed in the same session |
 
 ## Not Completed
 
