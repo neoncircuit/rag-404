@@ -30,6 +30,7 @@ flowchart LR
 | Cache | Local (SQLite in data/cache/) | None |
 | Documents | Local (never copied to cloud) | None |
 | Logs | Local (data/outputs/) | None |
+| Copy | The clipboard of the operating system. Other programs can read it | None by the app. Windows sends the clipboard to other devices only if that is turned on in its settings |
 | Read aloud | The browser speaks with a voice of the operating system | None. Voices that the browser marks as online are never used |
 
 This project does **not** claim regulatory certification (for example HIPAA, GDPR, or equivalent). Local processing reduces exposure versus cloud chat tools, but organizational policy, access control, and encryption remain your responsibility.
