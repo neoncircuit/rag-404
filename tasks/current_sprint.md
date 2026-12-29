@@ -19,6 +19,7 @@ In this order. A task has no folder until the planner creates it with `new-task.
 - [ ] `p4-deck` — supports the live demo: problem · architecture · the 5→1 story · evaluation method · fix and results · security layers · trade-offs and non-goals · what is next. Length set by the interview format, not decided (5-minute walkthrough or 30-minute deep dive)
 - [x] Search the document that the question names (`sprints/sprint-006/tasks/p2-named-documents/`)
 - [x] Show how much the model reads and writes (`sprints/sprint-006/tasks/p3-token-metrics/`)
+- [x] Keep long chats inside the context of the model (`sprints/sprint-006/tasks/p2-long-chats/`)
 
 ## Constraints
 
