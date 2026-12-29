@@ -109,7 +109,7 @@ test("menu, collections and settings fit a 360 pixel wide page in all schemes", 
   await expect(page.getByText(`Answer to ${LONG}`)).toBeVisible();
   await fitsInAllSchemes(page);
   await page.getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("button", { name: "Delete chat" }).click();
+  await page.getByRole("button", { name: /^Delete chat/ }).click();
   await fitsInAllSchemes(page);
 });
 

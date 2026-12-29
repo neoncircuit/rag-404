@@ -1,18 +1,16 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { ActionButton } from "./ActionButton";
-import { ConfirmDelete } from "./ConfirmDelete";
 
-/** Properties of {@link ChatActions}. */
-export interface ChatActionsProps {
+/** Properties of {@link RenameChat}. */
+export interface RenameChatProps {
   name: string;
   onRename: (name: string) => void;
-  onDelete: () => void;
 }
 
 const MAX_NAME_CHARS = 100;
 
-/** Rename and delete the open chat. */
-export function ChatActions({ name, onRename, onDelete }: ChatActionsProps) {
+/** Rename the open chat. */
+export function RenameChat({ name, onRename }: RenameChatProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const isRenaming = draft !== null;
   const field = useRef<HTMLInputElement>(null);
@@ -57,10 +55,5 @@ export function ChatActions({ name, onRename, onDelete }: ChatActionsProps) {
       </form>
     );
   }
-  return (
-    <div className="flex flex-wrap gap-2">
-      <ActionButton ref={renameButton} onClick={() => setDraft(name)}>Rename</ActionButton>
-      <ConfirmDelete label="Delete chat" question="Delete this chat? It cannot be brought back." isOff={false} onConfirm={onDelete} />
-    </div>
-  );
+  return <ActionButton ref={renameButton} onClick={() => setDraft(name)}>Rename</ActionButton>;
 }

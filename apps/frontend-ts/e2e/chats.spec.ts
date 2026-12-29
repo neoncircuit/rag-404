@@ -51,12 +51,33 @@ test("renames and deletes a chat with the keyboard", async ({ page }) => {
   await page.keyboard.type("Duty of care");
   await page.keyboard.press("Enter");
   await expect(list(page).getByRole("button", { name: /^Duty of care/ })).toBeVisible();
-  await page.getByRole("button", { name: "Delete chat" }).press("Enter");
+  await page.getByRole("button", { name: "Delete chat Duty of care" }).press("Enter");
   await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Enter");
   await expect(page.getByText("No chats yet.")).toBeVisible();
   await expect(page.getByLabel("Question", { exact: true })).toBeFocused();
+});
+
+test("changes an earlier question with the keyboard, and drops what came after it", async ({ page }) => {
+  await page.getByRole("button", { name: "Documents (0)" }).click(); // It would cover the chat on a narrow page
+  for (const question of ["first question.", "second question.", "third question."]) {
+    await ask(page, question);
+    await expect(conversation(page)).toContainText(`Answer to ${question}`);
+  }
+  await page.getByLabel("Question", { exact: true }).fill("half typed");
+  await page.getByRole("button", { name: "Edit" }).nth(1).press("Enter");
+  await expect(page.getByLabel("Edit question")).toBeFocused();
+  await expect(page.getByText("The old answer and the question after it will be removed.")).toBeVisible();
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByLabel("Edit question").fill("better question.");
+  const chat = page.waitForRequest("**/api/chat");
+  await page.keyboard.press("Enter");
+  expect((await chat).postDataJSON().history.map(({ content }: { content: string }) => content)).toEqual(["first question.", "Answer to first question."]);
+  await expect(conversation(page)).toContainText("Answer to better question.");
+  await expect(conversation(page)).not.toContainText(/second|third/);
+  await expect(page.getByLabel("Question", { exact: true })).toHaveValue("half typed");
 });
 
 test("has a menu on a 360 pixel wide page, also far down in a chat", async ({ page }) => {

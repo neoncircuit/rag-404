@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Exchange } from "../lib/chat-state";
 import { typeLabel } from "../lib/documents-api";
 import { AnswerMetrics } from "./AnswerMetrics";
@@ -8,6 +9,8 @@ export interface AnswerProps {
   exchange: Exchange;
   /** Shown in place of the question. It names the time, so the figures leave it out. */
   heading?: string;
+  /** The question as an element that can be edited. Without it the text is shown. */
+  title?: ReactNode;
   /** Whether a question can be sent now. */
   canAsk: boolean;
   onAskAgain: (exchange: Exchange) => void;
@@ -30,12 +33,12 @@ function describeWait({ summaryOf, progress, sources }: Exchange): string {
 }
 
 /** One question or summary with its answer, sources and warnings. */
-export function Answer({ exchange, heading, canAsk, onAskAgain }: AnswerProps) {
+export function Answer({ exchange, heading, title, canAsk, onAskAgain }: AnswerProps) {
   const { question, summaryOf, types, answer, sources, state, refusal, validation, latencyMs, usage, error } = exchange;
   const what = summaryOf ? "summary" : "answer";
   return (
     <article className="space-y-3 wrap-anywhere">
-      <h2 className={`rounded-look border border-line bg-surface px-3 py-2 font-medium whitespace-pre-wrap ${heading ? "" : "ml-auto w-fit max-w-[85%]"}`}>{heading ?? question}</h2>
+      {title ?? <h2 className={`rounded-look border border-line bg-surface px-3 py-2 font-medium whitespace-pre-wrap ${heading ? "" : "ml-auto w-fit max-w-[85%]"}`}>{heading ?? question}</h2>}
       {types && <p className="text-sm text-muted">Searched only: {types.map(typeLabel).join(", ")}</p>}
       {refusal === "low_confidence" && (
         <p role="alert" className={WARNING}>

@@ -67,12 +67,27 @@ describe("chat list", () => {
     fireEvent.keyDown(screen.getByLabelText("Name of the chat"), { key: "Escape" });
     expect(names()).toEqual(["Duty"]);
 
-    click("Delete chat");
+    click("Delete chat Duty");
     expect(document.activeElement?.textContent).toBe("Cancel");
     click("Delete chat");
     expect(screen.getByText("No chats yet.")).toBeTruthy();
     expect(conversation()).toBe("");
     expect(document.activeElement).toBe(screen.getByLabelText("Question"));
+  });
+
+  it("deletes a chat that is not open, and leaves the open one alone", async () => {
+    await openPage([token("one") + done(), token("two") + done()]);
+    await ask("first?", "one");
+    click("New chat");
+    await ask("second?", "two");
+    click("Delete chat first?");
+    click("Cancel");
+    expect(names()).toEqual(["second?", "first?"]);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Delete chat first?" }));
+    click("Delete chat first?");
+    click("Delete chat");
+    expect(names()).toEqual(["second?"]);
+    expect(conversation()).toContain("two");
   });
 
   it("shows where an answer is being written, and lets no other chat ask meanwhile", async () => {

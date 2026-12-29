@@ -10,6 +10,7 @@ import { DomainSelect } from "../components/DomainSelect";
 import { Elsewhere } from "../components/Elsewhere";
 import { GuardSwitch } from "../components/GuardSwitch";
 import { LookControls } from "../components/LookControls";
+import { Question } from "../components/Question";
 import { QuestionBox } from "../components/QuestionBox";
 import { Results } from "../components/Results";
 import { Settings } from "../components/Settings";
@@ -65,7 +66,7 @@ export default function Home() {
   const isChat = view === "chat" && !isCovered;
   const look = useLook();
   const exchanges = openChat?.exchanges ?? [];
-  useFollow(exchanges, `${openChat?.id}:${exchanges.length}`, isChat);
+  useFollow(exchanges, `${openChat?.id}:${exchanges.at(-1)?.id}`, isChat);
 
   const box = useRef<HTMLTextAreaElement>(null);
   const [starts, setStarts] = useState(0);
@@ -104,8 +105,12 @@ export default function Home() {
     show("chat");
   };
   const canAsk = !jobs.isBlocked && !isElsewhere;
-  const ask = (question: string) => {
-    if (canAsk) chat.ask(question, { ...choices, ...changed, ...(types.length > 0 ? { document_types: types } : {}) });
+  const ask = (question: string, replaces: number | null = null) => {
+    if (canAsk) chat.ask(question, { ...choices, ...changed, ...(types.length > 0 ? { document_types: types } : {}) }, replaces);
+  };
+  const edit = (id: number, question: string) => {
+    ask(question, id);
+    setStarts(starts + 1);
   };
   const askAgain = ({ summaryOf, question }: Exchange) => {
     if (summaryOf === null) ask(question);
@@ -173,7 +178,17 @@ export default function Home() {
             <div hidden={!isChat} className="mx-auto flex min-h-full max-w-3xl flex-col">
               {!openChat && <p className="pt-6 text-muted">Ask your first question. The answer comes only from the documents of the open collection.</p>}
               <section aria-label="Conversation" className="grow space-y-8 py-6">
-                {exchanges.map((exchange) => <Answer key={exchange.id} exchange={exchange} canAsk={canAsk} onAskAgain={askAgain} />)}
+                {exchanges.map((exchange, at) => (
+                  <Answer
+                    key={exchange.id}
+                    exchange={exchange}
+                    title={exchange.summaryOf ? undefined : (
+                      <Question text={exchange.question} limit={settings.limits.question_chars} laterCount={exchanges.length - at - 1} canAsk={canAsk} onEdit={(text) => edit(exchange.id, text)} />
+                    )}
+                    canAsk={canAsk}
+                    onAskAgain={askAgain}
+                  />
+                ))}
               </section>
               <div className="sticky bottom-0 space-y-2 border-t border-line bg-page py-3">
                 <Disclaimer domain={domain} />

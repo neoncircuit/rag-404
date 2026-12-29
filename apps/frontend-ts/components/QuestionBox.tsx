@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type ReactNode, type Ref, useId, useState } from "react";
+import { isSendKey } from "../lib/question-keys";
 
 /** Properties of {@link QuestionBox}. */
 export interface QuestionBoxProps {
@@ -29,9 +30,7 @@ export function QuestionBox({ limit, answering, blockedReason, isBlocked = false
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
-    if (event.key !== "Enter" || event.shiftKey) return;
-    // 229: Safari reports the Enter that confirms a suggestion this way, after composing has ended
-    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+    if (!isSendKey(event)) return;
     event.preventDefault();
     send();
   };

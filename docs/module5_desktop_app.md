@@ -56,7 +56,7 @@ The full contract, with every endpoint and event, is in [Web app and API contrac
 ## Features
 
 - **Chat** with answers word by word, sources with page and score, and a warning when the final safety check finds something
-- **Several chats** in a sidebar, each with its own collection. They can be renamed and deleted, and are never saved
+- **Several chats** in a sidebar, each with its own collection. They can be renamed and deleted, and are never saved. A question can be edited and asked again, which removes its answer and everything after it
 - **Figures** under each answer: tokens read and written, speed, time and how full the context is, with a warning if text did not fit
 - **Refusal** ("404: answer not found") when the documents hold too little evidence
 - **Documents**: preview, add, list and delete PDF, TXT, DOCX and Markdown files

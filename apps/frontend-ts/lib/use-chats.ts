@@ -2,7 +2,7 @@ import { useCallback, useEffect, useReducer, useRef } from "react";
 import type { ChatEvent, ChatSettings } from "./api-types";
 import { buildHistory, type ExchangeLimits, type SummaryTarget } from "./chat-state";
 import { streamChat, streamSummary } from "./chat-stream";
-import { type Chat, chatsReducer, fits, NO_CHATS } from "./chats-state";
+import { before, type Chat, chatsReducer, fits, NO_CHATS } from "./chats-state";
 import type { ShownCollection } from "./request";
 
 /** Values and actions exposed to the page. */
@@ -13,8 +13,8 @@ export interface UseChatsResult {
   openChat: Chat | null;
   /** The chat that an answer is being written for. */
   answeringId: number | null;
-  /** Ask in the open chat. */
-  ask: (question: string, settings: ChatSettings) => void;
+  /** Ask in the open chat, at the end or in place of an earlier question and all that came after it. */
+  ask: (question: string, settings: ChatSettings, replaces?: number | null) => void;
   summarise: (target: SummaryTarget) => void;
   stop: () => void;
   open: (chatId: number | null) => void;
@@ -45,7 +45,7 @@ export function useChats(limits: ExchangeLimits, shown: ShownCollection): UseCha
     dispatch({ type: "exchange", action: { type: "stop", id } });
   }, []);
 
-  const run = (question: string, summaryOf: SummaryTarget | null, types: string[] | null, stream: (signal: AbortSignal, chat: Chat | null) => AsyncGenerator<ChatEvent>) => {
+  const run = (question: string, summaryOf: SummaryTarget | null, types: string[] | null, stream: (signal: AbortSignal, chat: Chat | null) => AsyncGenerator<ChatEvent>, replaces: number | null = null) => {
     if (running.current) return;
     // Another collection was opened since: its texts belong in a chat of their own
     const chat = openChat && fits(openChat, shown.current) ? openChat : null;
@@ -53,7 +53,7 @@ export function useChats(limits: ExchangeLimits, shown: ShownCollection): UseCha
     const controller = new AbortController();
     const { signal } = controller;
     running.current = { id, controller };
-    dispatch({ type: "ask", chatId: chat?.id ?? ++lastId.current, collection: shown.current, id, question, summaryOf, types });
+    dispatch({ type: "ask", chatId: chat?.id ?? ++lastId.current, collection: shown.current, id, question, summaryOf, types, replaces });
 
     void (async () => {
       for await (const event of stream(signal, chat)) {
@@ -65,11 +65,11 @@ export function useChats(limits: ExchangeLimits, shown: ShownCollection): UseCha
     })();
   };
 
-  const ask = (question: string, settings: ChatSettings) => {
+  const ask = (question: string, settings: ChatSettings, replaces: number | null = null) => {
     if (question.trim() === "") return;
     const types = settings.document_types ?? null;
     run(question, null, types, (signal, chat) =>
-      streamChat({ question, history: buildHistory(chat?.exchanges ?? [], limits, types), settings }, { signal, collection: shown.current }));
+      streamChat({ question, history: buildHistory(before(chat?.exchanges ?? [], replaces), limits, types), settings }, { signal, collection: shown.current }), replaces);
   };
 
   const summarise = (target: SummaryTarget) =>

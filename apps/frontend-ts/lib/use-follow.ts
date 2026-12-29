@@ -6,7 +6,7 @@ const NEAR_BOTTOM_PX = 40;
  * Keep the end of the page in view while it grows, unless the reader has scrolled up.
  *
  * @param content - Value that changes whenever the page grows.
- * @param count - Names the chat and its number of questions. A change always scrolls to the end.
+ * @param count - Names the chat and its last question. A change always scrolls to the end.
  * @param isShown - Whether the conversation is on the screen. When it comes back, so does the reader's place.
  */
 export function useFollow(content: unknown, count: string, isShown: boolean): void {

@@ -24,7 +24,7 @@ Do this 10 minutes early. The first start of the day is the slowest.
 2. Open `http://127.0.0.1:8404`. The line at the bottom left must say `qwen2.5:7b · 118 chunks · collection demo`.
 3. Open **Settings** at the top right, set **Domain** to **Legal**, and close it again. The questions were tested with Legal.
 4. Open a second terminal in the repo root, for step 3 of the demo.
-5. Ask question 1 once, then press **Delete chat** in the list on the left, so that you start with an empty list.
+5. Ask question 1 once, then press **✕** beside the chat in the list on the left and **Delete chat**, so that you start with an empty list.
 
 Use `--demo`, not a normal start: it also starts with **Block suspicious questions** switched on, which is off by default.
 

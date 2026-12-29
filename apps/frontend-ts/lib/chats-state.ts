@@ -18,11 +18,22 @@ export interface ChatsState {
 
 /** Changes to the chats. */
 export type ChatsAction =
-  | { type: "ask"; chatId: number; collection: string | null; id: number; question: string; summaryOf: SummaryTarget | null; types?: string[] | null }
+  | { type: "ask"; chatId: number; collection: string | null; id: number; question: string; summaryOf: SummaryTarget | null; types?: string[] | null; replaces?: number | null }
   | { type: "exchange"; action: Exclude<ChatAction, { type: "start" | "clear" }> }
   | { type: "open"; chatId: number | null }
   | { type: "rename"; chatId: number; name: string }
   | { type: "remove"; chatId: number };
+
+/**
+ * What stays of a chat when a question is changed, because later answers were based on it.
+ *
+ * @param exchanges - The conversation.
+ * @param replaced - The changed question, or null for one that is added at the end.
+ */
+export function before(exchanges: Exchange[], replaced: number | null): Exchange[] {
+  const at = exchanges.findIndex(({ id }) => id === replaced);
+  return at < 0 ? exchanges : exchanges.slice(0, at);
+}
 
 /** State of a page that was just opened. */
 export const NO_CHATS: ChatsState = { chats: [], openId: null };
@@ -44,13 +55,22 @@ export function chatsReducer(state: ChatsState, action: ChatsAction): ChatsState
 
   switch (action.type) {
     case "ask": {
-      const { chatId, collection, id, question, summaryOf, types } = action;
+      const { chatId, collection, id, question, summaryOf, types, replaces = null } = action;
       const start: ChatAction = { type: "start", id, question, summaryOf, types };
       if (!state.chats.some((chat) => chat.id === chatId)) {
         const chat = { id: chatId, name: question.trim(), collection, exchanges: chatReducer([], start) };
         return { chats: [chat, ...state.chats], openId: chatId };
       }
-      return change(chatId, (chat) => ({ ...chat, collection: chat.collection ?? collection, exchanges: chatReducer(chat.exchanges, start) }));
+      return change(chatId, (chat) => {
+        const [first] = chat.exchanges;
+        const isNamedAfterIt = first?.id === replaces && first.question.trim() === chat.name;
+        return {
+          ...chat,
+          name: isNamedAfterIt ? question.trim() : chat.name,
+          collection: chat.collection ?? collection,
+          exchanges: chatReducer(before(chat.exchanges, replaces), start),
+        };
+      });
     }
     case "exchange": {
       const owner = state.chats.find(({ exchanges }) => exchanges.some(({ id }) => id === action.action.id));
