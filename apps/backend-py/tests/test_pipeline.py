@@ -413,6 +413,8 @@ class TestRAGPipeline:
 
     def test_hybrid_off_builds_no_keyword_index(self, pipeline, tmp_path, monkeypatch) -> None:
         """No keyword index work is done while hybrid search is off."""
+        # Named cases also read all chunks, once for each state of the collection
+        monkeypatch.setattr(pipeline._names, "_enabled", False)
         calls: list[int] = []
         original = pipeline._vectorstore.get_index_chunks
 

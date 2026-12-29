@@ -39,9 +39,9 @@ def names(config: dict | None = None) -> DocumentNames:
     return DocumentNames(store, ON if config is None else config)
 
 
-def test_shipped_config_is_off() -> None:
-    """AGENTS.md rule 4."""
-    assert get_model_config()["advanced_rag"]["named_documents"]["enabled"] is False
+def test_shipped_config_is_on() -> None:
+    """James turned it on after the measurement in docs/evaluation.md, against the usual default of rule 4."""
+    assert get_model_config()["advanced_rag"]["named_documents"]["enabled"] is True
 
 
 @pytest.mark.parametrize(

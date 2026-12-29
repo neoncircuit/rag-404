@@ -341,6 +341,7 @@ python scripts/eval_mixups.py --set names --use confirm --marks --named
 - "Right" is loose. It counts some answers that name the fact and then say that it is not stated. These are more frequent without the feature.
 - What it costs: "In Public Prosecutor v Chee Cheong Hin Constance, was another accused sentenced to death?" cannot be answered from another judgment any more.
 - The model still says "not in the documents" for facts that are there, such as the sentence of Took Leng How.
+- Switched on by default on 2026-12-29 after these runs.
 - The author of the feature wrote the questions, and nobody else has checked them. Not measured: llama.cpp, other models, courts outside Singapore.
 
 The older questions seldom name a case. With the feature on, before the last fix (three runs each, compare with the tables above):

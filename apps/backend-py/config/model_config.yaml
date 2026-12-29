@@ -88,7 +88,7 @@ advanced_rag:
     characters: 150  # how much of the start of a document describes it
 
   named_documents:
-    enabled: false  # a question that names a stored court case is answered from that judgment only
+    enabled: true  # a question that names a stored court case is answered from that judgment only
 
   query_rewriting:
     enabled: true

@@ -558,7 +558,7 @@ flowchart LR
 
 ## Questions that name a court case
 
-"In Public Prosecutor v Tan Chor Jin, who was killed?" leads the search to the first page of the judgment, because the title stands there. The answer is on a later page. `src/rag/document_names.py` finds the case that a question names. It is off by default (`advanced_rag.named_documents.enabled`).
+"In Public Prosecutor v Tan Chor Jin, who was killed?" leads the search to the first page of the judgment, because the title stands there. The answer is on a later page. `src/rag/document_names.py` finds the case that a question names. It is on by default, because it was measured to give more right answers; `advanced_rag.named_documents.enabled: false` turns it off.
 
 ```mermaid
 flowchart LR
