@@ -5,7 +5,7 @@ live in `tasks/` beside this file.
 
 | Date | Task | What shipped | Verified by |
 | --- | --- | --- | --- |
-| <YYYY-MM-DD> | <task-slug> | <summary> | <command or check> |
+| 2026-12-29 | p2-named-documents | A question that names a stored court case is answered from that judgment only; off by default | Right answers on 19 new questions 13 instead of 9 (basic) and 15 instead of 12 (full), measured in MLflow; `make check` exits 0 (1293 and 256 passed); PASS, built and reviewed in the same session |
 
 ## Not Completed
 
