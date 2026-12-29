@@ -76,7 +76,8 @@ apps/             web app, built during sprint-002 (contract: docs/web_api.md)
     src/ config/ scripts/ tests/   listed below
   frontend-ts/    Next.js + TypeScript page, built to static files the API serves; scripts/ holds dev/build helpers
 src/
-  llm/            LLM backends behind LocalLLMBase (Ollama, llama.cpp) + embedding client; create_client() factory
+  llm/            LLM backends behind LocalLLMBase (Ollama, llama.cpp) + embedding client; create_client() factory;
+                  usage.py (tokens read and written for one answer)
   rag/            pipeline.py orchestrates ingest/query/summarize; chunker, retriever, vectorstore (Chroma),
                   passage_search (the search step of both answer paths), bm25_retriever (hybrid/RRF), reranker, hyde, query_rewriter, ocr (optional),
                   document_types (suggested or corrected label of a document), document_marks (keeps documents apart in the prompt),
@@ -89,7 +90,7 @@ src/
   handlers/       custom exceptions — the only exceptions code may raise
 config/           model_config.yaml (backends, features, security, MLflow) · prompt_templates.yaml · logging_config.yaml
 scripts/          setup, repair_deps.py (dependency check + repair, used by run.sh), model/test-doc download, check.py (CI mirror), diagnose_rag, domain eval scripts, eval_document_types.py (suggested types), eval_mixups.py (answers that mix up documents, filter by type, questions that name a case), prepare_demo.py (used by run.sh --demo; its steps are in demo_steps.py, local_app.py calls the running app)
-docs/             learning modules 1–5, architecture, privacy, setup, demo_script.md, lessons.md (permanent lessons)
+docs/             learning modules 1–5, architecture, privacy, setup, demo_script.md, demo_questions.md (what may be asked during the demo), lessons.md (permanent lessons)
 tests/            pytest, mirrors src/; @pytest.mark.integration = needs live Ollama (skipped in CI)
 data/             runtime data — gitignored except committed eval sets
 models/           GGUF + cached embedding models — gitignored

@@ -494,6 +494,24 @@ Set `security.enabled: false` to disable all layers with zero performance overhe
 | `ContentSanitizationError` | Ingestion | Content cannot be safely processed |
 | `OutputValidationError` | Output | LLM response shows signs of injection influence (severity-rated) |
 
+## Token counts
+
+Under each answer the page shows how much the model read and wrote, how fast it wrote and how full its context was. `src/llm/usage.py` adds up the calls of one answer, for both backends. There is no setting, because it changes no answer.
+
+```mermaid
+flowchart LR
+    S[Answer starts: count from zero] --> R[Rewrite a follow-up question] --> H[HyDE, if on] --> A[Answer]
+    A --> U[Add up all calls] --> C{Did the text fit?}
+    C -->|yes| B[Figures and bar]
+    C -->|no| W[Full bar and warning]
+```
+
+- Ollama sends the counts with the end of each reply, and `ollama ps` tells the context size that it really uses. With llama.cpp the tokenizer of the model counts a streamed answer. The text length is never used as a count.
+- **Ollama shortens a prompt that is too long without an error.** Version 0.32.5 cut 6,033 tokens to 2,050 and reported only those. The app notices it because so few tokens cannot hold so much text: text that fitted had 4.2 to 5.0 bytes per token, and the limit is 6.5. A text with very few bytes per token, such as numbers or code, could pass unnoticed when it is cut.
+- What is lost is the start: the safety rules, and possibly sources. A long chat gets there, because up to 20 earlier messages are sent along. In one trial the eleventh question, after long answers, was cut.
+- One client counts one answer at a time. The web API never runs two at once. Two streams read in turns by a script would mix their counts.
+- An answer that is stopped has no counts.
+
 ## Document types
 
 Every chunk can carry `document_type` and `document_type_by` (`model` or `user`). The list is in `config/model_config.yaml` → `document_types`.

@@ -1,4 +1,4 @@
-import type { ChatEvent, Source } from "./api-types";
+import type { ChatEvent, Source, TokenUsage } from "./api-types";
 
 type ErrorEvent = Extract<ChatEvent, { type: "error" }>;
 
@@ -36,13 +36,22 @@ function toError(value: unknown): ErrorEvent | null {
   return { type: "error", code: value.code, message: value.message };
 }
 
+function isUsage(value: unknown): value is TokenUsage {
+  return (
+    isRecord(value) &&
+    [value.calls, value.read_tokens, value.written_tokens, value.context_used].every((item) => typeof item === "number") &&
+    [value.tokens_per_second, value.context_size].every((item) => item === null || typeof item === "number") &&
+    typeof value.context_cut === "boolean"
+  );
+}
+
 function toDone(data: Record<string, unknown>): ChatEvent | null {
   const { refusal, validation, latency_ms } = data;
   if (refusal !== null && refusal !== "low_confidence" && refusal !== "blocked_question") return null;
   if (!isRecord(validation) || typeof latency_ms !== "number") return null;
   const { passed, warnings } = validation;
   if (typeof passed !== "boolean" || !Array.isArray(warnings) || !warnings.every(isString)) return null;
-  return { type: "done", refusal, validation: { passed, warnings }, latency_ms };
+  return { type: "done", refusal, validation: { passed, warnings }, latency_ms, usage: isUsage(data.usage) ? data.usage : null };
 }
 
 /**

@@ -59,6 +59,20 @@ export interface Progress {
 /** Why a question got no answer from the model, or null if it did. */
 export type Refusal = null | "low_confidence" | "blocked_question";
 
+/** Tokens of all model calls of one answer. Null fields are unknown. */
+export interface TokenUsage {
+  calls: number;
+  read_tokens: number;
+  written_tokens: number;
+  tokens_per_second: number | null;
+  /** Prompt and reply of the fullest call. */
+  context_used: number;
+  /** Most tokens the model can hold. */
+  context_size: number | null;
+  /** Whether text was lost because it did not fit. */
+  context_cut: boolean;
+}
+
 /** One step of an answer. `type` is the name of the server-sent event. */
 export type ChatEvent =
   | ({ type: "progress" } & Progress)
@@ -69,5 +83,7 @@ export type ChatEvent =
       refusal: Refusal;
       validation: { passed: boolean; warnings: string[] };
       latency_ms: number;
+      /** Null if the model was not asked or gave no counts. */
+      usage: TokenUsage | null;
     }
   | { type: "error"; code: string; message: string };

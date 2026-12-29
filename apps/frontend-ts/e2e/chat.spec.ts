@@ -18,6 +18,13 @@ test("shows an answer with its source, and the icon exists", async ({ page }) =>
   await ask(page, "Why?");
   await expect(page.getByText("Answer to Why?")).toBeVisible();
   await expect(page.getByText("[1] case.pdf · page 3 · score 0.57")).toBeVisible();
+  const figures = page.getByRole("region", { name: "Model use" });
+  await expect(figures.getByText("1,390 of 4,096 tokens · 34%")).toBeVisible();
+  // The width is an inline style, which the security headers must let through
+  const [bar, fill] = [figures.getByRole("meter"), figures.getByRole("meter").locator("div")];
+  const share = ((await fill.boundingBox())?.width ?? 0) / ((await bar.boundingBox())?.width ?? 1);
+  expect(share).toBeGreaterThan(0.3);
+  expect(share).toBeLessThan(0.4);
   // Headless browsers do not load icons themselves
   const icon = await page.locator('link[rel="icon"]').getAttribute("href");
   expect((await page.request.get(icon ?? "/missing")).status()).toBe(200);

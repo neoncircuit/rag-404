@@ -23,6 +23,12 @@ class FakeLLM:
     model_name = "fake"
     model_loaded = True
 
+    def start_usage(self) -> None:
+        """Not counted here."""
+
+    def usage(self) -> None:
+        """Not counted here."""
+
     def __init__(self, reply: Callable[[str], list[str]] | None = None, context_size: int = 4096) -> None:
         self.reply = reply or (lambda prompt: ["A summary ", "text."])
         self.context_size = context_size

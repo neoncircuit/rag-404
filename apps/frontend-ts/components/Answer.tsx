@@ -1,11 +1,12 @@
 import type { Exchange } from "../lib/chat-state";
 import { typeLabel } from "../lib/documents-api";
+import { AnswerMetrics } from "./AnswerMetrics";
 import { SourceList } from "./SourceList";
 
 /** Properties of {@link Answer}. */
 export interface AnswerProps {
   exchange: Exchange;
-  /** Shown in place of the question. */
+  /** Shown in place of the question. It names the time, so the figures leave it out. */
   heading?: string;
   /** Whether a question can be sent now. */
   canAsk: boolean;
@@ -30,7 +31,7 @@ function describeWait({ summaryOf, progress, sources }: Exchange): string {
 
 /** One question or summary with its answer, sources and warnings. */
 export function Answer({ exchange, heading, canAsk, onAskAgain }: AnswerProps) {
-  const { question, summaryOf, types, answer, sources, state, refusal, validation, error } = exchange;
+  const { question, summaryOf, types, answer, sources, state, refusal, validation, latencyMs, usage, error } = exchange;
   const what = summaryOf ? "summary" : "answer";
   return (
     <article className="space-y-3 wrap-anywhere">
@@ -76,6 +77,7 @@ export function Answer({ exchange, heading, canAsk, onAskAgain }: AnswerProps) {
         </div>
       )}
       {sources.length > 0 && <SourceList sources={sources} />}
+      {usage && <AnswerMetrics usage={usage} latencyMs={heading ? null : latencyMs} />}
     </article>
   );
 }

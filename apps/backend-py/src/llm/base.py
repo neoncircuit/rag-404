@@ -5,6 +5,8 @@ Abstract base class for local LLM backends.
 from abc import ABC, abstractmethod
 from collections.abc import Generator
 
+from src.llm.usage import ModelCall, TokenUsage, add_up
+
 
 class LocalLLMBase(ABC):
     """
@@ -13,6 +15,29 @@ class LocalLLMBase(ABC):
     Both OllamaClient and LlamaCppClient implement this interface,
     allowing the RAG pipeline to work with either backend.
     """
+
+    _calls: tuple[ModelCall, ...] = ()
+
+    def start_usage(self) -> None:
+        """
+        Start counting for a new answer. A client counts one answer at a time.
+        """
+        self._calls = ()
+
+    def usage(self) -> TokenUsage | None:
+        """
+        Add up the finished calls since ``start_usage()``.
+
+        Returns:
+            Token counts, or None if the model was not asked or did not say.
+        """
+        return add_up(self._calls, self._running_context_size()) if self._calls else None
+
+    def _running_context_size(self) -> int | None:
+        """
+        Context size the model really runs with, or None if unknown.
+        """
+        return self.context_size
 
     @abstractmethod
     def load_model(self, model_name_or_path: str, **kwargs) -> None:

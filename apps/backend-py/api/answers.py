@@ -5,6 +5,7 @@ Runs one answer or summary at a time in its own thread and passes it to the web 
 import asyncio
 import threading
 from collections.abc import AsyncIterator, Callable
+from dataclasses import asdict
 
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from starlette.types import Receive, Scope, Send
@@ -160,5 +161,6 @@ def _run_stream(stream: AnswerStream, stop: threading.Event, publish: Callable[[
             "refusal": stream.refusal,
             "validation": {"passed": stream.validation_passed is True, "warnings": warnings},
             "latency_ms": round(stream.latency_ms or 0),
+            "usage": asdict(stream.usage) if stream.usage else None,
         },
     )

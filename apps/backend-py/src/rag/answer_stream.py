@@ -6,6 +6,8 @@ import time
 from collections.abc import Callable, Generator, Iterator
 from typing import NamedTuple
 
+from src.llm.base import LocalLLMBase
+from src.llm.usage import TokenUsage
 from src.rag.retriever import RetrievalResult
 
 
@@ -28,12 +30,15 @@ class AnswerStream(Iterator[str]):
     share state. The ``set_*`` methods are for the pipeline only.
     """
 
-    def __init__(self, start: Callable[[AnswerStream], Generator[str, None, None]]) -> None:
+    def __init__(
+        self, start: Callable[[AnswerStream], Generator[str, None, None]], llm: LocalLLMBase | None = None
+    ) -> None:
         """
         Prepare a stream without starting it.
 
         Args:
             start: Creates the text generator. Receives this object so it can record results.
+            llm: Model that answers, to count its tokens. It counts one answer at a time.
         """
         # Calling a generator function runs none of its body, so this stays lazy.
         self._generator = start(self)
@@ -43,6 +48,9 @@ class AnswerStream(Iterator[str]):
         self._validation_warnings: list[str] = []
         self._latency_ms: float | None = None
         self._progress: Progress | None = None
+        self._llm = llm
+        self._usage: TokenUsage | None = None
+        self._started = False
 
     @property
     def sources(self) -> list[RetrievalResult]:
@@ -86,6 +94,13 @@ class AnswerStream(Iterator[str]):
         Latest progress of a summary, or None if there is none to report.
         """
         return self._progress
+
+    @property
+    def usage(self) -> TokenUsage | None:
+        """
+        Tokens of all model calls, or None until the stream finishes or if the model was not asked.
+        """
+        return self._usage
 
     def set_progress(self, stage: str, step: int, steps: int) -> None:
         """
@@ -157,7 +172,15 @@ class AnswerStream(Iterator[str]):
         Returns:
             Next chunk of answer text.
         """
-        return next(self._generator)
+        if not self._started and self._llm:
+            self._llm.start_usage()
+        self._started = True
+        try:
+            return next(self._generator)
+        except StopIteration:
+            if self._llm and not self._usage:
+                self._usage = self._llm.usage()
+            raise
 
     def close(self) -> None:
         """

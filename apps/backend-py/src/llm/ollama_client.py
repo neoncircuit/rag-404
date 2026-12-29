@@ -11,12 +11,16 @@ import ollama
 
 from src.handlers.error_handler import ModelLoadError, OllamaConnectionError
 from src.llm.base import LocalLLMBase
+from src.llm.usage import ModelCall
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
 # A cloud model is only a small file that points to an outside server
 _SMALLEST_LOCAL_BYTES = 10 * 1024 * 1024
+
+# Ollama halves a prompt that is too long, and counts only the rest. Text that fitted had 4.2 to 5.0 bytes per token
+_MOST_BYTES_PER_TOKEN = 6.5
 
 
 def is_cloud_model(name: str, size: int | None = None) -> bool:
@@ -135,6 +139,7 @@ class OllamaClient(LocalLLMBase):
             options=options,
             stream=False,
         )
+        self._count(prompt, response)
         return response["response"]
 
     def generate_stream(
@@ -174,8 +179,33 @@ class OllamaClient(LocalLLMBase):
             options=options,
             stream=True,
         )
+        chunk = None
         for chunk in stream:
             yield chunk["response"]
+        self._count(prompt, chunk)
+
+    def _count(self, prompt: str, reply: ollama.GenerateResponse | None) -> None:
+        """
+        Remember the token counts, which Ollama sends with the end of a reply.
+        """
+        read, written = (reply.get("prompt_eval_count"), reply.get("eval_count")) if reply else (None, None)
+        if not read or written is None:
+            return
+        seconds = (reply.get("eval_duration") or 0) / 1e9
+        cut = len(prompt.encode()) > read * _MOST_BYTES_PER_TOKEN
+        self._calls = (*self._calls, ModelCall(read, written, seconds, cut))
+
+    def _running_context_size(self) -> int | None:
+        """
+        Ask Ollama, because it picks the size itself, by the memory of the computer.
+        """
+        try:
+            running = self._client.ps().models
+        except Exception as err:
+            logger.warning("Ollama did not report the context size: %s", err)
+            return None
+        names = (self._model, f"{self._model}:latest")
+        return next((getattr(item, "context_length", None) for item in running if item.model in names), None)
 
     def count_tokens(self, text: str) -> int:
         """

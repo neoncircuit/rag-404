@@ -49,6 +49,7 @@ def test_summary_sends_progress_text_and_warnings() -> None:
                     "warnings": ["1 of 9 parts of the document were not used in this summary."],
                 },
                 "latency_ms": 5,
+                "usage": None,
             },
         ),
     ]

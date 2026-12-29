@@ -63,6 +63,7 @@ All features are config-driven and **disabled by default**. In the [legal baseli
 | Document Types (suggestion off by default) | `src/rag/document_types.py` | Label each document, such as judgment or study; the local model can suggest it, the user can correct it, and a question can be limited to chosen types |
 | Document Marks | `src/rag/document_marks.py` | Tell the model which document each passage comes from, so it does not mix up two cases or patients |
 | Named Cases | `src/rag/document_names.py` | A question that names a stored court case is answered from that judgment only |
+| Token Counts | `src/llm/usage.py` | Show under each answer how much the model read and wrote, its speed and how full its context was; warn if text did not fit |
 | Prompt Injection Defense | `src/rag/input_sanitizer.py` | Strip injection patterns from user queries and document content |
 | Faithful Generation Defaults | `config/prompt_templates.yaml`, `src/rag/pipeline.py` | Hardened system prompt with source citations; default temperature `0.2` |
 | Recursive Chunking | `src/rag/chunker.py` | Split by paragraph→line→sentence→word hierarchy |

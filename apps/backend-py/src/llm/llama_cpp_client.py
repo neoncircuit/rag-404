@@ -5,12 +5,14 @@ Wraps llama-cpp-python for direct GGUF model loading and inference.
 No server process needed -- models are loaded directly into the Python process.
 """
 
+import time
 from collections.abc import Generator
 from pathlib import Path
 
 from config import resolve_path
 from src.handlers.error_handler import GGUFValidationError, ModelLoadError
 from src.llm.base import LocalLLMBase
+from src.llm.usage import ModelCall
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -118,6 +120,8 @@ class LlamaCppClient(LocalLLMBase):
             stop=stop or [],
             echo=False,
         )
+        if usage := result.get("usage"):
+            self._calls = (*self._calls, ModelCall(usage["prompt_tokens"], usage["completion_tokens"]))
         return result["choices"][0]["text"]
 
     def generate_stream(
@@ -152,10 +156,18 @@ class LlamaCppClient(LocalLLMBase):
             echo=False,
             stream=True,
         )
+        parts: list[str] = []
+        first = None
         for chunk in stream:
+            first = first or time.perf_counter()
             text = chunk["choices"][0]["text"]
             if text:
+                parts.append(text)
                 yield text
+        seconds = time.perf_counter() - first if first else None
+        # A stream has no counts. A prompt that is too long raises an error here, so nothing is cut
+        written = len(self._model.tokenize("".join(parts).encode("utf-8"), add_bos=False))
+        self._calls = (*self._calls, ModelCall(self.count_tokens(prompt), written, seconds))
 
     def count_tokens(self, text: str) -> int:
         """

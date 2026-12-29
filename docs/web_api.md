@@ -76,10 +76,11 @@ The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page 
 | `sources` | `{"sources": [Source]}`; an empty list for a refusal | 1, unless `error` comes first |
 | `progress` | `{"stage": "read" \| "combine", "step": 3, "steps": 12}`; summaries only, before the text starts | 0 or more |
 | `token` | `{"text": "..."}` | 0 or more |
-| `done` | `{"refusal": null \| "low_confidence" \| "blocked_question", "validation": {"passed": true, "warnings": []}, "latency_ms": 3600}` | 1, unless `error` |
+| `done` | `{"refusal": null \| "low_confidence" \| "blocked_question", "validation": {"passed": true, "warnings": []}, "latency_ms": 3600, "usage": null \| TokenUsage}` | 1, unless `error` |
 | `error` | `{"code": "...", "message": "..."}`; ends the stream | 0 or 1 |
 
 - `Source` = `{"index": 1, "filename": "case.pdf", "page": 3, "score": 0.57, "snippet": "first 500 characters", "ocr_backend": null, "region": null}`. `index` matches the `[1]` in the answer. `region` is `"footnote"` for a footnote of a PDF (only with `ingestion.pdf.footnote_detection`), else null. File paths on disk are never sent.
+- `TokenUsage` = `{"calls": 2, "read_tokens": 1450, "written_tokens": 120, "tokens_per_second": 45.3, "context_used": 1390, "context_size": 4096, "context_cut": false}`. It adds up all model calls of the answer; `context_used` is that of the fullest call. `tokens_per_second` and `context_size` are null if unknown. `usage` is null if no model was asked. `context_cut` means that text was lost because it did not fit (`docs/architecture.md`, Token counts).
 - `refusal` covers only the pipeline's own checks: too little evidence (`low_confidence`; with `document_types`, the text says that the search was limited), or a question refused by the question guard (`blocked_question`, only when `refuse_injection` is on for this question). When the model itself says the context has no answer, that is normal answer text.
 - `validation.warnings` with `passed: true` are notes for the user, for example that parts of a document or instructions to an AI were left out.
 - **Layer 4 runs after the text has been shown**. If `validation.passed` is false, the page must show the warning on that answer.

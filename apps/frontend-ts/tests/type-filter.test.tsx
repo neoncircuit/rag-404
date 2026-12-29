@@ -96,7 +96,7 @@ describe("rules of the filter", () => {
   });
 
   it("keeps history of the same types or fewer", () => {
-    const made = (id: number, types: string[] | null): Exchange => ({ id, question: `q${id}`, summaryOf: null, types, progress: null, answer: `a${id}`, sources: [], state: "done", refusal: null, validation: null, latencyMs: null, error: null });
+    const made = (id: number, types: string[] | null): Exchange => ({ id, question: `q${id}`, summaryOf: null, types, progress: null, answer: `a${id}`, sources: [], state: "done", refusal: null, validation: null, latencyMs: null, usage: null, error: null });
     const all = [made(1, null), made(2, ["study"]), made(3, ["study", "article"]), made(4, ["judgment"])];
     const limits = { history_items: 20, history_item_chars: 100 };
     const asked = (types: string[] | null) => buildHistory(all, limits, types).filter(({ role }) => role === "user").map(({ content }) => content);

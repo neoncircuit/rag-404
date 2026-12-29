@@ -9,6 +9,7 @@ from pathlib import Path
 
 from src.llm.base import LocalLLMBase
 from src.llm.embedding_client import LocalEmbeddingClient
+from src.llm.usage import TokenUsage
 from src.prompt_engineering.templates import RAGPromptTemplate
 from src.rag.answer_stream import AnswerStream
 from src.rag.bm25_retriever import BM25Retriever
@@ -64,6 +65,7 @@ class RAGResponse:
         latency_ms: End-to-end latency in milliseconds.
         validation_passed: Whether the output passed security validation.
         validation_warnings: Warnings from the output validator if any.
+        usage: Tokens of all model calls. None if the model was not asked.
     """
 
     answer: str = ""
@@ -72,6 +74,7 @@ class RAGResponse:
     latency_ms: float = 0.0
     validation_passed: bool = True
     validation_warnings: list[str] = field(default_factory=list)
+    usage: TokenUsage | None = None
 
 
 class RAGPipeline:
@@ -379,6 +382,7 @@ class RAGPipeline:
             RAGResponse with answer and sources.
         """
         start = time.perf_counter()
+        self._llm.start_usage()
         history = without_refusals(history)
         n = n_results or self._n_results
 
@@ -419,6 +423,7 @@ class RAGPipeline:
                 return RAGResponse(
                     answer=evidence_refusal(document_types),
                     latency_ms=(time.perf_counter() - start) * 1000,
+                    usage=self._llm.usage(),
                 )
 
             notes = removal_notes([result.chunk.content for result in results])
@@ -435,7 +440,6 @@ class RAGPipeline:
             else:
                 prompt = self._template.format_rag_prompt(question, context, system_prompt=resolved_system_prompt)
 
-            # Generate answer
             answer = self._llm.generate(prompt, max_tokens=max_tokens, temperature=temperature)
 
             # Layer 4: Validate output for injection influence
@@ -443,19 +447,15 @@ class RAGPipeline:
             if not validation_result.passed:
                 logger.warning("Output validation failed for query: %s", validation_result.warnings)
 
-            tokens = self._llm.count_tokens(answer)
-
-            elapsed = time.perf_counter() - start
             response = RAGResponse(
                 answer=answer,
                 sources=results,
-                tokens_used=tokens,
-                latency_ms=elapsed * 1000,
+                tokens_used=self._llm.count_tokens(answer),
+                latency_ms=(time.perf_counter() - start) * 1000,
                 validation_passed=validation_result.passed,
                 validation_warnings=[*validation_result.warnings, *notes],
+                usage=self._llm.usage(),
             )
-
-            # Log final metrics
             self._mlflow.log_metrics(
                 {
                     "latency_ms": response.latency_ms,
@@ -527,7 +527,8 @@ class RAGPipeline:
                 use_hyde,
                 refuse_injection,
                 document_types,
-            )
+            ),
+            self._llm,
         )
 
     def _stream_answer(
@@ -622,13 +623,12 @@ class RAGPipeline:
             if not validation_result.passed:
                 logger.warning("Output validation failed for stream query: %s", validation_result.warnings)
 
-            tokens = self._llm.count_tokens(answer)
             elapsed_ms = (time.perf_counter() - start) * 1000
             stream.set_latency(elapsed_ms)
             self._mlflow.log_metrics(
                 {
                     "latency_ms": elapsed_ms,
-                    "tokens_used": tokens,
+                    "tokens_used": self._llm.count_tokens(answer),
                     "sources_count": len(results),
                     "output_validation_passed": int(validation_result.passed),
                     "output_validation_warnings_count": len(validation_result.warnings),
@@ -646,7 +646,7 @@ class RAGPipeline:
         Returns:
             Summary text with progress and the layer 4 result. Nothing runs until it is read.
         """
-        return AnswerStream(lambda stream: self._summarizer.run(stream, document_id, temperature))
+        return AnswerStream(lambda stream: self._summarizer.run(stream, document_id, temperature), self._llm)
 
     def get_pipeline_stats(self) -> dict:
         """

@@ -12,6 +12,7 @@ import uvicorn
 
 from api.main import create_app
 from api.settings import WebSettings
+from src.llm.usage import TokenUsage
 from src.rag.answer_stream import AnswerStream
 from src.rag.refusal import BLOCKED_QUESTION_REFUSAL
 from tests.api_fakes import FakePipeline, FakeServices, FakeStore, Script, result
@@ -89,6 +90,8 @@ def echo(question: str) -> Script:
     def script(stream: AnswerStream) -> Generator[str, None, None]:
         stream.set_sources([result(filename="case.pdf", page=3)])
         yield f"Answer to {question}"
+        stream._usage = TokenUsage(2, 1450, 120, 45.3, 1390, 4096, False)
+        stream.set_latency(2300)
         stream.set_validation(True, [])
 
     return script
