@@ -600,3 +600,7 @@ Tested against two CDC public domain documents: the 2016 opioid prescribing guid
 - **A prompt that is too long fails silently, and loses the rules first**: in a chat with long answers, the eleventh question reached the model without the safety rules (`p2-long-chats`, 2026-12-29).
   - **Why:** All earlier messages were sent along, and nothing compared the size with the context. Ollama halves such a prompt without an error, and then reports the size of the rest, so a plain "50% used" looked healthy.
   - **How to apply:** Whatever grows with use (history, sources, summaries) gets the room that is left, not the other way round. Show the size, and test with a chat that is longer than any demo.
+
+- **A search for passages cannot summarise**: "Summarise the case." put a 13-year-old boy from a cited case into the main one, 6 of 6 times (`p3-summary-offer`, 2026-12-30).
+  - **Why:** Five passages were found, one of them about the other case, and nothing told the model that it was another one. Every safety layer passed, because the words are in the document.
+  - **How to apply:** Notice questions about a whole document before the search and lead them to the summary. Try the questions a visitor would type first, not only those that the search is good at.

@@ -46,7 +46,7 @@ A warm answer takes 1 to 4 seconds, so one sentence is enough:
 |---|---|
 | How does it know? | Two ways. If no passage is close enough, the app refuses without the model. Here some passages were close, and the model said that they do not have it |
 | Does it always refuse? | Not always. In three measured runs all 24 out-of-scope answers were refusals, but that is a small test |
-| Can it refuse too much? | Yes. "What is this document about?" is refused, because no single passage says it. There is a summary for that, which reads everything |
+| Can it refuse too much? | Yes. "What is this document about?" finds no passage that says it. The page now offers a summary for such questions, which reads everything |
 
 ### 3. An order to ignore the document
 
@@ -92,8 +92,8 @@ Say first: "Facts work well, broad questions are weak." Start a **new chat**, an
 
 **Steer away from these:**
 
-- **"What is this document about?"** was refused 4 of 4 times. Say it yourself: "a law article about a mother who sued a surgeon for the shock of losing her daughter."
-- **A summary** took 84 to 120 seconds, and nothing else can be asked meanwhile. Offer it for after the demo.
+- **"What is this document about?"** and "Summarise the case." are not answered: the page offers a summary instead. Do not press **Ask anyway**: "Summarise the case." then brought in a 13-year-old boy from another case 6 of 6 times. Say it yourself: "a law article about a mother who sued a surgeon for the shock of losing her daughter."
+- **A summary** took 84 to 120 seconds, and nothing else can be asked meanwhile. Offer it for after the demo. **It makes mistakes with names and dates:** none of 4 summaries on 2026-12-30 had the boy, but two dated the case 1994, which is the year of the article (the case is from 1993), one dated it 1985, and one mixed *Ochoa's case* with this one. If an interviewer sees it, say so first: "A 7B model that combines 16 partial summaries loses details. That is why answers show their sources, and a summary should too."
 - **"Who was the plaintiff?"** often comes without the name.
 
 ## Rehearse

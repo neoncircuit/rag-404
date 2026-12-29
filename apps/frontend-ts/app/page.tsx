@@ -15,13 +15,15 @@ import { QuestionBox } from "../components/QuestionBox";
 import { Results } from "../components/Results";
 import { Settings } from "../components/Settings";
 import { Sidebar, type View } from "../components/Sidebar";
+import { SummaryOffer } from "../components/SummaryOffer";
 import { type PanelName, TopBar } from "../components/TopBar";
 import { TypeFilter } from "../components/TypeFilter";
-import type { Exchange, SummaryTarget } from "../lib/chat-state";
+import type { SummaryTarget } from "../lib/chat-state";
 import { type Chat, fits } from "../lib/chats-state";
 import { openCollection } from "../lib/library-api";
 import { stopSpeech } from "../lib/speech";
 import { offeredTypes } from "../lib/type-filter";
+import { useAsking } from "../lib/use-asking";
 import { useChats } from "../lib/use-chats";
 import { useChoices } from "../lib/use-choices";
 import { useCollection } from "../lib/use-collection";
@@ -105,24 +107,22 @@ export default function Home() {
     show("chat");
     if (!fits(next, opened)) openCollectionOf(next);
   };
+  const canAsk = !jobs.isBlocked && !isElsewhere;
+  const stored = documents.list.state === "ready" ? documents.list.documents : [];
+  const asking = useAsking({
+    chat,
+    chatId: openChat?.id ?? null,
+    canAsk,
+    hasDocuments: stored.length > 0,
+    settings: { ...choices, ...changed, ...(types.length > 0 ? { document_types: types } : {}) },
+    onLeave: () => setStarts(starts + 1),
+  });
   const summarise = (target: SummaryTarget) => {
     chat.summarise(target);
     show("chat");
   };
-  const canAsk = !jobs.isBlocked && !isElsewhere;
-  const ask = (question: string, replaces: number | null = null) => {
-    if (canAsk) chat.ask(question, { ...choices, ...changed, ...(types.length > 0 ? { document_types: types } : {}) }, replaces);
-  };
-  const edit = (id: number, question: string) => {
-    ask(question, id);
-    setStarts(starts + 1);
-  };
-  const askAgain = ({ summaryOf, question }: Exchange) => {
-    if (summaryOf === null) ask(question);
-    else if (canAsk) chat.summarise(summaryOf);
-  };
 
-  const offered = offeredTypes(documents.list.state === "ready" ? documents.list.documents : [], settings.document_types, types);
+  const offered = offeredTypes(stored, settings.document_types, types);
   const guardSwitch = guard !== null && <GuardSwitch isOn={guard} onChange={choose.setGuard} />;
   const waitReason = jobs.job && WAIT_REASONS[jobs.job];
   const isWritingHere = answeringId !== null && answeringId === openChat?.id;
@@ -188,10 +188,10 @@ export default function Home() {
                     key={exchange.id}
                     exchange={exchange}
                     title={exchange.summaryOf ? undefined : (
-                      <Question text={exchange.question} limit={settings.limits.question_chars} laterCount={exchanges.length - at - 1} canAsk={canAsk} onEdit={(text) => edit(exchange.id, text)} />
+                      <Question text={exchange.question} limit={settings.limits.question_chars} laterCount={exchanges.length - at - 1} canAsk={canAsk} onEdit={(text) => asking.edit(exchange.id, text)} />
                     )}
                     canAsk={canAsk}
-                    onAskAgain={askAgain}
+                    onAskAgain={asking.askAgain}
                   />
                 ))}
               </section>
@@ -200,6 +200,16 @@ export default function Home() {
                 {isElsewhere && openChat.collection && !waitReason && (
                   <Elsewhere collection={openChat.collection} problem={problem} isOff={jobs.isBlocked} onOpen={() => openCollectionOf(openChat)} />
                 )}
+                {asking.offered !== null && (
+                  <SummaryOffer
+                    question={asking.offered}
+                    documents={stored}
+                    isOff={!canAsk}
+                    onSummarise={asking.summarise}
+                    onAskAnyway={asking.askAnyway}
+                    onClose={asking.close}
+                  />
+                )}
                 {offered.length > 0 && <TypeFilter types={offered} chosen={types} onChange={choose.setTypes} />}
                 <QuestionBox
                   boxRef={box}
@@ -207,7 +217,7 @@ export default function Home() {
                   answering={isWritingHere}
                   isBlocked={isElsewhere}
                   blockedReason={otherAnswer ?? waitReason}
-                  onAsk={ask}
+                  onAsk={asking.ask}
                   onStop={chat.stop}
                 >
                   {guardSwitch}
