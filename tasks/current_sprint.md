@@ -25,6 +25,7 @@ In this order. A task has no folder until the planner creates it with `new-task.
 - [x] Offer a summary of the whole document when a question asks for one (`sprints/sprint-006/tasks/p3-summary-offer/`)
 - [x] Copy an answer with its sources (`sprints/sprint-006/tasks/p3-copy-answer/`)
 - [ ] Summaries that keep cited cases apart and get names and years right (`active/p2-better-summaries/`)
+- [x] Answer questions about who, what and when with an overview of the document (`sprints/sprint-006/tasks/p2-document-overview/`)
 
 ## Constraints
 

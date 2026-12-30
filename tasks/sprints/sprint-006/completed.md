@@ -12,6 +12,7 @@ live in `tasks/` beside this file.
 | 2026-12-30 | p3-read-aloud | A button that speaks an answer with a local English voice; online voices of the browser are never used | Heard by James on Windows; `make check` exits 0 (1324 and 287 passed), 26 browser tests with a stand-in for speech; PASS, built and reviewed in the same session |
 | 2026-12-30 | p3-summary-offer | A chat question that asks for a summary of a whole document gets an offer to start it, instead of an answer from five passages | Tried on the real app; `make check` exits 0 (1324 and 324 passed), 27 browser tests; the summaries themselves still get names and dates wrong; PASS, built and reviewed in the same session |
 | 2026-12-30 | p3-copy-answer | A button that copies an answer with its sources, and with the safety warning if there is one | Tried on the real app in Chromium; same checks; PASS, built and reviewed in the same session |
+| 2026-12-31 | p2-document-overview | Questions about who, what and when are answered with an overview that the local model writes once per document; switched on by James | Measured (`docs/evaluation.md`), 25 of 25 first questions right in a real `make demo`; `make check` exit 0; PASS, built and reviewed in the same session |
 
 ## Not Completed
 
