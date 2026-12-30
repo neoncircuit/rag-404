@@ -28,7 +28,7 @@ The questions a visitor asks first (who is the plaintiff, what is X's profession
 
 ## Status
 
-`review`
+`done`
 
 ## Outcome
 
