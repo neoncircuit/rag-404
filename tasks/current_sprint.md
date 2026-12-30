@@ -14,7 +14,7 @@ Each entry maps to a folder in `tasks/active/`.
 
 In this order. A task has no folder until the planner creates it with `new-task.sh`; the planner then replaces its line here.
 
-- [ ] `p3-readme-recording` — a silent clip of about 60 to 90 seconds with short captions, shown near the top of `README.md`: add a document, ask, open the source, a question it cannot answer, Compare. Recorded from the real app and model in a browser, on a temporary store. Done when it plays on the GitHub page, every step in it really happened, and shortened waiting is labelled. Check first how GitHub shows a video in a README and how large it may be; an upload through the GitHub page is done by James
+- [ ] Show a recording of the app in the README (`active/p3-readme-recording/`)
 - [ ] `p3-backup-recording` — James rehearses `docs/demo_script.md` once, timed and aloud, with Wi-Fi off in Windows for step 5, then records a full run as a fallback for the interview and for the CV. Afterwards remove "not made yet" from the script
 - [ ] `p4-deck` — supports the live demo: problem · architecture · the 5→1 story · evaluation method · fix and results · security layers · trade-offs and non-goals · what is next. Length set by the interview format, not decided (5-minute walkthrough or 30-minute deep dive)
 - [x] Search the document that the question names (`sprints/sprint-006/tasks/p2-named-documents/`)
@@ -24,6 +24,7 @@ In this order. A task has no folder until the planner creates it with `new-task.
 - [x] Read an answer aloud with a voice of this computer (`sprints/sprint-006/tasks/p3-read-aloud/`)
 - [x] Offer a summary of the whole document when a question asks for one (`sprints/sprint-006/tasks/p3-summary-offer/`)
 - [x] Copy an answer with its sources (`sprints/sprint-006/tasks/p3-copy-answer/`)
+- [ ] Summaries that keep cited cases apart and get names and years right (`active/p2-better-summaries/`)
 
 ## Constraints
 

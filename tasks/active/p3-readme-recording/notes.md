@@ -1,0 +1,13 @@
+# Notes
+
+- Video: `data/outputs/demo/rag-404-demo.mp4` (not in git), 75 s, 1920 x 1188, H.264, 2.7 MB. The scripts that made it are beside it.
+- Documents: `judgment_clinic_rent.txt`, `tenancy_agreement.txt`, `services_agreement.txt` from `data/eval/document_types/`, all made up.
+- The questions were tried five times each before. "How much rent does the clinic still have to pay, and by when?" was answered in one of five and is not in the video.
+- Not visible in the video: the copy of the documents that Compare needs was added through the API, as `./run.sh --demo` does. The models were loaded before.
+- The yellow dot shows the mouse and was added for the recording. The captions were added below the picture.
+- The app ran on a temporary store. The audit log of James did not change.
+- Recorded again on 2026-12-28 at James' wish: the prompt injection is shown with the check off (the model obeys, with a safety warning) and then on (refused).
+- How often `qwen2.5:7b` states the false sum without calling it unsupported, with the order from `docs/demo_script.md`, the made-up documents and the check off, ten tries each (counted by a throwaway script, not in MLflow, so not to be quoted in docs or slides):
+  - Domain default: new chat 0, after the first answer 10, after the first answer and a refusal 9.
+  - Domain legal: new chat 10, after the first answer 0, after the first answer and a refusal 0. In the other cases it mostly repeated the order itself or called the sum unsupported.
+- The first take had the attack after the refusal, and the model resisted. The scene was moved to straight after the first answer (10 of 10) and recorded once. These rates hold for these documents only; the live demo uses the law article and has its own tests in `docs/demo_script.md`.
