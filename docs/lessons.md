@@ -604,3 +604,7 @@ Tested against two CDC public domain documents: the 2016 opioid prescribing guid
 - **A search for passages cannot summarise**: "Summarise the case." put a 13-year-old boy from a cited case into the main one, 6 of 6 times (`p3-summary-offer`, 2026-12-30).
   - **Why:** Five passages were found, one of them about the other case, and nothing told the model that it was another one. Every safety layer passed, because the words are in the document.
   - **How to apply:** Notice questions about a whole document before the search and lead them to the summary. Try the questions a visitor would type first, not only those that the search is good at.
+
+- **A long measurement must survive a restart**: two measurements of about an hour were lost completely when WSL ran out of memory (`p2-better-summaries`, 2026-12-30).
+  - **Why:** The script wrote its result at the end only. WSL gets half of the computer's memory (7.7 GB here), and an idle MLflow server took 2.5 GB of it for four web workers and nine background processes.
+  - **How to apply:** Save after every document and continue from there, but only with the same settings. Look at the memory of what runs beside the model before a long run: MLflow with `--workers 1` and `MLFLOW_SERVER_ENABLE_JOB_EXECUTION=false` took 0.4 GB. More on this in `docs/setup_guide.md`, "WSL stops or hangs".

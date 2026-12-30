@@ -390,6 +390,23 @@ Try a smaller model or lower quantization:
 - Increase `n_threads` in config to match your CPU cores
 - If you have an NVIDIA GPU, set `n_gpu_layers: -1` to offload to GPU
 
+### WSL stops or hangs during long runs
+
+WSL gets half of the computer's memory and little swap. When both are full, the model becomes very slow, new terminals do not open, and WSL can stop. Show what the last start of WSL logged about memory:
+
+```bash
+journalctl -k -b -1 --no-pager | grep -i "page allocation failure\|out of memory" | tail
+```
+
+- **Raise the swap.** Put this in `C:\Users\<you>\.wslconfig`, then run `wsl --shutdown` in PowerShell:
+
+```ini
+[wsl2]
+swap=8GB
+```
+
+- **Shrink MLflow** if it runs in a container: start it with `--workers 1` and `MLFLOW_SERVER_ENABLE_JOB_EXECUTION=false`. Logging runs does not need its background jobs.
+
 ### GPU Not Used in WSL2 (Ollama runs CPU-only)
 
 Symptoms: generation is slow, `size_vram: 0B` in the Ollama API response.
