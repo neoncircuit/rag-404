@@ -85,6 +85,61 @@ summarize_final: |
 
   Final summary:
 
+summary_facts: |
+  Below are the beginning and the end of a document. Fill in the fact sheet about this document. Copy names,
+  dates and numbers exactly. Leave a line out if the text does not say it, or if it does not fit the document.
+
+  Kind of document: such as judgment, article about a case, medicine leaflet, study
+  Title:
+  Author or publisher:
+  Year of the document:
+  Court case it is about: names of the parties
+  Citation of that case: copied exactly, such as [2010] 1 ABC 22. It may stand in a footnote
+  Year of the decision: the year in the citation, not the year in which the events happened
+  Court and judge:
+  People or subject, and what happened: at most two short sentences
+  Outcome or main result: one short sentence
+
+  {text}
+
+  Fact sheet:
+
+summarize_chunk_with_facts: |
+  Fact sheet of the document that this excerpt belongs to:
+
+  {facts}
+
+  Summarize the following excerpt of that document concisely, preserving key facts, named entities, dates,
+  and findings. Do not invent details that are not present. The excerpt may also describe other cases,
+  studies or documents. Give the name of each one, say that it is cited, and keep its people, dates and
+  outcome apart from the document's own subject. Give a cited case a year only if the excerpt says it.
+  Do not repeat the fact sheet.
+
+  {text}
+
+  Summary:
+
+summarize_final_with_facts: |
+  You are given a fact sheet of a document, and partial summaries of its sections.
+
+  Fact sheet:
+  {facts}
+
+  Partial summaries:
+  {summaries}
+
+  Combine them into a single coherent summary covering the whole document. Begin with what the document is,
+  its parties or subject, and its court or publisher, judge or author, and year, as far as the fact sheet
+  says them. Give the year of a court decision only if the fact sheet does. The year in which something
+  happened is not the year of the decision. Then give the key facts, claims or findings of every part. End with the outcome or main result.
+  If a partial summary and the fact sheet disagree about the main case or subject, follow the fact sheet.
+  Other cases and studies are only cited: do not give their facts, dates or outcome to the main one,
+  and give no year for them unless a partial summary says it.
+  Write about the document only: do not mention the fact sheet, the parts or the partial summaries.
+  Do not invent details that are not present above.
+
+  Final summary:
+
 document_marks: |
   The passages above come from {count} different documents. Each passage says how its document begins.
   People, dates, places and events in one document have nothing to do with another document, unless the

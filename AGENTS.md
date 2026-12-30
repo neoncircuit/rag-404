@@ -82,7 +82,7 @@ src/
                   passage_search (the search step of both answer paths), bm25_retriever (hybrid/RRF), reranker, hyde, query_rewriter,
                   chat_history (how much of a long chat fits in the prompt), ocr (optional),
                   document_types (suggested or corrected label of a document), document_marks (keeps documents apart in the prompt),
-                  document_names (finds the court cases that a question names);
+                  document_names (finds the court cases that a question names), summary_facts (fact sheet for the steps of a summary);
                   security layers: content_validator, input_sanitizer, retrieval_filter, context_assembler, output_validator
   eval/           judge backends (JudgeBase: ollama, gemini, anthropic) + retrieval/refusal metrics + judge retry
   prompt_engineering/  templates, few-shot, chaining
@@ -90,7 +90,7 @@ src/
   utils/          logger, SQLite cache, MLflow client (degrades gracefully), security audit logger, token counter
   handlers/       custom exceptions — the only exceptions code may raise
 config/           model_config.yaml (backends, features, security, MLflow) · prompt_templates.yaml · logging_config.yaml
-scripts/          setup, repair_deps.py (dependency check + repair, used by run.sh), model/test-doc download, check.py (CI mirror), diagnose_rag, domain eval scripts, eval_document_types.py (suggested types), eval_mixups.py (answers that mix up documents, filter by type, questions that name a case), prepare_demo.py (used by run.sh --demo; its steps are in demo_steps.py, local_app.py calls the running app)
+scripts/          setup, repair_deps.py (dependency check + repair, used by run.sh), model/test-doc download, check.py (CI mirror), diagnose_rag, domain eval scripts, eval_document_types.py (suggested types), eval_mixups.py (answers that mix up documents, filter by type, questions that name a case), eval_summaries.py (facts that summaries miss or get wrong), prepare_demo.py (used by run.sh --demo; its steps are in demo_steps.py, local_app.py calls the running app)
 docs/             learning modules 1–5, architecture, privacy, setup, demo_script.md, demo_questions.md (what may be asked during the demo), lessons.md (permanent lessons)
 tests/            pytest, mirrors src/; @pytest.mark.integration = needs live Ollama (skipped in CI)
 data/             runtime data — gitignored except committed eval sets
@@ -182,6 +182,10 @@ python scripts/eval_mixups.py --set types --marks --filter
 Measure questions that name a court case (same needs; without `--named` for the comparison) (run inside `apps/backend-py/`):
 ```bash
 python scripts/eval_mixups.py --set names --use confirm --marks --named
+```
+Count facts that summaries miss or get wrong (same needs, about an hour; without `--context` for the comparison; run it again after an interruption and it continues) (run inside `apps/backend-py/`):
+```bash
+python scripts/eval_summaries.py --context
 ```
 Start the web app on `http://127.0.0.1:8404` (after `pnpm build`; restart it after every build, because the page's script hashes are read at the start) (run inside `apps/backend-py/`):
 ```bash

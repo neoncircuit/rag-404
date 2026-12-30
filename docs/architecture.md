@@ -190,6 +190,7 @@ flowchart LR
 ```
 
 - A document that fits in one section is summarized directly.
+- **Fact sheet** (`summaries.document_context`, off by default, `src/rag/summary_facts.py`): without it, a section is read without knowing which case the document is about. Switched on, the model first fills in a form from the start and the end of the document: title, parties, citation, year, court, outcome. The sheet goes with every section and with the final text. It is written from the document, so it is wrapped as untrusted, and the parts it is made from have passed layer 2. It is left out for a document of one section and for several documents at once. It is still being measured (`p2-better-summaries`), with `scripts/eval_summaries.py`.
 - Section size counts 2 bytes per token, although English has about 4: Ollama cuts longer prompts without an error.
 - The topic check of layer 4 does not apply, because there is no question.
 - Parts that were filtered out, or that the model wrote nothing about, are counted in a warning.
@@ -246,7 +247,7 @@ Configuration is in `config/model_config.yaml` under the `mlflow` section, with 
 |----------------|------------|---------|
 | `query()` | model, temperature, max_tokens, n_results, chunk_strategy, min_confidence, use_reranking, use_hybrid, use_hyde, has_history | latency_ms, tokens_used, sources_count, avg/min/max_retrieval_score |
 | `ingest()` | chunk_size, chunk_overlap, chunk_strategy, file_path | documents_loaded, chunks_created, embeddings_generated, time_elapsed_s |
-| `summarize_document()` | model, temperature, section_bytes, document_id | latency_ms, total_chunks, num_sections, unused_parts, output_validation_passed |
+| `summarize_document()` | model, temperature, section_bytes, document_id, fact_sheet | latency_ms, total_chunks, num_sections, unused_parts, output_validation_passed |
 
 ## Evaluation Pipeline
 

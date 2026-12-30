@@ -77,6 +77,11 @@ document_types:
     legislation: "an act, regulation or other set of rules made by law"
 
 # Advanced RAG features (all disabled by default for backward compatibility)
+summaries:
+  document_context:
+    enabled: false  # write a fact sheet of the document first, and give it to every step of its summary
+    max_tokens: 300  # longest fact sheet
+
 advanced_rag:
   chunking:
     strategy: "sentences"  # characters | sentences | paragraphs | tokens | recursive | semantic
