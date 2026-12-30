@@ -94,7 +94,7 @@ Say first: "Facts work well, broad questions are weak." Start a **new chat**, an
 
 - **"What is this document about?"** and "Summarise the case." are not answered: the page offers a summary instead. Do not press **Ask anyway**: "Summarise the case." then brought in a 13-year-old boy from another case 6 of 6 times. Say it yourself: "a law article about a mother who sued a surgeon for the shock of losing her daughter."
 - **A summary** took 84 to 120 seconds, and nothing else can be asked meanwhile. Offer it for after the demo. **It makes mistakes with names and dates:** none of 4 summaries on 2026-12-30 had the boy, but two dated the case 1994, which is the year of the article (the case is from 1993), one dated it 1985, and one mixed *Ochoa's case* with this one. If an interviewer sees it, say so first: "A 7B model that combines 16 partial summaries loses details. That is why answers show their sources, and a summary should too."
-- **"Who was the plaintiff?"** often comes without the name.
+- **"Who wrote this article?"** is refused, because no passage fits. Questions about the people in the case work since 2026-12-31: "Who is the plaintiff?" and "What is Lim Djoe Phing's profession?" were 5 of 5 right each, asked after a summary.
 
 ## Rehearse
 

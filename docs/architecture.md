@@ -619,6 +619,28 @@ flowchart LR
 - An answer in another document is not found if the question names a case. The filter by type applies as well.
 - Results: `docs/evaluation.md`, Questions That Name a Case.
 
+## Overview of a document
+
+A question about a person often finds too little: the text says "the defendant, a neurosurgeon", and the question says "What is Lim Djoe Phing's profession?". `src/rag/document_overview.py` lets the local model write an overview (who, what, when) once, when a document is added, and gives it to every question that found passages in this document. Switch: `advanced_rag.document_overview.enabled`, on since 2026-12-31 by James' decision after the measurement.
+
+```mermaid
+flowchart LR
+    A[Document added, layer 1] --> B[Start and end of the text] --> C[Layers 2 and 3] --> D[Model writes the overview and copies the outcome] --> K[Keep the outcome only if it is a real quote] --> E[(Stored with the first passage)]
+    Q[Question] --> S[Search and layer 2]
+    S -->|no passage| R[Refusal]
+    S -->|passages| P[Add the overview of up to 2 documents] --> L[Layer 2 again] --> M[Layer 3, answer, layer 4]
+    E --> P
+```
+
+- It is text of a model. The prompt says so and tells the model to trust the passages if they differ. The page lists it as "overview written by the AI", shows all of it, and says that it is no quote.
+- It is no evidence by itself. If the search finds no passage, the app refuses as before.
+- `query()` and `query_stream()` use the same step.
+- The outcome is asked for separately and kept only if it stands in the document word for word. In a trial the model had made up what the judge found about a convicted person. The quote can still be a useless one. The other lines are not checked.
+- Only the start and the end of a long document are read, so a person who appears only in the middle is missing.
+- Documents that were added before get one when the same file is added again. An overview is kept until the model, its length or the wording changes. If the model fails, the document is added without one.
+- It is deleted together with the document.
+- Results: `docs/evaluation.md`, First Questions About a Document.
+
 ## Open questions
 
 Decisions the docs don't cover yet (AGENTS.md rule 12). Until each one is answered, agents take the most conservative option.

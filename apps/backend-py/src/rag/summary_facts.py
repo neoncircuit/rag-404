@@ -3,10 +3,9 @@ Fact sheet of a document, so every step of a summary knows which case or subject
 """
 
 from config import get_model_config, get_prompt_config
-from src.rag.summary_sections import BYTES_PER_TOKEN, text_size
+from src.rag.summary_sections import BYTES_PER_TOKEN, start_and_end
 
 RULE_TOKENS = 200  # Room for the longer instructions
-START_SHARE = 0.7  # The start says more about a document than the end, which has the outcome
 
 
 class FactSheet:
@@ -52,9 +51,7 @@ class FactSheet:
         Returns:
             Start and end of the document.
         """
-        start = self._fill(texts, int(limit * START_SHARE))
-        end = self._fill(texts[len(start) :][::-1], limit - int(limit * START_SHARE))[::-1]
-        return "\n\n".join([*start, "[...]", *end])
+        return start_and_end(texts, limit)
 
     def sheet_prompt(self, excerpt: str) -> str:
         """
@@ -94,16 +91,3 @@ class FactSheet:
         """
         parts = "\n\n---\n\n".join(f"Part {number}:\n{text}" for number, text in enumerate(summaries, start=1))
         return self._prompts["summarize_final_with_facts"].format(facts=facts, summaries=parts)
-
-    @staticmethod
-    def _fill(texts: list[str], room: int) -> list[str]:
-        """
-        Take whole texts from the front while they fit.
-        """
-        taken = []
-        for text in texts:
-            room -= text_size(text)
-            if room < 0:
-                break
-            taken.append(text)
-        return taken

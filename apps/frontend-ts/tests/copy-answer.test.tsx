@@ -26,6 +26,14 @@ describe("copying an answer", () => {
     expect(screen.getByRole("button").textContent).toBe("Copy");
   });
 
+  it("says that an overview was written by the AI", async () => {
+    const writeText = vi.fn(async () => undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    render(<CopyAnswer text="Lim [2]." sources={[source(1, 4), { ...source(2, null), region: "overview" }]} />);
+    await press();
+    expect(writeText).toHaveBeenCalledWith("Lim [2].\n\nSources:\n[1] case.pdf, page 4\n[2] case.pdf, overview written by the AI");
+  });
+
   it("puts a safety warning first, and leaves out an empty list of sources", async () => {
     const writeText = vi.fn(async () => undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });

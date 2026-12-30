@@ -104,6 +104,41 @@ summary_facts: |
 
   Fact sheet:
 
+document_overview: |
+  Below are the beginning and the end of a document. Fill in the overview of this document. Copy names, dates
+  and numbers exactly. Leave a line out if the text does not say it, or if it does not fit the document.
+  Write plain lines without bold text. Be brief.
+
+  Kind of document: such as judgment, article about a case, medicine leaflet, study
+  Title:
+  Author: the person who wrote it, not the publisher
+  Publisher or company:
+  Date of the document: day, month and year as far as the text gives them
+  Court case it is about: names of the parties
+  Citation of that case: copied exactly, such as [2010] 1 ABC 22. It may stand in a footnote
+  Court and judge:
+  Year of the decision: the year in the citation, not the year in which the events happened
+  People: one short line for each important person, such as "- Name: defendant; a teacher; brother of the victim".
+  First the part in the case (plaintiff, defendant, accused, victim, judge, lawyer, witness), then the job, then
+  the relation to the others. Leave out what the text does not say. Use the name also if the text only says "the
+  plaintiff" or "the defendant". In a case called "A v B", A brings the case and B is the defendant, unless
+  the text says otherwise
+  What happened: at most three short sentences, with the names. Do not say how it ended
+
+  {text}
+
+  Overview:
+
+document_outcome: |
+  Below are the beginning and the end of a document. Find the sentence that states the final decision or the main
+  result of this document itself, such as whether the accused is convicted, who wins, or what the study found.
+  Copy this one sentence word for word, without changing or adding anything. Do not take a sentence about another
+  case that is only cited. Reply with the sentence only, or with NONE if there is no such sentence.
+
+  {text}
+
+  Sentence:
+
 summarize_chunk_with_facts: |
   Fact sheet of the document that this excerpt belongs to:
 

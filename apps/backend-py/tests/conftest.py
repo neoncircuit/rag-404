@@ -6,6 +6,7 @@ import logging
 import shutil
 import sys
 import tempfile
+from functools import partial
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -35,6 +36,20 @@ def _audit_log_in_temporary_folder(tmp_path_factory):
         patch.setattr("src.utils.security_logger.resolve_path", redirected)
         (folder / "data").mkdir()
         yield
+
+
+@pytest.fixture(autouse=True)
+def _no_document_overview(request, monkeypatch):
+    """
+    Keep the two model calls of the overview out of tests about something else. Mark a test with
+    ``shipped_overview`` to run it with the setting of model_config.yaml.
+    """
+    if request.node.get_closest_marker("shipped_overview"):
+        return
+    from src.rag import pipeline
+
+    off = partial(pipeline.DocumentOverviews, config={"enabled": False})
+    monkeypatch.setattr(pipeline, "DocumentOverviews", off)
 
 
 def pytest_configure():

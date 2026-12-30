@@ -10,6 +10,7 @@ from src.rag.retriever import RetrievalResult
 # English has about 4 bytes per token. Tables and other scripts have fewer, and Ollama cuts what does not fit.
 BYTES_PER_TOKEN = 2
 MAX_PART_CHARS = 2000  # InputSanitizer cuts longer chunks
+START_SHARE = 0.7  # The start says more about a document than the end, which has the outcome
 
 
 def text_size(text: str) -> int:
@@ -68,3 +69,34 @@ def group_texts(texts: list[str], limit: int) -> list[list[str]]:
         groups[-1].append(text)
         room -= size
     return groups
+
+
+def start_and_end(texts: list[str], limit: int, start_share: float = START_SHARE) -> str:
+    """
+    Take the start and the end of a document.
+
+    Args:
+        texts: Parts of the document in order, after layer 2.
+        limit: Largest size in bytes.
+        start_share: Part of it for the start.
+
+    Returns:
+        Start and end, with a mark for what is left out.
+    """
+    room = int(limit * start_share)
+    start = _fill(texts, room)
+    end = _fill(texts[len(start) :][::-1], limit - room)[::-1]
+    return "\n\n".join([*start, "[...]", *end])
+
+
+def _fill(texts: list[str], room: int) -> list[str]:
+    """
+    Take whole texts from the front while they fit.
+    """
+    taken = []
+    for text in texts:
+        room -= text_size(text)
+        if room < 0:
+            break
+        taken.append(text)
+    return taken

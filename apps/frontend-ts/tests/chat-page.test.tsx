@@ -59,6 +59,17 @@ describe("chat page", () => {
     expect(screen.getByText("Writing the answer…")).toBeTruthy();
   });
 
+  it("says which source was written by the AI", async () => {
+    const passage = { index: 1, filename: "case.pdf", page: 1, score: 0.57, snippet: "He is a neurosurgeon.", ocr_backend: null, region: null };
+    const overview = { index: 2, filename: "case.pdf", page: null, score: 0, snippet: "Defendant: Lim", ocr_backend: null, region: "overview" };
+    fakeServer([wire("sources", { sources: [passage, overview] }) + token("Lim. [2]") + done()]);
+    await ask();
+    await screen.findByText("Lim. [2]");
+    expect(sourceLines()).toEqual(["[1] case.pdf · page 1 · score 0.57", "[2] case.pdf · overview written by the AI"]);
+    expect(screen.getByText("Defendant: Lim").closest("details")?.textContent).toContain("Not a quote. Check it against the document.");
+    expect(screen.getByText("He is a neurosurgeon.").closest("details")?.textContent).not.toContain("Not a quote");
+  });
+
   it("shows every message of a failed safety check", async () => {
     fakeServer([token("text") + done({ passed: false, warnings: ["one", "two"] })]);
     await ask();

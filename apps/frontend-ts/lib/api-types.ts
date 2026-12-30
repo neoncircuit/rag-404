@@ -46,8 +46,12 @@ export interface Source {
   score: number;
   snippet: string;
   ocr_backend: string | null;
-  region: "footnote" | null;
+  /** `overview` is not a part of the document: the model wrote it when the document was added. */
+  region: "footnote" | "overview" | null;
 }
+
+/** How the page names a source with the region `overview`. */
+export const OVERVIEW_LABEL = "overview written by the AI";
 
 /** Position in the work before the text of a summary starts. */
 export interface Progress {

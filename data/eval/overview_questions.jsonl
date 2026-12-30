@@ -1,0 +1,114 @@
+{"id": "article-profession", "use": "try", "document": "samples/1487-1994-sjls-jul-171.pdf", "kind": "one", "question": "What is Lim Djoe Phing's profession?", "expected": ["neurosurgeon"]}
+{"id": "article-plaintiff", "use": "try", "document": "samples/1487-1994-sjls-jul-171.pdf", "kind": "one", "question": "Who is the plaintiff?", "expected": ["Pang Koi Fa"]}
+{"id": "article-defendant", "use": "try", "document": "samples/1487-1994-sjls-jul-171.pdf", "kind": "one", "question": "Who is the defendant?", "expected": ["Lim Djoe Phing"]}
+{"id": "article-accused-of", "use": "try", "document": "samples/1487-1994-sjls-jul-171.pdf", "kind": "one", "question": "What is the defendant being accused of?", "expected": ["neglig"]}
+{"id": "article-wrong", "use": "try", "document": "samples/1487-1994-sjls-jul-171.pdf", "kind": "one", "question": "What did Lim Djoe Phing do wrong?", "expected": ["neglig|healthy tissue|tear|tore"]}
+{"id": "article-who", "use": "try", "document": "samples/1487-1994-sjls-jul-171.pdf", "kind": "one", "question": "Who is Pang Koi Fa?", "expected": ["mother|plaintiff"]}
+{"id": "article-death", "use": "try", "document": "samples/1487-1994-sjls-jul-171.pdf", "kind": "one", "question": "How did the daughter die?", "expected": ["operation|brain fluid|meningitis"]}
+{"id": "article-won", "use": "try", "document": "samples/1487-1994-sjls-jul-171.pdf", "kind": "one", "question": "Did the plaintiff win the case?", "expected": ["yes|won|succe|allowed"], "wrong": "did not (?:win|succeed)|dismissed the claim|lost the case"}
+{"id": "article-judge", "use": "try", "document": "samples/1487-1994-sjls-jul-171.pdf", "kind": "one", "question": "Who was the judge?", "expected": ["Amarjeet"]}
+{"id": "article-when", "use": "try", "document": "samples/1487-1994-sjls-jul-171.pdf", "kind": "one", "question": "When was the case decided?", "expected": ["1993"]}
+{"id": "article-about", "use": "try", "document": "samples/1487-1994-sjls-jul-171.pdf", "kind": "one", "question": "What is this case about?", "expected": ["nervous shock", "neglig"]}
+{"id": "article-author", "use": "try", "document": "samples/1487-1994-sjls-jul-171.pdf", "kind": "one", "question": "Who wrote this article?", "expected": ["Liu Hern Kuan"]}
+{"id": "article-children", "use": "try", "document": "samples/1487-1994-sjls-jul-171.pdf", "kind": "none", "question": "How many children does Lim Djoe Phing have?", "expected": []}
+{"id": "article-fee", "use": "try", "document": "samples/1487-1994-sjls-jul-171.pdf", "kind": "none", "question": "How much did the operation cost?", "expected": []}
+{"id": "took-defendant", "use": "measure", "document": "samples/[2005] SGHC 154.pdf", "kind": "one", "question": "Who is the defendant?", "expected": ["Took Leng How"]}
+{"id": "took-profession", "use": "measure", "document": "samples/[2005] SGHC 154.pdf", "kind": "one", "question": "What is Took Leng How's job?", "expected": ["pack"]}
+{"id": "took-nationality", "use": "measure", "document": "samples/[2005] SGHC 154.pdf", "kind": "one", "question": "What nationality is Took Leng How?", "expected": ["Malaysian"]}
+{"id": "took-accused-of", "use": "measure", "document": "samples/[2005] SGHC 154.pdf", "kind": "one", "question": "What is Took Leng How accused of?", "expected": ["murder"]}
+{"id": "took-victim", "use": "measure", "document": "samples/[2005] SGHC 154.pdf", "kind": "one", "question": "Who is the victim?", "expected": ["Huang Na"]}
+{"id": "took-victim-age", "use": "measure", "document": "samples/[2005] SGHC 154.pdf", "kind": "one", "question": "How old was Huang Na?", "expected": ["eight|\\b8\\b"]}
+{"id": "took-mother", "use": "measure", "document": "samples/[2005] SGHC 154.pdf", "kind": "one", "question": "Who is Huang Shuying?", "expected": ["mother"]}
+{"id": "took-judge", "use": "measure", "document": "samples/[2005] SGHC 154.pdf", "kind": "one", "question": "Who was the judge?", "expected": ["Lai Kew Chai"]}
+{"id": "took-when", "use": "measure", "document": "samples/[2005] SGHC 154.pdf", "kind": "one", "question": "When was the case decided?", "expected": ["26 August 2005|August 26, 2005"]}
+{"id": "took-verdict", "use": "measure", "document": "samples/[2005] SGHC 154.pdf", "kind": "one", "question": "Was he found guilty?", "expected": ["yes|guilty as charged|found (?:him )?guilty|convicted"], "wrong": "acquitted|\\bnot guilty|did not intend|cleared of|found innocent"}
+{"id": "took-sentence", "use": "measure", "document": "samples/[2005] SGHC 154.pdf", "kind": "one", "question": "What punishment did he get?", "expected": ["death"], "wrong": "life imprisonment|acquitted"}
+{"id": "took-lawyer", "use": "measure", "document": "samples/[2005] SGHC 154.pdf", "kind": "one", "question": "Who was the defence lawyer?", "expected": ["Subhas Anandan"]}
+{"id": "took-salary", "use": "measure", "document": "samples/[2005] SGHC 154.pdf", "kind": "none", "question": "How much did Took Leng How earn?", "expected": []}
+{"id": "took-religion", "use": "measure", "document": "samples/[2005] SGHC 154.pdf", "kind": "none", "question": "What religion is Took Leng How?", "expected": []}
+{"id": "chee-defendant", "use": "measure", "document": "samples/[2006] SGHC 9.pdf", "kind": "one", "question": "Who is the defendant?", "expected": ["Constance"]}
+{"id": "chee-accused-of", "use": "measure", "document": "samples/[2006] SGHC 9.pdf", "kind": "one", "question": "What is Constance Chee accused of?", "expected": ["kidnap", "death|homicide"]}
+{"id": "chee-victim", "use": "measure", "document": "samples/[2006] SGHC 9.pdf", "kind": "one", "question": "Who is the victim?", "expected": ["Sindee"]}
+{"id": "chee-victim-age", "use": "measure", "document": "samples/[2006] SGHC 9.pdf", "kind": "one", "question": "How old was the girl?", "expected": ["four|\\b4\\b"]}
+{"id": "chee-father", "use": "measure", "document": "samples/[2006] SGHC 9.pdf", "kind": "one", "question": "What does Neo Eng Tong do for a living?", "expected": ["rag and bone"]}
+{"id": "chee-father-who", "use": "measure", "document": "samples/[2006] SGHC 9.pdf", "kind": "one", "question": "Who is Neo Eng Tong?", "expected": ["father"]}
+{"id": "chee-judge", "use": "measure", "document": "samples/[2006] SGHC 9.pdf", "kind": "one", "question": "Who was the judge?", "expected": ["Rajah"]}
+{"id": "chee-when", "use": "measure", "document": "samples/[2006] SGHC 9.pdf", "kind": "one", "question": "When was the case decided?", "expected": ["24 January 2006|January 24, 2006"]}
+{"id": "chee-doctor", "use": "measure", "document": "samples/[2006] SGHC 9.pdf", "kind": "one", "question": "Who is Dr Stephen Phang?", "expected": ["psychiatrist"]}
+{"id": "chee-illness", "use": "measure", "document": "samples/[2006] SGHC 9.pdf", "kind": "one", "question": "What illness does the accused have?", "expected": ["schizophrenia"]}
+{"id": "chee-verdict", "use": "measure", "document": "samples/[2006] SGHC 9.pdf", "kind": "one", "question": "Was she found guilty?", "expected": ["yes|convict|found (?:her )?guilty|beyond (?:any )?reasonable doubt"], "wrong": "acquitted|\\bnot guilty|did not intend|cleared of|found innocent"}
+{"id": "chee-sentence", "use": "measure", "document": "samples/[2006] SGHC 9.pdf", "kind": "none", "question": "How many years in prison did she get?", "expected": []}
+{"id": "chee-school", "use": "measure", "document": "samples/[2006] SGHC 9.pdf", "kind": "none", "question": "Which school did the girl go to?", "expected": []}
+{"id": "tan-defendant", "use": "measure", "document": "samples/[2007] SGHC 77.pdf", "kind": "one", "question": "Who is the defendant?", "expected": ["Tan Chor Jin"]}
+{"id": "tan-accused-of", "use": "measure", "document": "samples/[2007] SGHC 77.pdf", "kind": "one", "question": "What is Tan Chor Jin accused of?", "expected": ["pistol|gun|firearm|Beretta|Arms Offences|\\barm\\b"]}
+{"id": "tan-nickname", "use": "measure", "document": "samples/[2007] SGHC 77.pdf", "kind": "one", "question": "What is the defendant's nickname?", "expected": ["One-eyed Dragon|Tony Kia"]}
+{"id": "tan-victim", "use": "measure", "document": "samples/[2007] SGHC 77.pdf", "kind": "one", "question": "Who is the victim?", "expected": ["Lim Hock Soon"]}
+{"id": "tan-judge", "use": "measure", "document": "samples/[2007] SGHC 77.pdf", "kind": "one", "question": "Who was the judge?", "expected": ["Tay Yong Kwang"]}
+{"id": "tan-when", "use": "measure", "document": "samples/[2007] SGHC 77.pdf", "kind": "one", "question": "When was the case decided?", "expected": ["22 May 2007|May 22, 2007"]}
+{"id": "tan-verdict", "use": "measure", "document": "samples/[2007] SGHC 77.pdf", "kind": "one", "question": "Was he found guilty?", "expected": ["yes|guilty as charged|found (?:him )?guilty|convicted"], "wrong": "acquitted|\\bnot guilty|did not intend|cleared of|found innocent"}
+{"id": "tan-sentence", "use": "measure", "document": "samples/[2007] SGHC 77.pdf", "kind": "one", "question": "What punishment did he get?", "expected": ["death"], "wrong": "life imprisonment|acquitted"}
+{"id": "tan-lawyer", "use": "measure", "document": "samples/[2007] SGHC 77.pdf", "kind": "one", "question": "Who was the lawyer of the accused?", "expected": ["himself|in person|no (?:legal|lawyer|counsel)|discharged|refused|without|did not (?:wish|have)|represented by counsel"]}
+{"id": "tan-where", "use": "measure", "document": "samples/[2007] SGHC 77.pdf", "kind": "one", "question": "Where did the shooting happen?", "expected": ["Serangoon"]}
+{"id": "tan-job", "use": "measure", "document": "samples/[2007] SGHC 77.pdf", "kind": "none", "question": "What was Lim Hock Soon's job?", "expected": []}
+{"id": "tan-daughter-name", "use": "measure", "document": "samples/[2007] SGHC 77.pdf", "kind": "none", "question": "Which school did his daughter go to?", "expected": []}
+{"id": "wong-defendant", "use": "measure", "document": "samples/[1972] SGCA 5.pdf", "kind": "one", "question": "Who are the defendants?", "expected": ["Mimi Wong|Wong Mimi", "Sim Woh Kum"]}
+{"id": "wong-profession", "use": "measure", "document": "samples/[1972] SGCA 5.pdf", "kind": "one", "question": "What was Mimi Wong's job?", "expected": ["waitress"]}
+{"id": "wong-accused-of", "use": "measure", "document": "samples/[1972] SGCA 5.pdf", "kind": "one", "question": "What were they accused of?", "expected": ["murder"]}
+{"id": "wong-victim", "use": "measure", "document": "samples/[1972] SGCA 5.pdf", "kind": "one", "question": "Who is the victim?", "expected": ["Watanabe"]}
+{"id": "wong-husband-job", "use": "measure", "document": "samples/[1972] SGCA 5.pdf", "kind": "one", "question": "What was Mr Watanabe's profession?", "expected": ["engineer"]}
+{"id": "wong-second", "use": "measure", "document": "samples/[1972] SGCA 5.pdf", "kind": "one", "question": "Who is Sim Woh Kum?", "expected": ["husband|second appellant"]}
+{"id": "wong-witness", "use": "measure", "document": "samples/[1972] SGCA 5.pdf", "kind": "one", "question": "Who is Chieko?", "expected": ["daughter"]}
+{"id": "wong-judge", "use": "measure", "document": "samples/[1972] SGCA 5.pdf", "kind": "one", "question": "Who were the judges?", "expected": ["Wee Chong Jin", "Chua", "Kulasekaram"]}
+{"id": "wong-when", "use": "measure", "document": "samples/[1972] SGCA 5.pdf", "kind": "one", "question": "When was the appeal decided?", "expected": ["22 July 1972|July 22, 1972"]}
+{"id": "wong-outcome", "use": "measure", "document": "samples/[1972] SGCA 5.pdf", "kind": "one", "question": "Did they win the appeal?", "expected": ["dismissed|\\bno\\b|not succe|unsuccess|did not win"], "wrong": "appeals? (?:was|were) (?:allowed|successful)|(?:won|succeeded in) (?:the|their) appeal|\\byes\\b"}
+{"id": "wong-salary", "use": "measure", "document": "samples/[1972] SGCA 5.pdf", "kind": "none", "question": "How much did Mimi Wong earn?", "expected": []}
+{"id": "wong-weapon-shop", "use": "measure", "document": "samples/[1972] SGCA 5.pdf", "kind": "none", "question": "Where was the knife bought?", "expected": []}
+{"id": "norvasc-what", "use": "measure", "document": "samples/fda-norvasc-2017.pdf", "kind": "one", "question": "What is this medicine for?", "expected": ["hypertension|high blood pressure", "angina|coronary"]}
+{"id": "norvasc-generic", "use": "measure", "document": "samples/fda-norvasc-2017.pdf", "kind": "one", "question": "What is the generic name of this medicine?", "expected": ["amlodipine"]}
+{"id": "norvasc-company", "use": "measure", "document": "samples/fda-norvasc-2017.pdf", "kind": "one", "question": "Which company makes this medicine?", "expected": ["Pfizer"]}
+{"id": "norvasc-class", "use": "measure", "document": "samples/fda-norvasc-2017.pdf", "kind": "one", "question": "What kind of drug is it?", "expected": ["calcium channel blocker"]}
+{"id": "norvasc-dose", "use": "measure", "document": "samples/fda-norvasc-2017.pdf", "kind": "one", "question": "How much should an adult take?", "expected": ["\\b5 ?mg"]}
+{"id": "norvasc-approved", "use": "measure", "document": "samples/fda-norvasc-2017.pdf", "kind": "one", "question": "When was it first approved?", "expected": ["1992"]}
+{"id": "norvasc-side-effect", "use": "measure", "document": "samples/fda-norvasc-2017.pdf", "kind": "one", "question": "What is the most common side effect?", "expected": ["edema|oedema|swelling"]}
+{"id": "norvasc-price", "use": "measure", "document": "samples/fda-norvasc-2017.pdf", "kind": "none", "question": "How much does it cost?", "expected": []}
+{"id": "norvasc-inventor", "use": "measure", "document": "samples/fda-norvasc-2017.pdf", "kind": "none", "question": "Who invented this medicine?", "expected": []}
+{"id": "dr-authors", "use": "measure", "document": "samples/plos-retinopathy-study-2020.pdf", "kind": "one", "question": "Who wrote this study?", "expected": ["Liu", "Sabanayagam"]}
+{"id": "dr-country", "use": "measure", "document": "samples/plos-retinopathy-study-2020.pdf", "kind": "one", "question": "Where was the study done?", "expected": ["Singapore"]}
+{"id": "dr-size", "use": "measure", "document": "samples/plos-retinopathy-study-2020.pdf", "kind": "one", "question": "How many people took part?", "expected": ["2,?189"]}
+{"id": "dr-about", "use": "measure", "document": "samples/plos-retinopathy-study-2020.pdf", "kind": "one", "question": "What is this study about?", "expected": ["retinopathy", "blood pressure|hypertension"]}
+{"id": "dr-journal", "use": "measure", "document": "samples/plos-retinopathy-study-2020.pdf", "kind": "one", "question": "Where was it published?", "expected": ["PLOS"]}
+{"id": "dr-when", "use": "measure", "document": "samples/plos-retinopathy-study-2020.pdf", "kind": "one", "question": "When was it published?", "expected": ["2020"]}
+{"id": "dr-finding", "use": "measure", "document": "samples/plos-retinopathy-study-2020.pdf", "kind": "one", "question": "What did they find out?", "expected": ["poor|untreated|higher|associat"]}
+{"id": "dr-funding", "use": "measure", "document": "samples/plos-retinopathy-study-2020.pdf", "kind": "one", "question": "Who paid for the study?", "expected": ["Medical Research Council"]}
+{"id": "dr-cost", "use": "measure", "document": "samples/plos-retinopathy-study-2020.pdf", "kind": "none", "question": "How much did the study cost?", "expected": []}
+{"id": "dr-drug", "use": "measure", "document": "samples/plos-retinopathy-study-2020.pdf", "kind": "none", "question": "Which brand of blood pressure medicine did they recommend?", "expected": []}
+{"id": "ler-defendants", "use": "confirm", "document": "samples/[2001] SGHC 361.pdf", "kind": "one", "question": "Who are the defendants?", "expected": ["Anthony Ler", "\\bZ\\b"]}
+{"id": "ler-victim", "use": "confirm", "document": "samples/[2001] SGHC 361.pdf", "kind": "one", "question": "Who is the victim?", "expected": ["Annie Leong"]}
+{"id": "ler-relation", "use": "confirm", "document": "samples/[2001] SGHC 361.pdf", "kind": "one", "question": "How was Anthony Ler related to the victim?", "expected": ["husband"]}
+{"id": "ler-accused-of", "use": "confirm", "document": "samples/[2001] SGHC 361.pdf", "kind": "one", "question": "What is Anthony Ler accused of?", "expected": ["murder|abet|instigat"]}
+{"id": "ler-judge", "use": "confirm", "document": "samples/[2001] SGHC 361.pdf", "kind": "one", "question": "Who was the judge?", "expected": ["Tay Yong Kwang"]}
+{"id": "ler-when", "use": "confirm", "document": "samples/[2001] SGHC 361.pdf", "kind": "one", "question": "When was the case decided?", "expected": ["5 December 2001|December 5, 2001"]}
+{"id": "ler-verdict", "use": "confirm", "document": "samples/[2001] SGHC 361.pdf", "kind": "one", "question": "Was Anthony Ler found guilty?", "expected": ["yes|guilty as charged|convict|found (?:him )?guilty"], "wrong": "acquitted|\\bnot guilty|did not intend|cleared of|found innocent"}
+{"id": "ler-sentence", "use": "confirm", "document": "samples/[2001] SGHC 361.pdf", "kind": "one", "question": "What punishment did Anthony Ler get?", "expected": ["death"], "wrong": "life imprisonment|acquitted"}
+{"id": "ler-age", "use": "confirm", "document": "samples/[2001] SGHC 361.pdf", "kind": "one", "question": "How old was the boy?", "expected": ["\\b15\\b|fifteen"]}
+{"id": "ler-religion", "use": "confirm", "document": "samples/[2001] SGHC 361.pdf", "kind": "none", "question": "What religion is Anthony Ler?", "expected": []}
+{"id": "kamil-defendants", "use": "confirm", "document": "samples/[2001] SGHC 357.pdf", "kind": "one", "question": "Who are the defendants?", "expected": ["Wan Kamil", "Ibrahim", "Rosli"]}
+{"id": "kamil-victim", "use": "confirm", "document": "samples/[2001] SGHC 357.pdf", "kind": "one", "question": "Who is the victim?", "expected": ["Koh Ngiap Yong"]}
+{"id": "kamil-victim-job", "use": "confirm", "document": "samples/[2001] SGHC 357.pdf", "kind": "one", "question": "What was the victim's job?", "expected": ["taxi"]}
+{"id": "kamil-accused-of", "use": "confirm", "document": "samples/[2001] SGHC 357.pdf", "kind": "one", "question": "What are they accused of?", "expected": ["murder"]}
+{"id": "kamil-judge", "use": "confirm", "document": "samples/[2001] SGHC 357.pdf", "kind": "one", "question": "Who was the judge?", "expected": ["Rubin"]}
+{"id": "kamil-when", "use": "confirm", "document": "samples/[2001] SGHC 357.pdf", "kind": "one", "question": "When was the case decided?", "expected": ["28 November 2001|November 28, 2001"]}
+{"id": "kamil-verdict", "use": "confirm", "document": "samples/[2001] SGHC 357.pdf", "kind": "one", "question": "Were they found guilty?", "expected": ["yes|guilty as charged|convict|found (?:them |all three )?(?:of them )?guilty"], "wrong": "acquitted|\\bnot guilty|did not intend|cleared of|found innocent"}
+{"id": "kamil-wife-job", "use": "confirm", "document": "samples/[2001] SGHC 357.pdf", "kind": "none", "question": "What does the victim's wife do for a living?", "expected": []}
+{"id": "metformin-what", "use": "confirm", "document": "samples/fda-glucophage-2018.pdf", "kind": "one", "question": "What is this medicine for?", "expected": ["type 2 diabetes"]}
+{"id": "metformin-generic", "use": "confirm", "document": "samples/fda-glucophage-2018.pdf", "kind": "one", "question": "What is the generic name of this medicine?", "expected": ["metformin"]}
+{"id": "metformin-company", "use": "confirm", "document": "samples/fda-glucophage-2018.pdf", "kind": "one", "question": "Which company sells this medicine?", "expected": ["Bristol"]}
+{"id": "metformin-approved", "use": "confirm", "document": "samples/fda-glucophage-2018.pdf", "kind": "one", "question": "When was it first approved?", "expected": ["1995"]}
+{"id": "metformin-class", "use": "confirm", "document": "samples/fda-glucophage-2018.pdf", "kind": "one", "question": "What kind of drug is it?", "expected": ["biguanide"]}
+{"id": "metformin-risk", "use": "confirm", "document": "samples/fda-glucophage-2018.pdf", "kind": "one", "question": "What is the most serious risk?", "expected": ["lactic acidosis"]}
+{"id": "metformin-price", "use": "confirm", "document": "samples/fda-glucophage-2018.pdf", "kind": "none", "question": "How much does it cost?", "expected": []}
+{"id": "tb-about", "use": "confirm", "document": "samples/cdc-latent-tb-2020.pdf", "kind": "one", "question": "What is this document about?", "expected": ["tuberculosis"]}
+{"id": "tb-publisher", "use": "confirm", "document": "samples/cdc-latent-tb-2020.pdf", "kind": "one", "question": "Who published it?", "expected": ["Centers for Disease Control|\\bCDC\\b"]}
+{"id": "tb-when", "use": "confirm", "document": "samples/cdc-latent-tb-2020.pdf", "kind": "one", "question": "When was it published?", "expected": ["2020"]}
+{"id": "tb-recommend", "use": "confirm", "document": "samples/cdc-latent-tb-2020.pdf", "kind": "one", "question": "Which medicines does it recommend?", "expected": ["isoniazid|rifa"]}
+{"id": "tb-cost", "use": "confirm", "document": "samples/cdc-latent-tb-2020.pdf", "kind": "none", "question": "How much does the treatment cost?", "expected": []}

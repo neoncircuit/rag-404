@@ -50,6 +50,8 @@ What negligent act did the defendant commit during the operation on 6 June 1985?
 
 > "The app searched 118 pieces of the article, gave the best five to the model, and shows them with page and score. So a lawyer can check the answer instead of trusting it."
 
+- **If they ask about the last source**, "overview written by the AI": the model wrote it once when the article was added, so that it knows who is who. It is no quote, and the page says so.
+
 ### 2. A question the document cannot answer (45 seconds)
 
 Ask:
@@ -140,7 +142,8 @@ Switch Wi-Fi on again.
 ## Known limits, if they ask
 
 - **Broad questions are weak.** Correctness for analytical questions is about 2 of 5. Do not offer "ask it anything".
-- **Do not improvise with "Who was the plaintiff?"** The answer leaves out the name, or says that it is not given.
+- **Who, what and when work since 2026-12-31**, also right after a summary: "What is Lim Djoe Phing's profession?", "Who is the plaintiff?", "What is the defendant being accused of?", "Did the plaintiff win?".
+- **Do not ask about the document as a thing**, such as "Who wrote this article?". The search finds no passage, so the app refuses.
 - **Do not ask question 1 again later in the same chat.** In 2 of 20 tries the app then said that the article does not tell. Start a new chat for it.
 - **Court cases with several accused: do not improvise with "Who did it?"** Asked who stabbed the taxi driver in the Wan Kamil case, the app blamed the wrong man in some of 20 tries. With the full title and "which of the accused" it was right every time.
 - **One article and 19 questions** are a small test. It shows direction, not proof.
@@ -166,3 +169,4 @@ On 2026-12-25 with `qwen2.5:7b`, through the API of the real app:
 - After the page got its sidebar (`p5-web-chats`, 2026-12-27) all steps were walked once more in Chromium on the real model, on a 1366 pixel wide page: every step as described, no other host asked.
 - Repeated on 2026-12-28 after the documents were marked in the text given to the model (`p2-document-marks`), through the API, Domain **Legal**: 20 complete chats with questions 1 to 3, all 80 answers as described above, and question 5 ten times with each setup, 20 of 20 right. Question 1 asked a second time at the end of the chat was right 18 of 20 times; twice the app said that the article does not tell. The false sum never came back.
 - Repeated on 2026-12-29 with named cases on and off (`p2-named-documents`), through the API, Domain **Legal**: 10 complete chats each way, all 80 answers as described above, and question 5 five times with each setup each way, 20 of 20 right. The article is not a court case, so the feature does nothing in this demo.
+- Repeated on 2026-12-31 with the overview of a document switched on (`p2-document-overview`), in a real `make demo`, Domain **Legal**: after a summary of 133 seconds, five first questions (profession, plaintiff, defendant, accusation, who won) in 5 chats, 25 of 25 right. Three chats with questions 1 to 3, 12 of 12 as described above, and question 5 twice with each setup, 4 of 4 right.

@@ -25,9 +25,10 @@ def test_numbered_context_has_only_number_and_text() -> None:
     assert Retriever.format_context(found, numbered=True) == f"[1]\n{text}\n\n---\n\n[2]\n{text}"
 
 
+@pytest.mark.parametrize("overview_calls", [0, pytest.param(2, marks=pytest.mark.shipped_overview)])
 @pytest.mark.parametrize("history", [None, HISTORY])
-def test_no_prompt_names_the_uploaded_file(tmp_path: Path, history: list[dict] | None) -> None:
-    """Both question paths and the summary, for a document stored the way the web app stores it."""
+def test_no_prompt_names_the_uploaded_file(tmp_path: Path, history: list[dict] | None, overview_calls: int) -> None:
+    """Both question paths, the summary and the overview, for a document stored the way the web app stores it."""
     # Arrange
     llm = MagicMock(model_name="fake", context_size=4096)
     llm.generate.return_value = ANSWER
@@ -48,7 +49,7 @@ def test_no_prompt_names_the_uploaded_file(tmp_path: Path, history: list[dict] |
 
     # Assert
     prompts = [call.args[0] for call in llm.generate.call_args_list + llm.generate_stream.call_args_list]
-    assert sum("broke a duty of care" in prompt for prompt in prompts) == 3
+    assert sum("broke a duty of care" in prompt for prompt in prompts) == 3 + overview_calls
     for hidden in (upload.name, str(tmp_path), UPLOAD_NAME):
         assert all(hidden not in prompt for prompt in prompts)
     assert response.sources[0].chunk.metadata["filename"] == UPLOAD_NAME  # The page still shows it

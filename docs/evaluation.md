@@ -449,3 +449,38 @@ The legal golden set is verified. The medical golden set is planned for a later 
 - **LLM-as-a-Judge** - Zheng, L. et al. (2023). *Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena.* NeurIPS 2023. [arXiv:2306.05685](https://arxiv.org/abs/2306.05685)
 - **Faithfulness in RAG** - Shuster, K. et al. (2021). *Retrieval Augmentation Reduces Hallucination in Conversation.* EMNLP 2021. [arXiv:2104.07567](https://arxiv.org/abs/2104.07567)
 - **Evaluation Metrics for IR** - Manning, C.D. et al. (2008). *Introduction to Information Retrieval.* Cambridge University Press. [Book](https://nlp.stanford.edu/IR-book/)
+
+## First Questions About a Document
+
+`data/eval/overview_questions.jsonl` has 114 questions that people ask first, such as "Who is the defendant?" or "Who made this medicine?". Each document is alone in its store. 18 questions have no answer in the document. It measures `advanced_rag.document_overview` (`docs/architecture.md`, Overview of a document).
+
+```mermaid
+flowchart LR
+    T[14 try questions on the law article] --> A[Adjust the wording] --> M[70 measure questions on 6 documents]
+    M -->|false outcome found by reading| F[Outcome only as a checked quote] --> C[30 new confirm questions on 4 other documents]
+```
+
+Measure it (needs Ollama and the real documents; run inside `apps/backend-py/`; without `--overview` for the comparison; `--use measure` is the default):
+
+```bash
+python scripts/eval_overviews.py --use confirm --overview
+```
+
+### Result (2026-12-30, `qwen2.5:7b`, `basic`, three runs)
+
+| Questions | Overview | Right | Said that there is no answer | Seconds to add a document | MLflow run |
+|---|---|---|---|---|---|
+| `confirm` | off | 16, 16, 17 of 26 | 4, 4, 4 of 4 | 17.1 | `abf8f32c8de0428a8f796030a5716809` |
+| `confirm` | on | 24, 24, 24 of 26 | 4, 4, 4 of 4 | 25.7 | `30935b2baed4472484ace3b25a5bb7fd` |
+| `measure` | off | 25, 25, 26 of 58 | 12, 12, 12 of 12 | 3.4 | `47dec5d3f4454a30a196d2c9bdfb5a71` |
+| `measure` | on | 44, 44, 44 of 58 | 12, 12, 12 of 12 | 16.4 | `13c1530588fc47c59938b371a35db3f4` |
+| `try` | off | 6, 6, 6 of 12 | 2, 2, 2 of 2 | 21.3 | `ba0c1ade91534ea1bf20ce0155793438` |
+| `try` | on | 11, 11, 11 of 12 | 2, 2, 2 of 2 | 17.9 | `3838aa8aa9bb49d687b87ef3214a15a4` |
+
+- Answers took about as long as without it. Adding a document takes about 9 to 13 seconds longer; the times also contain loading a model, so the two `try` rows cannot be compared.
+- `measure` is no clean result, because the change to the outcome came from reading its first answers. `confirm` was written after the change was decided and before any of its answers was seen.
+- No answer to a question about a verdict or sentence gave a false outcome, in any run. The overviews were also read by hand. One had said that a judge found no intent, about a person who was convicted; since then only a quote is kept. The other lines can be wrong: one overview says that a woman "lived with" her husband since 1963 and, one line later, that he lived apart from her since then. Only the second is true.
+- Still not answered: 5 of the 58 `measure` questions and 1 of the 12 `try` questions find no passage, such as "How many people took part?" or "Who wrote this article?". The app then refuses, also with an overview.
+- One answer got worse: the drug class of metformin.
+- Switched on by default on 2026-12-31 after these runs.
+- The author of the feature wrote the questions, and nobody else has checked them. Not measured: the setup `full`, several documents in one store, llama.cpp, other models.

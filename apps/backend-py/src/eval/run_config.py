@@ -56,7 +56,10 @@ def _config_switches() -> dict[str, bool]:
     return {
         **switches,
         "footnote_detection": bool(pdf.get("footnote_detection", False)),
-        **{key: bool((advanced.get(key) or {}).get("enabled", False)) for key in ("document_marks", "named_documents")},
+        **{
+            key: bool((advanced.get(key) or {}).get("enabled", False))
+            for key in ("document_marks", "named_documents", "document_overview")
+        },
     }
 
 

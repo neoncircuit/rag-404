@@ -27,7 +27,7 @@ function isSource(value: unknown): value is Source {
     typeof value.score === "number" &&
     isString(value.snippet) &&
     (value.ocr_backend === null || isString(value.ocr_backend)) &&
-    (value.region === null || value.region === "footnote")
+    (value.region === null || value.region === "footnote" || value.region === "overview")
   );
 }
 

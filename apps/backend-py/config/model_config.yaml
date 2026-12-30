@@ -95,6 +95,11 @@ advanced_rag:
   named_documents:
     enabled: true  # a question that names a stored court case is answered from that judgment only
 
+  document_overview:
+    enabled: true  # write an overview (who, what, when) when a document is added, and give it to every question
+    max_tokens: 400  # longest overview
+    max_documents: 2  # overviews in one prompt; those of the documents with the best passages
+
   query_rewriting:
     enabled: true
     max_history_turns: 4

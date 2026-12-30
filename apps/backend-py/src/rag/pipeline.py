@@ -20,6 +20,7 @@ from src.rag.context_assembler import ContextAssembler
 from src.rag.document_guard import removal_notes
 from src.rag.document_marks import DocumentMarks
 from src.rag.document_names import DocumentNames
+from src.rag.document_overview import DocumentOverviews
 from src.rag.document_types import DocumentTyper
 from src.rag.hyde import HyDETransformer
 from src.rag.ingestion import DocumentLoader
@@ -131,6 +132,7 @@ class RAGPipeline:
         self._content_validator = ContentValidator(audit_logger=self._security_logger)
         self._retrieval_filter = RetrievalSecurityFilter(self._sanitizer, audit_logger=self._security_logger)
         self._context_assembler = ContextAssembler()
+        self._overviews = DocumentOverviews(llm_client, self._vectorstore, self._retrieval_filter)
         self._names = DocumentNames(self._vectorstore)
         self._marks = DocumentMarks(self._vectorstore, self._retrieval_filter, document_names=self._names)
         self._output_validator = OutputValidator(audit_logger=self._security_logger)
@@ -178,7 +180,8 @@ class RAGPipeline:
         Returns:
             List of Chunk objects.
         """
-        if self._chunk_strategy == "characters":
+        strategy = self._chunk_strategy
+        if strategy == "characters":
             return self._chunker.chunk_by_characters(
                 text,
                 chunk_size=chunk_size,
@@ -186,22 +189,14 @@ class RAGPipeline:
                 document_id=document_id,
                 metadata=metadata,
             )
-        elif self._chunk_strategy == "sentences":
-            return self._chunker.chunk_by_sentences(
-                text,
-                chunk_size=chunk_size,
-                overlap=max(1, overlap // 50),
-                document_id=document_id,
-                metadata=metadata,
-            )
-        elif self._chunk_strategy == "paragraphs":
+        elif strategy == "paragraphs":
             return self._chunker.chunk_by_paragraphs(
                 text,
                 max_chunk_size=chunk_size,
                 document_id=document_id,
                 metadata=metadata,
             )
-        elif self._chunk_strategy == "tokens":
+        elif strategy == "tokens":
             return self._chunker.chunk_by_tokens(
                 text,
                 chunk_size=chunk_size,
@@ -209,7 +204,7 @@ class RAGPipeline:
                 document_id=document_id,
                 metadata=metadata,
             )
-        elif self._chunk_strategy == "recursive":
+        elif strategy == "recursive":
             return self._chunker.chunk_recursive(
                 text,
                 chunk_size=chunk_size,
@@ -217,7 +212,7 @@ class RAGPipeline:
                 document_id=document_id,
                 metadata=metadata,
             )
-        elif self._chunk_strategy == "semantic":
+        elif strategy == "semantic":
             return self._chunker.chunk_semantic(
                 text,
                 chunk_size=chunk_size,
@@ -225,15 +220,15 @@ class RAGPipeline:
                 document_id=document_id,
                 metadata=metadata,
             )
-        else:
-            logger.warning(f"Unknown chunk strategy '{self._chunk_strategy}' — falling back to sentences")
-            return self._chunker.chunk_by_sentences(
-                text,
-                chunk_size=chunk_size,
-                overlap=max(1, overlap // 50),
-                document_id=document_id,
-                metadata=metadata,
-            )
+        if strategy != "sentences":
+            logger.warning(f"Unknown chunk strategy '{strategy}' — falling back to sentences")
+        return self._chunker.chunk_by_sentences(
+            text,
+            chunk_size=chunk_size,
+            overlap=max(1, overlap // 50),
+            document_id=document_id,
+            metadata=metadata,
+        )
 
     def ingest(
         self,
@@ -313,7 +308,7 @@ class RAGPipeline:
             texts = [chunk.content for chunk in all_chunks]
             embeddings = self._embedding.embed_documents(texts)
 
-            all_chunks = self._typer.label(documents, all_chunks, self._vectorstore)
+            all_chunks = self._overviews.label(self._typer.label(documents, all_chunks, self._vectorstore))
             # Store only after new embeddings succeeded, replacing earlier copies
             for document_id in {chunk.document_id for chunk in all_chunks}:
                 self._vectorstore.delete_by_document_id(document_id)
@@ -426,6 +421,7 @@ class RAGPipeline:
                     usage=self._llm.usage(),
                 )
 
+            results = self._overviews.add(results)
             prompt, context, notes = self._build_prompt(
                 question, results, search_query, system_prompt, history, max_tokens, use_citations
             )
@@ -602,6 +598,7 @@ class RAGPipeline:
                 yield from stream.refuse("low_confidence", evidence_refusal(document_types), start)
                 return
 
+            results = self._overviews.add(results)
             # Expose sources for UI before tokens start flowing
             stream.set_sources(results)
 

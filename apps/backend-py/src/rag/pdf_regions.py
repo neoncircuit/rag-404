@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from src.rag.ingestion import Document
 
 FOOTNOTE = "footnote"
+OVERVIEW = "overview"  # Not a part of the document: written by the model, see document_overview.py
 
 # Footnotes are usually 80% of the body size
 SMALL_SHARE = 0.9
@@ -107,15 +108,17 @@ def split_footnotes(file_path: str) -> dict[int, tuple[str, str]]:
 
 def label_region(text: str, metadata: dict[str, Any]) -> str:
     """
-    Tell the model when a text is a footnote.
+    Tell the model when a text is a footnote or an overview.
 
     Args:
         text: Text of a chunk.
         metadata: Metadata of the chunk.
 
     Returns:
-        The text, for a footnote with a line before it.
+        The text, for a footnote or an overview with a line before it.
     """
+    if metadata.get("region") == OVERVIEW:
+        return f"[Overview of the document, written by an AI. If a passage says otherwise, trust the passage.]\n{text}"
     if metadata.get("region") != FOOTNOTE:
         return text
     page = metadata.get("page")

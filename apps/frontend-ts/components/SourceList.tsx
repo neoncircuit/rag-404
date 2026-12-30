@@ -1,4 +1,4 @@
-import type { Source } from "../lib/api-types";
+import { OVERVIEW_LABEL, type Source } from "../lib/api-types";
 
 /** Properties of {@link SourceList}. */
 export interface SourceListProps {
@@ -6,6 +6,7 @@ export interface SourceListProps {
 }
 
 function describe({ filename, page, score, ocr_backend, region }: Source): string {
+  if (region === "overview") return `${filename} · ${OVERVIEW_LABEL}`;
   const parts = [filename, page === null ? "" : `page ${page}`, region ?? "", `score ${score.toFixed(2)}`, ocr_backend ? "OCR" : ""];
   return parts.filter((part) => part !== "").join(" · ");
 }
@@ -20,6 +21,7 @@ export function SourceList({ sources }: SourceListProps) {
           <summary className="cursor-pointer text-muted">
             <span className="text-accent">[{source.index}]</span> {describe(source)}
           </summary>
+          {source.region === "overview" && <p className="mt-1 text-warn-text">Not a quote. Check it against the document.</p>}
           <p className="mt-1 border-l-2 border-line pl-3 whitespace-pre-wrap text-muted">{source.snippet}</p>
         </details>
       ))}
