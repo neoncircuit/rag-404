@@ -58,7 +58,7 @@ How the goal was met:
 - Planned: 3 tasks when the sprint opened
 - Completed: 9 tasks, all of them added during the sprint
 - Completion: 9 of 13 listed tasks (69%), 0 of the 3 planned ones
-- Carried over to: the next sprint (`p3-readme-recording`, `p3-backup-recording`, `p4-deck`, `p2-better-summaries`, in `tasks/todo.md` until it opens)
+- Carried over to: `sprint-007` (`p3-readme-recording`, `p3-backup-recording`, `p4-deck`, `p2-better-summaries`)
 
 ## Scope Changes
 

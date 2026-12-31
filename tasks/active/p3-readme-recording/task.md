@@ -1,6 +1,6 @@
 # Task: Show a recording of the app in the README
 
-**Sprint:** `sprint-006`
+**Sprint:** `sprint-007`
 **Created:** 2026-12-28
 
 ## Goal

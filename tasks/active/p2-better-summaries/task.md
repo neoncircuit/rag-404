@@ -1,6 +1,6 @@
 # Task: Summaries that keep cited cases apart and get names and years right
 
-**Sprint:** `sprint-006`
+**Sprint:** `sprint-007`
 **Created:** 2026-12-30
 
 ## Goal
