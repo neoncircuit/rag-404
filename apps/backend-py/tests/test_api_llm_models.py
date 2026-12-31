@@ -10,6 +10,7 @@ import pytest
 from api import llm_models
 from api import services as services_module
 from api.services import PipelineServices
+from config import get_model_config
 from src.handlers.error_handler import ModelLoadError, OllamaConnectionError
 
 OLLAMA = {"backend": "ollama", "ollama": {"host": "http://o", "default_model": "mistral"}}
@@ -81,8 +82,16 @@ def test_lists_models_that_can_answer(use) -> None:
     services = use(FakeOllama(["mistral:latest", "nomic-embed-text:latest"]), OLLAMA)
     assert services.list_models() == {
         "current": "mistral:latest",
-        "models": [{"name": "mistral:latest", "size_gb": 4.4}],
+        "models": [{"name": "mistral:latest", "size_gb": 4.4, "tested": False}],
     }
+
+
+def test_models_that_were_tested_are_marked(use) -> None:
+    """The page warns about the others."""
+    client = FakeOllama(["mistral:latest", "qwen2.5:7b"])
+    services = use(client, {**OLLAMA, "web": {"tested_models": ["qwen2.5:7b"]}})
+    assert [entry["tested"] for entry in services.list_models()["models"]] == [False, True]
+    assert get_model_config()["web"]["tested_models"] == ["qwen2.5:7b"]
 
 
 def test_switching_keeps_the_pipeline(use) -> None:
@@ -141,7 +150,7 @@ def test_llama_cpp_frees_the_old_model_first(use, llama_config: dict) -> None:
     reply = services.list_models()
     assert reply["current"] == "two"
     assert [entry["name"] for entry in reply["models"]] == ["broken", "one", "two"]
-    assert all(set(entry) == {"name", "size_gb"} for entry in reply["models"])
+    assert all(set(entry) == {"name", "size_gb", "tested"} for entry in reply["models"])
 
 
 def test_llama_cpp_goes_back_when_the_new_model_fails(use, llama_config: dict) -> None:

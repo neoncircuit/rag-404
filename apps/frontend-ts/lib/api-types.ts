@@ -89,5 +89,7 @@ export type ChatEvent =
       latency_ms: number;
       /** Null if the model was not asked or gave no counts. */
       usage: TokenUsage | null;
+      /** Model that wrote the text. Null for a refusal. */
+      model: string | null;
     }
   | { type: "error"; code: string; message: string };

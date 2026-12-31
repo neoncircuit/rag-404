@@ -1,16 +1,13 @@
 import type { ReactNode } from "react";
 import { type ApiSettings, type ApiStatus, RANGE_NAMES, type RangeName } from "../lib/api";
 import type { ChangedSettings } from "../lib/use-choices";
-import type { UseJobResult } from "../lib/use-job";
 import { ActionButton } from "./ActionButton";
-import { ModelChoice } from "./ModelChoice";
 
 /** Properties of {@link Settings}. */
 export interface SettingsProps {
   ranges: ApiSettings["ranges"];
   changed: ChangedSettings;
   status: ApiStatus | null | undefined;
-  jobs: UseJobResult;
   onChange: (changed: ChangedSettings) => void;
   /** Choices that are not sent as numbers, shown first. */
   children?: ReactNode;
@@ -30,8 +27,8 @@ function describeMemory(status: ApiStatus | null | undefined): string {
   return parts.join(" · ");
 }
 
-/** Part of the side panel for the model and the number settings. They last until the page is closed. */
-export function Settings({ ranges, changed, status, jobs, onChange, children }: SettingsProps) {
+/** Part of the side panel for the settings of the answers and the look. They last until the page is closed. */
+export function Settings({ ranges, changed, status, onChange, children }: SettingsProps) {
   const memory = describeMemory(status);
   const change = (name: RangeName, value: number) => {
     const { [name]: _old, ...others } = changed;
@@ -42,7 +39,6 @@ export function Settings({ ranges, changed, status, jobs, onChange, children }: 
     <section aria-label="Settings" className="space-y-4 py-4 text-sm wrap-anywhere">
       <h2 className="font-medium">Settings</h2>
       {children}
-      <ModelChoice jobs={jobs} used={status?.model ?? null} />
       {memory && <p className="text-muted">{memory}</p>}
       <div className="grid gap-x-8 gap-y-4 sm:max-lg:grid-cols-2">
         {RANGE_NAMES.map((name) => {

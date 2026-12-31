@@ -75,11 +75,14 @@ test.describe("with another tab", () => {
 });
 
 test("changes the model and a setting with the keyboard", async ({ page }) => {
-  await page.getByRole("button", { name: "Settings" }).press("Enter");
-  await page.getByLabel("Model", { exact: true }).selectOption("llama3.2:3b");
-  await page.getByRole("button", { name: "Use this model" }).press("Enter");
-  await expect(page.getByText(/^llama3.2:3b is used now/)).toBeVisible();
+  await page.getByRole("button", { name: "Model: qwen2.5:7b" }).press("Enter");
+  await page.keyboard.press("Tab"); // qwen2.5:7b, which is in use
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Model: llama3.2:3b" })).toBeFocused();
+  await expect(page.getByText(/^llama3.2:3b was not tested/)).toBeVisible();
   await expect(page.getByText(/^llama3.2:3b · 4 chunks/)).toBeVisible();
+  await page.getByRole("button", { name: "Settings" }).press("Enter");
   await page.getByLabel("Temperature").press("ArrowRight");
   await page.getByLabel("Text parts per question").press("ArrowRight"); // Already at its highest value
   const chat = page.waitForRequest("**/api/chat");
@@ -87,6 +90,7 @@ test("changes the model and a setting with the keyboard", async ({ page }) => {
   await page.keyboard.press("Enter");
   expect((await chat).postDataJSON().settings).toEqual({ domain: "default", refuse_injection: false, temperature: 0.3 });
   await expect(page.getByText("Answer to Why?")).toBeVisible();
+  await expect(page.getByText("Written by llama3.2:3b · 2.3 s")).toBeVisible();
 });
 
 test("menu, collections and settings fit a 360 pixel wide page in all schemes", async ({ page }) => {
@@ -101,9 +105,12 @@ test("menu, collections and settings fit a 360 pixel wide page in all schemes", 
   await page.getByRole("button", { name: "Delete collection" }).click();
   await fitsInAllSchemes(page);
   await page.getByRole("button", { name: "Settings" }).click();
-  await expect(page.getByLabel("Model", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Temperature")).toBeVisible();
   await fitsInAllSchemes(page);
   await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Model: qwen2.5:7b" }).click();
+  await expect(page.getByRole("group", { name: "Models" })).toBeInViewport({ ratio: 1 });
+  await fitsInAllSchemes(page);
   await page.getByLabel("Question", { exact: true }).fill(LONG);
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByText(`Answer to ${LONG}`)).toBeVisible();

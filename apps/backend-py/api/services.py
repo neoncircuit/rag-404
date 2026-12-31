@@ -119,9 +119,13 @@ class PipelineServices:
         loaded = self._llm.model_name if self._llm else None
         current = loaded or self._model or default_model(config)
         found = find_model(models, current)
+        tested = config.get("web", {}).get("tested_models") or []
         return {
             "current": found["name"] if found else current,
-            "models": [{"name": entry["name"], "size_gb": entry["size_gb"]} for entry in models],
+            "models": [
+                {"name": entry["name"], "size_gb": entry["size_gb"], "tested": entry["name"] in tested}
+                for entry in models
+            ],
         }
 
     def switch_model(self, name: str) -> bool:

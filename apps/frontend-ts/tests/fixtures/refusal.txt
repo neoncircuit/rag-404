@@ -5,5 +5,5 @@ event: token
 data: {"text": "I don't have enough confidence."}
 
 event: done
-data: {"refusal": "low_confidence", "validation": {"passed": true, "warnings": []}, "latency_ms": 0, "usage": null}
+data: {"refusal": "low_confidence", "validation": {"passed": true, "warnings": []}, "latency_ms": 0, "usage": null, "model": null}
 

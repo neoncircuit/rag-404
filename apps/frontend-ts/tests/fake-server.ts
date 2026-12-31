@@ -8,8 +8,8 @@ export const fixture = (name: string) => readFileSync(`tests/fixtures/${name}`, 
 /** One event in the format of `format_event` in apps/backend-py/api/events.py. */
 export const wire = (name: string, data: unknown) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
 export const token = (text: string) => wire("token", { text });
-export const done = (validation = { passed: true, warnings: [] as string[] }) =>
-  wire("done", { refusal: null, validation, latency_ms: 1 });
+export const done = (validation = { passed: true, warnings: [] as string[] }, model: string | null = null) =>
+  wire("done", { refusal: null, validation, latency_ms: 1, model });
 
 /** A chat reply that the test writes piece by piece. */
 export function openReply() {
@@ -40,7 +40,7 @@ export const savedEvals = (url: string) => Response.json(EVALS[url.split("/")[3]
 /** Collections and models kept in memory, like the server does. */
 function library() {
   const state = { current: "default", collections: ["default", "work"], model: "qwen2.5:7b" };
-  const models = [{ name: "llama3.2:3b", size_gb: 1.88 }, { name: "qwen2.5:7b", size_gb: 4.36 }];
+  const models = [{ name: "llama3.2:3b", size_gb: 1.88, tested: false }, { name: "qwen2.5:7b", size_gb: 4.36, tested: true }];
   const list = () => Response.json({ current: state.current, collections: state.collections });
   return (method: string, url: string, body: BodyInit | null | undefined): Response => {
     const name = body ? String(JSON.parse(String(body)).name) : decodeURIComponent(url.split("/")[3] ?? "");

@@ -36,10 +36,11 @@ function describeWait({ summaryOf, progress, sources }: Exchange): string {
 
 /** One question or summary with its answer, sources and warnings. */
 export function Answer({ exchange, heading, title, canAsk, onAskAgain }: AnswerProps) {
-  const { question, summaryOf, types, answer, sources, state, refusal, validation, latencyMs, usage, error } = exchange;
+  const { question, summaryOf, types, answer, sources, state, refusal, validation, latencyMs, usage, model, error } = exchange;
   const what = summaryOf ? "summary" : "answer";
   const safetyWarning = `Safety warning. ${summaryOf ? "Check this summary against the document." : "Check this answer against the sources."}`;
   const takenAlong = validation?.passed === false ? safetyWarning : undefined;
+  const time = heading ? null : latencyMs;
   return (
     <article className="space-y-3 wrap-anywhere">
       {title ?? <h2 className={`rounded-look border border-line bg-surface px-3 py-2 font-medium whitespace-pre-wrap ${heading ? "" : "ml-auto w-fit max-w-[85%]"}`}>{heading ?? question}</h2>}
@@ -84,13 +85,14 @@ export function Answer({ exchange, heading, title, canAsk, onAskAgain }: AnswerP
         </div>
       )}
       {state === "done" && answer !== "" && (
-        <div className="flex flex-wrap gap-2">
-          <CopyAnswer text={answer} sources={sources} warning={takenAlong} />
+        <div className="flex flex-wrap items-center gap-2">
+          <CopyAnswer text={answer} sources={sources} warning={takenAlong} model={model} />
           <ReadAloud text={answer} warning={takenAlong} />
+          {model && <p className="text-sm text-muted">Written by {model}{time !== null && ` · ${(time / 1000).toFixed(1)} s`}</p>}
         </div>
       )}
       {sources.length > 0 && <SourceList sources={sources} />}
-      {usage && <AnswerMetrics usage={usage} latencyMs={heading ? null : latencyMs} />}
+      {usage && <AnswerMetrics usage={usage} latencyMs={model ? null : time} />}
     </article>
   );
 }

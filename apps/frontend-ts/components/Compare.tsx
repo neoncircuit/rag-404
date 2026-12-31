@@ -20,10 +20,12 @@ export interface CompareProps {
   blockedReason: string | null;
   /** Shown beside the button of the question. */
   children?: ReactNode;
+  /** Shown above that button. */
+  note?: ReactNode;
 }
 
 /** One question answered by both evaluated setups, side by side on a wide screen. */
-export function Compare({ comparison, choices, limit, blockedReason, children }: CompareProps) {
+export function Compare({ comparison, choices, limit, blockedReason, children, note }: CompareProps) {
   const { exchanges, isComparing, compare, stop } = comparison;
   const ask = (question: string) => {
     if (blockedReason === null) compare(question, choices);
@@ -34,7 +36,7 @@ export function Compare({ comparison, choices, limit, blockedReason, children }:
         Both setups answer the same question with the settings they were measured with, one after the other. One question
         proves little: the measured difference is under Results. Their scores use different scales.
       </p>
-      <QuestionBox limit={limit} answering={isComparing} blockedReason={blockedReason} onAsk={ask} onStop={stop}>
+      <QuestionBox limit={limit} answering={isComparing} blockedReason={blockedReason} onAsk={ask} onStop={stop} note={note}>
         {children}
       </QuestionBox>
       <Disclaimer domain={choices.domain} />

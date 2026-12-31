@@ -8,18 +8,20 @@ export interface CopyAnswerProps {
   sources: Source[];
   /** Copied before the text, so that it is not lost elsewhere. */
   warning?: string;
+  /** Model that wrote the text. */
+  model?: string | null;
 }
 
 const SHOWN_MS = 2500;
 const LABELS = { idle: "Copy", done: "Copied", failed: "Could not copy" };
 const ANNOUNCEMENTS = { idle: "", done: "The answer was copied.", failed: "The answer could not be copied." };
 
-function toPlainText({ text, sources, warning }: CopyAnswerProps): string {
+function toPlainText({ text, sources, warning, model }: CopyAnswerProps): string {
   const list = sources.map(({ index, filename, page, region }) => {
     const place = region === "overview" ? `, ${OVERVIEW_LABEL}` : page === null ? "" : `, page ${page}`;
     return `[${index}] ${filename}${place}`;
   });
-  const parts = [warning, text.replace(/\*\*([^*\n]+)\*\*/g, "$1").trim(), list.length > 0 ? ["Sources:", ...list].join("\n") : undefined];
+  const parts = [warning, text.replace(/\*\*([^*\n]+)\*\*/g, "$1").trim(), list.length > 0 ? ["Sources:", ...list].join("\n") : undefined, model ? `Written by ${model}` : undefined];
   return parts.filter((part) => part !== undefined).join("\n\n");
 }
 

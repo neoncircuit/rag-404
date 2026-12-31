@@ -15,7 +15,7 @@ async function open(section: "Documents" | "Settings", ...options: Parameters<ty
   await screen.findByText(/4 chunks/);
   await screen.findByRole("button", { name: /^Documents \(/ });
   click(new RegExp(`^${section}`));
-  await screen.findByLabelText(section === "Documents" ? "Collection" : "Model");
+  await screen.findByLabelText(section === "Documents" ? "Collection" : "Temperature");
   return server;
 }
 async function ask(question: string, answer: string) {
@@ -218,43 +218,7 @@ describe("collections", () => {
   });
 });
 
-describe("model and settings", () => {
-  it("switches the model, and blocks everything else meanwhile", async () => {
-    let finish: (reply: Response) => void = () => undefined;
-    const models = { current: "qwen2.5:7b", models: [{ name: "llama3.2:3b", size_gb: 1.88 }, { name: "qwen2.5:7b", size_gb: 4.36 }] };
-    const library = (method: string) => (method === "PUT" ? new Promise<Response>((resolve) => (finish = resolve)) : Response.json(models));
-    await open("Settings", [], { library });
-    expect(isOff("Use this model")).toBe(true);
-    expect(screen.getByRole("option", { name: "qwen2.5:7b · 4.4 GB (in use)" })).toBeTruthy();
-    pick("Model", "llama3.2:3b");
-    click("Use this model");
-    expect(await screen.findByText(/^Changing the model\./)).toBeTruthy();
-    pick("Question", "q");
-    expect(screen.getByRole("button", { name: "Send" }).hasAttribute("disabled")).toBe(true);
-    await act(async () => finish(Response.json({ current: "llama3.2:3b" })));
-    expect(await screen.findByText(/^llama3.2:3b is used now\. The first answer can take a minute or two/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Send" }).hasAttribute("disabled")).toBe(false);
-  });
-
-  it("says when the model was not changed, and names one that is not installed", async () => {
-    const library = (method: string) =>
-      method === "PUT" ? failure(503, "llm_unavailable", "Ollama is not running.") : Response.json({ current: "gone:1b", models: [{ name: "a:1b", size_gb: 1 }] });
-    await open("Settings", [], { library });
-    expect(screen.getByRole("option", { name: "gone:1b (not installed)" })).toBeTruthy();
-    pick("Model", "a:1b");
-    click("Use this model");
-    expect((await screen.findByRole("alert")).textContent).toBe("The model was not changed. Ollama is not running.");
-  });
-
-  it("does not show an unreadable list as empty", async () => {
-    fakeServer([], { library: () => failure(503, "llm_unavailable", "Ollama is not running.") });
-    render(<Home />);
-    await screen.findByText(/4 chunks/);
-    click("Settings");
-    expect((await screen.findByRole("alert")).textContent).toContain("The models could not be read. Ollama is not running.");
-    expect(screen.queryByLabelText("Model")).toBeNull();
-  });
-
+describe("settings", () => {
   it("sends only changed values, and none after the reset", async () => {
     const { requests } = await open("Settings", [token("one") + done(), token("two") + done(), token("three") + done()]);
     expect(screen.getByText("Memory: 4.0 of 8.0 GB free")).toBeTruthy();

@@ -51,6 +51,7 @@ class AnswerStream(Iterator[str]):
         self._llm = llm
         self._usage: TokenUsage | None = None
         self._started = False
+        self._model: str | None = None
 
     @property
     def sources(self) -> list[RetrievalResult]:
@@ -101,6 +102,13 @@ class AnswerStream(Iterator[str]):
         Tokens of all model calls, or None until the stream finishes or if the model was not asked.
         """
         return self._usage
+
+    @property
+    def model(self) -> str | None:
+        """
+        Name of the model that writes the text. None before the start, and for a refusal, which no model wrote.
+        """
+        return None if self._refusal else self._model
 
     def set_progress(self, stage: str, step: int, steps: int) -> None:
         """
@@ -174,6 +182,7 @@ class AnswerStream(Iterator[str]):
         """
         if not self._started and self._llm:
             self._llm.start_usage()
+            self._model = self._llm.model_name  # Another one may be chosen later
         self._started = True
         try:
             return next(self._generator)

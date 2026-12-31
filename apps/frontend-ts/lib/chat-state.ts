@@ -30,6 +30,8 @@ export interface Exchange {
   latencyMs: number | null;
   /** What the model read and wrote, once the answer is complete. */
   usage: TokenUsage | null;
+  /** Model that wrote the text, once the answer is complete. Null for a refusal. */
+  model: string | null;
   error: null | { code: string; message: string };
 }
 
@@ -39,7 +41,7 @@ export type ChatAction =
   | ({ type: "progress"; id: number } & Progress)
   | { type: "sources"; id: number; sources: Source[] }
   | { type: "token"; id: number; text: string }
-  | { type: "done"; id: number; refusal: Refusal; validation: { passed: boolean; warnings: string[] }; latency_ms: number; usage: TokenUsage | null }
+  | { type: "done"; id: number; refusal: Refusal; validation: { passed: boolean; warnings: string[] }; latency_ms: number; usage: TokenUsage | null; model: string | null }
   | { type: "error"; id: number; error: { code: string; message: string } }
   | { type: "stop"; id: number }
   | { type: "clear" };
@@ -48,7 +50,7 @@ export type ChatAction =
 export function chatReducer(exchanges: Exchange[], action: ChatAction): Exchange[] {
   if (action.type === "clear") return [];
   if (action.type === "start") {
-    return [...exchanges, { id: action.id, question: action.question, summaryOf: action.summaryOf, types: action.types ?? null, progress: null, answer: "", sources: [], state: "streaming", refusal: null, validation: null, latencyMs: null, usage: null, error: null }];
+    return [...exchanges, { id: action.id, question: action.question, summaryOf: action.summaryOf, types: action.types ?? null, progress: null, answer: "", sources: [], state: "streaming", refusal: null, validation: null, latencyMs: null, usage: null, model: null, error: null }];
   }
   return exchanges.map((exchange) => {
     if (exchange.id !== action.id) return exchange;
@@ -56,7 +58,7 @@ export function chatReducer(exchanges: Exchange[], action: ChatAction): Exchange
       case "sources": return exchange.state === "streaming" ? { ...exchange, sources: action.sources } : exchange;
       case "progress": return exchange.state === "streaming" ? { ...exchange, progress: { stage: action.stage, step: action.step, steps: action.steps } } : exchange;
       case "token": return exchange.state === "streaming" ? { ...exchange, answer: exchange.answer + action.text } : exchange;
-      case "done": return exchange.state === "streaming" ? { ...exchange, state: "done", refusal: action.refusal, validation: action.validation, latencyMs: action.latency_ms, usage: action.usage } : exchange;
+      case "done": return exchange.state === "streaming" ? { ...exchange, state: "done", refusal: action.refusal, validation: action.validation, latencyMs: action.latency_ms, usage: action.usage, model: action.model } : exchange;
       case "error": return exchange.state === "streaming" ? { ...exchange, state: "failed", error: action.error } : exchange;
       case "stop": return exchange.state === "streaming" ? { ...exchange, state: "stopped" } : exchange;
       default: return exchange;

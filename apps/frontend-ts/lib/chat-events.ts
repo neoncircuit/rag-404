@@ -51,7 +51,7 @@ function toDone(data: Record<string, unknown>): ChatEvent | null {
   if (!isRecord(validation) || typeof latency_ms !== "number") return null;
   const { passed, warnings } = validation;
   if (typeof passed !== "boolean" || !Array.isArray(warnings) || !warnings.every(isString)) return null;
-  return { type: "done", refusal, validation: { passed, warnings }, latency_ms, usage: isUsage(data.usage) ? data.usage : null };
+  return { type: "done", refusal, validation: { passed, warnings }, latency_ms, usage: isUsage(data.usage) ? data.usage : null, model: isString(data.model) ? data.model : null };
 }
 
 /**

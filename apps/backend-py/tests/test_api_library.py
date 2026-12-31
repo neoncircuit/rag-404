@@ -50,6 +50,7 @@ def test_summary_sends_progress_text_and_warnings() -> None:
                 },
                 "latency_ms": 5,
                 "usage": None,
+                "model": "qwen2.5:7b",
             },
         ),
     ]

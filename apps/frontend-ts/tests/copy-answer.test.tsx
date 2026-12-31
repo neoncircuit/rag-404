@@ -26,6 +26,14 @@ describe("copying an answer", () => {
     expect(screen.getByRole("button").textContent).toBe("Copy");
   });
 
+  it("names the model at the end", async () => {
+    const writeText = vi.fn(async () => undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    render(<CopyAnswer text="Yes [1]." sources={[source(1, 4)]} model="qwen2.5:7b" />);
+    await press();
+    expect(writeText).toHaveBeenCalledWith("Yes [1].\n\nSources:\n[1] case.pdf, page 4\n\nWritten by qwen2.5:7b");
+  });
+
   it("says that an overview was written by the AI", async () => {
     const writeText = vi.fn(async () => undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });

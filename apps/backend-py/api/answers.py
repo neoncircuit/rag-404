@@ -162,5 +162,6 @@ def _run_stream(stream: AnswerStream, stop: threading.Event, publish: Callable[[
             "validation": {"passed": stream.validation_passed is True, "warnings": warnings},
             "latency_ms": round(stream.latency_ms or 0),
             "usage": asdict(stream.usage) if stream.usage else None,
+            "model": stream.model,
         },
     )

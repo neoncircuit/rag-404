@@ -50,7 +50,13 @@ def test_good_question_gives_sources_tokens_done() -> None:
     ]
     assert "".join(data["text"] for name, data in events if name == "token") == "The court décidé. [1]"
     validation = {"passed": True, "warnings": []}
-    assert events[-1][1] == {"refusal": None, "validation": validation, "latency_ms": 12, "usage": None}
+    assert events[-1][1] == {
+        "refusal": None,
+        "validation": validation,
+        "latency_ms": 12,
+        "usage": None,
+        "model": "qwen2.5:7b",
+    }
 
 
 def test_question_history_and_settings_reach_the_pipeline() -> None:

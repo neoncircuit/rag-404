@@ -10,7 +10,8 @@ export interface CollectionList {
 /** Installed models and the one in use, which may be missing from the list. */
 export interface ModelList {
   current: string;
-  models: { name: string; size_gb: number }[];
+  /** `tested`: whether it was measured with this app. */
+  models: { name: string; size_gb: number; tested: boolean }[];
 }
 
 function isString(value: unknown): value is string {
@@ -27,8 +28,8 @@ function readModels(body: unknown): ModelList | null {
   if (!isRecord(body) || !isString(body.current) || !Array.isArray(body.models)) return null;
   const models: ModelList["models"] = [];
   for (const item of body.models as unknown[]) {
-    if (!isRecord(item) || !isString(item.name) || typeof item.size_gb !== "number") return null;
-    models.push({ name: item.name, size_gb: item.size_gb });
+    if (!isRecord(item) || !isString(item.name) || typeof item.size_gb !== "number" || typeof item.tested !== "boolean") return null;
+    models.push({ name: item.name, size_gb: item.size_gb, tested: item.tested });
   }
   return { current: body.current, models };
 }

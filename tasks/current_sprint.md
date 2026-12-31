@@ -26,6 +26,7 @@ In this order. A task has no folder until the planner creates it with `new-task.
 - [x] Copy an answer with its sources (`sprints/sprint-006/tasks/p3-copy-answer/`)
 - [ ] Summaries that keep cited cases apart and get names and years right (`active/p2-better-summaries/`)
 - [x] Answer questions about who, what and when with an overview of the document (`sprints/sprint-006/tasks/p2-document-overview/`)
+- [ ] Choose the model beside the question and name it with every answer (`active/p3-model-menu/`)
 
 ## Constraints
 

@@ -50,14 +50,15 @@ class FakePipeline:
         self.ingest_error: Exception | None = None
         self.ingest_result = SimpleNamespace(chunks_created=3, time_elapsed=0.426)
         self.ingest_hook: Callable[[str, str | None], None] | None = None
+        self.llm = SimpleNamespace(model_name="qwen2.5:7b", start_usage=lambda: None, usage=lambda: None)
 
     def query_stream(self, question: str, **options: object) -> AnswerStream:
         self.calls.append((question, options))
-        return AnswerStream(self.script)
+        return AnswerStream(self.script, self.llm)
 
     def summarize_document(self, document_id: str) -> AnswerStream:
         self.calls.append((document_id, {}))
-        return AnswerStream(self.script)
+        return AnswerStream(self.script, self.llm)
 
     def ingest(self, file_path: str, original_name: str | None = None) -> object:
         self.ingest_calls.append((file_path, original_name))
@@ -145,13 +146,16 @@ class FakeServices:
     def list_models(self) -> dict:
         if self.error:
             raise self.error
-        return {"current": self.model, "models": [{"name": name, "size_gb": 4.4} for name in self.models]}
+        return {
+            "current": self.model,
+            "models": [{"name": name, "size_gb": 4.4, "tested": name == "qwen2.5:7b"} for name in self.models],
+        }
 
     def switch_model(self, name: str) -> bool:
         if self.error:
             raise self.error
         if name in self.models:
-            self.model = name
+            self.model = self.pipeline.llm.model_name = self.full.llm.model_name = name
         return name in self.models
 
     def warm_up(self, stopped: threading.Event | None = None) -> None:

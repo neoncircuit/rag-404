@@ -10,6 +10,7 @@ import { DomainSelect } from "../components/DomainSelect";
 import { Elsewhere } from "../components/Elsewhere";
 import { GuardSwitch } from "../components/GuardSwitch";
 import { LookControls } from "../components/LookControls";
+import { ModelMenu, ModelNote } from "../components/ModelMenu";
 import { Question } from "../components/Question";
 import { QuestionBox } from "../components/QuestionBox";
 import { Results } from "../components/Results";
@@ -33,6 +34,7 @@ import { useFollow } from "../lib/use-follow";
 import { useIsNarrow } from "../lib/use-is-narrow";
 import { useJob } from "../lib/use-job";
 import { useLook } from "../lib/use-look";
+import { useModels } from "../lib/use-models";
 import { useStatus } from "../lib/use-status";
 import { CHATTING, COMPARING, OTHER_CHAT, WAIT_REASONS } from "../lib/wait-reasons";
 
@@ -50,6 +52,7 @@ export default function Home() {
   const jobs = useJob(isAnswering);
   const documents = useDocuments(settings.limits, jobs, known);
   const status = useStatus(isAnswering || jobs.job !== null);
+  const models = useModels(jobs, status?.model ?? null, isAnswering);
   const { reload } = documents;
   const { clear: clearComparison } = comparison;
   const refresh = useCallback(async () => {
@@ -171,7 +174,7 @@ export default function Home() {
                   onSummarise={summarise}
                 />
               ) : (
-                <Settings ranges={settings.ranges} changed={changed} status={status} jobs={jobs} onChange={choose.setChanged}>
+                <Settings ranges={settings.ranges} changed={changed} status={status} onChange={choose.setChanged}>
                   <DomainSelect value={domain} options={settings.domain.options} onChange={choose.setDomain} />
                   <LookControls look={look.look} onSchemeChange={look.setScheme} onModeChange={look.setMode} />
                 </Settings>
@@ -219,15 +222,18 @@ export default function Home() {
                   blockedReason={otherAnswer ?? waitReason}
                   onAsk={asking.ask}
                   onStop={chat.stop}
+                  note={<ModelNote models={models} />}
                 >
                   {guardSwitch}
+                  <ModelMenu models={models} opens="up" />
                 </QuestionBox>
               </div>
             </div>
             {view === "compare" && (
               <div className="mx-auto max-w-6xl">
-                <Compare comparison={comparison} choices={choices} limit={settings.limits.question_chars} blockedReason={answeringId !== null ? CHATTING : waitReason}>
+                <Compare comparison={comparison} choices={choices} limit={settings.limits.question_chars} blockedReason={answeringId !== null ? CHATTING : waitReason} note={<ModelNote models={models} />}>
                   {guardSwitch}
+                  <ModelMenu models={models} opens="down" />
                 </Compare>
               </div>
             )}

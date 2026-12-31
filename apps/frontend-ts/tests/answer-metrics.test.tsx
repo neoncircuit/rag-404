@@ -6,7 +6,7 @@ import { parseEvent } from "../lib/chat-events";
 import { chatReducer } from "../lib/chat-state";
 
 const USAGE: TokenUsage = { calls: 1, read_tokens: 1450, written_tokens: 120, tokens_per_second: 45.3, context_used: 1570, context_size: 4096, context_cut: false };
-const DONE = { refusal: null, validation: { passed: true, warnings: [] }, latency_ms: 2300 };
+const DONE = { refusal: null, validation: { passed: true, warnings: [] }, latency_ms: 2300, model: null };
 afterEach(cleanup);
 
 const parse = (data: object) => parseEvent(`event: done\ndata: ${JSON.stringify(data)}`);

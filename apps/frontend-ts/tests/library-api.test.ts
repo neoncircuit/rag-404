@@ -33,7 +33,7 @@ it("keeps the reason of a conflict, and explains busy", async () => {
 
 it.each([
   ["collections", listCollections, [{}, { current: 1, collections: [] }, { current: "a", collections: [1] }]],
-  ["models", listModels, [{}, { current: "a" }, { current: "a", models: [{ name: "a" }] }, { current: "a", models: [null] }]],
+  ["models", listModels, [{}, { current: "a" }, { current: "a", models: [{ name: "a" }] }, { current: "a", models: [{ name: "a", size_gb: 1 }] }, { current: "a", models: [null] }]],
 ])("rejects a list of %s that is not what the contract says", async (_name, read, bodies) => {
   for (const body of bodies) {
     answer(() => Response.json(body));
