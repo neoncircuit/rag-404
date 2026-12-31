@@ -14,7 +14,7 @@ Each entry maps to a folder in `tasks/active/`.
 
 In this order. A task without a folder gets one from the planner with `new-task.sh`.
 
-- [ ] Five-minute slide deck before the live demo (`active/p4-deck/`)
+- [x] Five-minute slide deck before the live demo (`sprints/sprint-007/tasks/p4-deck/`)
 - [ ] Show a recording of the app in the README (`active/p3-readme-recording/`)
 - [ ] `p3-backup-recording` — James rehearses `docs/demo_script.md` once, timed and aloud, with Wi-Fi off in Windows for step 5, then records a full run as a fallback for the interview and for the CV. Afterwards remove "not made yet" from the script
 - [ ] Summaries that keep cited cases apart and get names and years right (`active/p2-better-summaries/`)

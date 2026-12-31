@@ -58,7 +58,7 @@ The Results page shows one of the three runs, so slide 3 differs a little from s
 
 ## Status
 
-`review`
+`done`
 
 ## Outcome
 
