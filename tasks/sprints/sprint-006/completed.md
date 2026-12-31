@@ -20,4 +20,9 @@ live in `tasks/` beside this file.
 Anything started but not finished, with the reason. Carried-over items should appear
 in the next sprint.
 
-- <task-slug> — <reason>
+All four are carried over, see "Left over from Sprint 006" in `tasks/todo.md`.
+
+- `p3-readme-recording`: the video is made and waits for James to upload it
+- `p3-backup-recording`: James has not rehearsed and recorded it yet
+- `p4-deck`: not started, the length is not decided
+- `p2-better-summaries`: built and off by default; not measured since the prompts changed, not reviewed

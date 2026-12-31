@@ -41,7 +41,16 @@ Closed 2026-12-28. See `sprints/sprint-005/sprint.md`.
 
 ## Sprint 006 — Recording and deck
 
-Opened 2026-12-28. Its tasks are in `current_sprint.md` only.
+Closed 2027-01-01, goal partly met. See `sprints/sprint-006/sprint.md`.
+
+## Left over from Sprint 006 — for the next sprint
+
+The folders of the two started tasks are in `sprints/sprint-006/tasks/`. Move them back to `active/` when the next sprint opens.
+
+- [ ] `p3-readme-recording` — James uploads `data/outputs/demo/rag-404-demo.mp4` on GitHub and gives the link; then it goes near the top of `README.md`, review
+- [ ] `p3-backup-recording` — James rehearses `docs/demo_script.md` once, timed and aloud, with Wi-Fi off in Windows for step 5, then records a full run as a fallback for the interview and for the CV. Afterwards remove "not made yet" from the script
+- [ ] `p4-deck` — supports the live demo: problem · architecture · the 5→1 story · evaluation method · fix and results · security layers · trade-offs and non-goals · what is next. James decides the length (5-minute walkthrough or 30-minute deep dive)
+- [ ] `p2-better-summaries` — measure without and with `--context` again, read all summaries, shorten `src/rag/summarizer.py`, review; then James decides about switching it on
 
 ## Deferred
 
