@@ -13,6 +13,7 @@ live in `tasks/` beside this file.
 | 2026-12-30 | p3-summary-offer | A chat question that asks for a summary of a whole document gets an offer to start it, instead of an answer from five passages | Tried on the real app; `make check` exits 0 (1324 and 324 passed), 27 browser tests; the summaries themselves still get names and dates wrong; PASS, built and reviewed in the same session |
 | 2026-12-30 | p3-copy-answer | A button that copies an answer with its sources, and with the safety warning if there is one | Tried on the real app in Chromium; same checks; PASS, built and reviewed in the same session |
 | 2026-12-31 | p2-document-overview | Questions about who, what and when are answered with an overview that the local model writes once per document; switched on by James | Measured (`docs/evaluation.md`), 25 of 25 first questions right in a real `make demo`; `make check` exit 0; PASS, built and reviewed in the same session |
+| 2027-01-01 | p3-model-menu | The model is chosen beside the question in Chat and Compare, and every finished answer and summary names the model that wrote it | `make check` exit 0, 27 browser tests, three models switched in one real chat; Compare with another model not run on the real app; PASS, built and reviewed in the same session |
 
 ## Not Completed
 

@@ -32,7 +32,7 @@ The user chooses the model beside the question, as in other chatbots, and every 
 
 ## Status
 
-`review`
+`done`
 
 ## Outcome
 
