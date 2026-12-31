@@ -151,6 +151,8 @@ Start it for a demo. This also opens a `demo` collection with the sample article
 ./run.sh --demo
 ```
 
+Slides for five minutes before the demo are in [docs/deck/index.html](docs/deck/index.html): download the repository and open the file in a browser. What to say is in [docs/deck_notes.md](docs/deck_notes.md).
+
 Develop with live reload: the API runs on 8404 and the live page on `http://127.0.0.1:8405` (`pnpm dev`, run inside `apps/frontend-ts/`, does the same):
 
 ```bash

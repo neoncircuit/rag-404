@@ -92,7 +92,7 @@ src/
   handlers/       custom exceptions — the only exceptions code may raise
 config/           model_config.yaml (backends, features, security, MLflow) · prompt_templates.yaml · logging_config.yaml
 scripts/          setup, repair_deps.py (dependency check + repair, used by run.sh), model/test-doc download, check.py (CI mirror), diagnose_rag, domain eval scripts, eval_document_types.py (suggested types), eval_mixups.py (answers that mix up documents, filter by type, questions that name a case), eval_summaries.py (facts that summaries miss or get wrong), eval_overviews.py (first questions about a document), prepare_demo.py (used by run.sh --demo; its steps are in demo_steps.py, local_app.py calls the running app)
-docs/             learning modules 1–5, architecture, privacy, setup, demo_script.md, demo_questions.md (what may be asked during the demo), lessons.md (permanent lessons)
+docs/             learning modules 1–5, architecture, privacy, setup, demo_script.md, demo_questions.md (what may be asked during the demo), deck/index.html (slides for before the demo) with deck_notes.md (what to say, source of every number), lessons.md (permanent lessons)
 tests/            pytest, mirrors src/; @pytest.mark.integration = needs live Ollama (skipped in CI)
 data/             runtime data — gitignored except committed eval sets
 models/           GGUF + cached embedding models — gitignored
@@ -159,6 +159,10 @@ pnpm exec playwright install --only-shell chromium
 Browser tests on the built page, with a fake pipeline (run inside `apps/frontend-ts/`, after `pnpm build`):
 ```bash
 PYTHON="$PWD/../backend-py/.venv/bin/python" pnpm e2e
+```
+Write the slides as a PDF to `data/outputs/deck/` (run inside `apps/frontend-ts/`, after the browser is installed):
+```bash
+node scripts/deck-pdf.mjs
 ```
 Integration tests (needs `ollama serve` and the default model) (run inside `apps/backend-py/`):
 ```bash

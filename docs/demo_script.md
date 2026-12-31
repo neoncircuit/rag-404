@@ -1,6 +1,6 @@
 # Demo Script
 
-A demo of about 6 minutes for an interview: a private document, an answer with its source, a question it cannot answer, an attack that is stopped, honest measurements, and both setups side by side without a network. Every question below was tried on the real model first, see [What was tested](#what-was-tested). Questions that may come up on the way are in [demo_questions.md](demo_questions.md).
+A demo of about 6 minutes for an interview: a private document, an answer with its source, a question it cannot answer, an attack that is stopped, honest measurements, and both setups side by side without a network. Every question below was tried on the real model first, see [What was tested](#what-was-tested). Questions that may come up on the way are in [demo_questions.md](demo_questions.md). Five minutes of slides for before the demo are in [deck_notes.md](deck_notes.md); skip the opening below if you showed them.
 
 ```mermaid
 flowchart LR
