@@ -45,7 +45,13 @@ Closed 2027-01-01, goal partly met. See `sprints/sprint-006/sprint.md`.
 
 ## Sprint 007 — Deck and recordings
 
-Opened 2027-01-01 with the four tasks left over from Sprint 006. They are in `current_sprint.md` only.
+Closed 2027-01-01, goal partly met. See `sprints/sprint-007/sprint.md`.
+
+## Left over from Sprint 007 — no sprint yet
+
+- [ ] `p3-readme-recording` — James uploads `data/outputs/demo/rag-404-demo.mp4` in the text box of a GitHub issue and sends the link; then it goes into the README. Task and notes: `sprints/sprint-007/tasks/p3-readme-recording/`
+- [ ] `p3-backup-recording` — James rehearses `docs/deck_notes.md` and `docs/demo_script.md` once, timed and aloud, with Wi-Fi off in Windows for step 5, then records a full run as a fallback for the interview and for the CV. Afterwards remove "not made yet" from the script
+- [ ] `p2-summary-cut-sentences` — found while measuring summaries: 5 of 18 contain a sentence that stops in the middle, because partial summaries reach their length limit. Needs another measurement
 
 ## Deferred
 

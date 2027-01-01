@@ -13,4 +13,7 @@ live in `tasks/` beside this file.
 Anything started but not finished, with the reason. Carried-over items should appear
 in the next sprint.
 
-- <task-slug> — <reason>
+Both are carried over and wait for James. No sprint is open yet.
+
+- `p3-readme-recording`: the video is made and waits for James to upload it
+- `p3-backup-recording`: James has not rehearsed and recorded it yet
