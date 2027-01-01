@@ -33,7 +33,7 @@ Someone who watches the page for the first time can tell that an AI model writes
 
 ## Status
 
-`in review`
+`done`
 
 ## Outcome
 
