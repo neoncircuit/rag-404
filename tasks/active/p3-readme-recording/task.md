@@ -23,4 +23,4 @@ Someone who opens the project on GitHub sees the app at work without installing 
 
 ## Status
 
-`in progress`: the new clip of 2027-01-01 waits for James to look at it and to upload it
+`in review`: the clip is in `README.md`; how it plays on the public page can only be checked after the push

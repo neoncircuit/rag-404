@@ -27,14 +27,14 @@ Rules that apply to every task in this sprint.
 
 Anything preventing progress. Add an entry the moment a task is blocked.
 
-- Both recordings wait for James: the upload to GitHub, and the rehearsal with a clock.
+- `p3-backup-recording` waits for James: the rehearsal with a clock.
 
 ## Decisions
 
 Mid-sprint calls worth remembering. One line each.
 
 - 2027-01-01: the README clip was recorded again, because the page and the answers had changed since 2026-12-28.
-- 2027-01-01: `p3-visible-llm` was added and built in the reviewing session, at James' wish. It changes the page again, so the clip shows the old wording.
+- 2027-01-01: `p3-visible-llm` was added and built in the reviewing session, at James' wish. It changed the page again, so the clip was recorded once more.
 
 ## Agent Instructions
 

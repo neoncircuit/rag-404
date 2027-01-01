@@ -2,8 +2,8 @@
 
 ## Clip of 2027-01-01 (the one to upload)
 
-- `data/outputs/demo/rag-404-demo.mp4`, 85 s, 1920 x 1188, H.264, 3.5 MB. It replaces the clip of 2026-12-28, which showed the page without the model button, the token counts and the overviews.
-- James has seen it and agrees (2027-01-01). Open: the upload to GitHub and the link in `README.md`.
+- `data/outputs/demo/rag-404-demo.mp4`, 83 s, 1920 x 1188, H.264, 3.6 MB. It replaces the clip of 2026-12-28, which showed the page without the model button, the token counts and the overviews.
+- Recorded again after `p3-visible-llm`, at James' wish: the captions say that an AI model (LLM) answers, and the clip points at its name on the button and above the answer. James agreed to the take before this one. On 2027-01-02 James uploaded this one and sent the link, asked to do so only if the clip is fine.
 - Same made-up documents, real app and model, temporary store, no request to another host.
 - Adding the documents runs at 4x speed and says so in the caption. Everything else is in real time.
 - Done before the recording, not visible: the models were loaded, and the copy for Compare was added, as `./run.sh --demo` does.

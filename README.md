@@ -2,6 +2,10 @@
 
 A privacy-first, fully offline Retrieval-Augmented Generation system built as a **hands-on learning project** for professionals who cannot send confidential documents to cloud-based AI providers.
 
+See it at work (83 seconds, no sound). A local AI model answers questions about three made-up documents:
+
+https://github.com/user-attachments/assets/db0048a5-ec33-4c45-b314-c5b01bf5ffae
+
 ## The Problem
 
 Lawyers, doctors, and other professionals often cannot upload confidential case files or patient records to cloud chat tools. Privacy and privilege rules force a choice between **confidentiality and productivity**. RAG-404 explores eliminating that trade-off for learning and local prototyping — everything runs on your machine after models are downloaded.
