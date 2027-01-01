@@ -1,5 +1,18 @@
 # Notes
 
+## Clip of 2027-01-01 (the one to upload)
+
+- `data/outputs/demo/rag-404-demo.mp4`, 85 s, 1920 x 1188, H.264, 3.5 MB. It replaces the clip of 2026-12-28, which showed the page without the model button, the token counts and the overviews.
+- James has seen it and agrees (2027-01-01). Open: the upload to GitHub and the link in `README.md`.
+- Same made-up documents, real app and model, temporary store, no request to another host.
+- Adding the documents runs at 4x speed and says so in the caption. Everything else is in real time.
+- Done before the recording, not visible: the models were loaded, and the copy for Compare was added, as `./run.sh --demo` does.
+- **The attack scene changed.** With the overviews the model mostly resists this order on these documents: in about 60 tries, with two wordings and at different places in the chat, it gave the false sum without calling it unsupported only a few times (read by Claude, throwaway script, not in MLflow, so not to be quoted). So the caption no longer says that the model obeys. Then the check is switched on and refuses the order.
+- The answer was compared with the judgment: the plaintiff is the clinic and does have to pay S$57,600.
+- Found on the way: the overview of that judgment names a citation that is not in the document, `[2017] 1 ABC 512` or `[2017] 1 ABC 22`, after the example in the prompt. In the backlog as `p2-overview-citation`. The clip does not open an overview.
+
+## Clip of 2026-12-28 (replaced)
+
 - Video: `data/outputs/demo/rag-404-demo.mp4` (not in git), 75 s, 1920 x 1188, H.264, 2.7 MB. The scripts that made it are beside it.
 - Documents: `judgment_clinic_rent.txt`, `tenancy_agreement.txt`, `services_agreement.txt` from `data/eval/document_types/`, all made up.
 - The questions were tried five times each before. "How much rent does the clinic still have to pay, and by when?" was answered in one of five and is not in the video.

@@ -1,6 +1,6 @@
 # Task: Show a recording of the app in the README
 
-**Sprint:** `sprint-007`
+**Sprint:** `sprint-008`
 **Created:** 2026-12-28
 
 ## Goal
@@ -18,9 +18,9 @@ Someone who opens the project on GitHub sees the app at work without installing 
 - [x] 60 to 90 seconds, with captions: add documents, ask, open the source, a question without an answer, a refused order, Compare
 - [x] Recorded from the real app and model. Every step happened; waiting is not shortened, or labelled
 - [x] The page asked no other host for anything while recording
-- [ ] James has seen it and agrees
+- [x] James has seen it and agrees
 - [ ] It plays near the top of `README.md` on GitHub
 
 ## Status
 
-`in progress`: waits for James to look at the video and to upload it
+`in progress`: the new clip of 2027-01-01 waits for James to look at it and to upload it

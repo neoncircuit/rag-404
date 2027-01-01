@@ -1,9 +1,9 @@
-# Current Sprint: `sprint-NNN`
+# Current Sprint: `sprint-008`
 
-**Sprint:** `sprint-NNN`
-**Status:** `IDLE`
-**Dates:** <YYYY-MM-DD> → <YYYY-MM-DD>
-**Goal:** <The single outcome this sprint delivers, in one sentence.>
+**Sprint:** `sprint-008`
+**Status:** `ACTIVE`
+**Dates:** 2027-01-01 → open
+**Goal:** Someone who opens the project on GitHub sees the app at work, and a full recorded run stands in if the live demo fails.
 
 > `Status: IDLE` means no sprint is running — do not invent scope.
 > `Status: ACTIVE` means work the tasks listed below.
@@ -12,26 +12,29 @@
 
 Each entry maps to a folder in `tasks/active/`.
 
-- [ ] <Task name> (`active/<task-slug>/`)
+- [ ] Show a recording of the app in the README (`active/p3-readme-recording/`)
+- [ ] Record a full demo run as a fallback (`active/p3-backup-recording/`)
+- [ ] Make it obvious that an LLM writes the answers (`active/p3-visible-llm/`)
 
 ## Constraints
 
 Rules that apply to every task in this sprint.
 
-- <e.g., "No database schema changes this sprint">
-- <e.g., "Backward compatibility with existing sessions is mandatory">
+- Only made-up or public domain documents in anything public. The law article of the live demo is copyrighted.
+- Videos stay out of git.
 
 ## Blockers
 
 Anything preventing progress. Add an entry the moment a task is blocked.
 
-- <None>
+- Both recordings wait for James: the upload to GitHub, and the rehearsal with a clock.
 
 ## Decisions
 
 Mid-sprint calls worth remembering. One line each.
 
-- <None>
+- 2027-01-01: the README clip was recorded again, because the page and the answers had changed since 2026-12-28.
+- 2027-01-01: `p3-visible-llm` was added and built in the reviewing session, at James' wish. It changes the page again, so the clip shows the old wording.
 
 ## Agent Instructions
 
@@ -39,8 +42,8 @@ Mid-sprint calls worth remembering. One line each.
 2. Work **only** on tasks listed under "Sprint Tasks".
 3. Track progress in `tasks/active/<task-slug>/task.md`; keep scratch context in `notes.md`.
 4. On completion: fill in the task's `Outcome`, move the folder to
-   `tasks/sprints/sprint-NNN/tasks/<task-slug>/`, tick the entry here, and log it in
-   `tasks/sprints/sprint-NNN/completed.md`.
+   `tasks/sprints/sprint-008/tasks/<task-slug>/`, tick the entry here, and log it in
+   `tasks/sprints/sprint-008/completed.md`.
 5. Do **not** pull work from `tasks/todo.md` unless explicitly told to.
 6. Add blockers here immediately; do not work around them silently.
 7. At sprint close, write the retrospective before starting anything new.
