@@ -44,6 +44,10 @@ Ask:
 What negligent act did the defendant commit during the operation on 6 June 1985?
 ```
 
+- **While you wait, point at** the line under the question: "The AI model qwen2.5:7b is writing the answer…". Afterwards it says "Written by the AI model qwen2.5:7b".
+
+> "An LLM writes this answer: Qwen 2.5 with seven billion parameters, running on this laptop. I can choose another model in the menu beside the question."
+
 - **You see:** he removed healthy tissue and tore the membrane covering the brain, with `[1]`.
 - **Point at** the list on the left: the chat has its own entry, with the collection it belongs to.
 - **Click** source `[1]`, page 1. The same sentence is in the article.

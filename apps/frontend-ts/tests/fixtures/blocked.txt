@@ -1,5 +1,5 @@
 event: sources
-data: {"sources": []}
+data: {"sources": [], "model": null}
 
 event: token
 data: {"text": "This question was not answered."}

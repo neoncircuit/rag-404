@@ -47,7 +47,7 @@ describe("streamChat", () => {
     const split = await collect(reply([bytes.slice(0, middle), bytes.slice(middle)]));
 
     expect(whole).toEqual([
-      { type: "sources", sources: [SOURCE] },
+      { type: "sources", sources: [SOURCE], model: null },
       { type: "token", text },
       { type: "done", ...DONE },
     ]);

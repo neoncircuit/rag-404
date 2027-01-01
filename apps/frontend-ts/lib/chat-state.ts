@@ -30,7 +30,7 @@ export interface Exchange {
   latencyMs: number | null;
   /** What the model read and wrote, once the answer is complete. */
   usage: TokenUsage | null;
-  /** Model that wrote the text, once the answer is complete. Null for a refusal. */
+  /** Model that writes the text, known once the search is done. Null for a refusal. */
   model: string | null;
   error: null | { code: string; message: string };
 }
@@ -39,7 +39,7 @@ export interface Exchange {
 export type ChatAction =
   | { type: "start"; id: number; question: string; summaryOf: SummaryTarget | null; types?: string[] | null }
   | ({ type: "progress"; id: number } & Progress)
-  | { type: "sources"; id: number; sources: Source[] }
+  | { type: "sources"; id: number; sources: Source[]; model: string | null }
   | { type: "token"; id: number; text: string }
   | { type: "done"; id: number; refusal: Refusal; validation: { passed: boolean; warnings: string[] }; latency_ms: number; usage: TokenUsage | null; model: string | null }
   | { type: "error"; id: number; error: { code: string; message: string } }
@@ -55,7 +55,7 @@ export function chatReducer(exchanges: Exchange[], action: ChatAction): Exchange
   return exchanges.map((exchange) => {
     if (exchange.id !== action.id) return exchange;
     switch (action.type) {
-      case "sources": return exchange.state === "streaming" ? { ...exchange, sources: action.sources } : exchange;
+      case "sources": return exchange.state === "streaming" ? { ...exchange, sources: action.sources, model: action.model } : exchange;
       case "progress": return exchange.state === "streaming" ? { ...exchange, progress: { stage: action.stage, step: action.step, steps: action.steps } } : exchange;
       case "token": return exchange.state === "streaming" ? { ...exchange, answer: exchange.answer + action.text } : exchange;
       case "done": return exchange.state === "streaming" ? { ...exchange, state: "done", refusal: action.refusal, validation: action.validation, latencyMs: action.latency_ms, usage: action.usage, model: action.model } : exchange;

@@ -130,6 +130,16 @@ class AnswerStream(Iterator[str]):
         """
         self._sources = list(sources)
 
+    def announce(self, sources: list[RetrievalResult]) -> Generator[str, None, None]:
+        """
+        Record the chunks and hand over an empty text, so the reader knows them before the model starts to write.
+
+        Args:
+            sources: Retrieved chunks after filtering.
+        """
+        self.set_sources(sources)
+        yield ""
+
     def set_refusal(self, refusal: str) -> None:
         """
         Record that the pipeline refused to answer.

@@ -36,7 +36,7 @@ def test_summary_sends_progress_text_and_warnings() -> None:
     services = with_document()
     reply = make_client(services).post("/api/documents/d1/summary")
     assert parse_events(reply.text) == [
-        ("sources", {"sources": []}),
+        ("sources", {"sources": [], "model": "qwen2.5:7b"}),
         ("progress", {"stage": "read", "step": 1, "steps": 2}),
         ("progress", {"stage": "read", "step": 2, "steps": 2}),
         ("token", {"text": "The case."}),

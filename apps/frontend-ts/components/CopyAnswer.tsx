@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { OVERVIEW_LABEL, type Source } from "../lib/api-types";
 import { ActionButton } from "./ActionButton";
+import { WRITTEN_BY } from "./Byline";
 
 /** Properties of {@link CopyAnswer}. */
 export interface CopyAnswerProps {
@@ -21,7 +22,7 @@ function toPlainText({ text, sources, warning, model }: CopyAnswerProps): string
     const place = region === "overview" ? `, ${OVERVIEW_LABEL}` : page === null ? "" : `, page ${page}`;
     return `[${index}] ${filename}${place}`;
   });
-  const parts = [warning, text.replace(/\*\*([^*\n]+)\*\*/g, "$1").trim(), list.length > 0 ? ["Sources:", ...list].join("\n") : undefined, model ? `Written by ${model}` : undefined];
+  const parts = [warning, text.replace(/\*\*([^*\n]+)\*\*/g, "$1").trim(), list.length > 0 ? ["Sources:", ...list].join("\n") : undefined, model ? `${WRITTEN_BY} ${model}` : undefined];
   return parts.filter((part) => part !== undefined).join("\n\n");
 }
 

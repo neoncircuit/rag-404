@@ -48,6 +48,7 @@ def test_good_question_gives_sources_tokens_done() -> None:
             "region": None,
         }
     ]
+    assert events[0][1]["model"] == "qwen2.5:7b"
     assert "".join(data["text"] for name, data in events if name == "token") == "The court décidé. [1]"
     validation = {"passed": True, "warnings": []}
     assert events[-1][1] == {
@@ -103,7 +104,7 @@ def test_refusal_has_empty_sources() -> None:
         yield "I don't have enough confidence."
 
     events = ask(make_client(FakeServices(script)))
-    assert events[0] == ("sources", {"sources": []})
+    assert events[0] == ("sources", {"sources": [], "model": None})
     assert events[-1][1]["refusal"] == "low_confidence"
 
 

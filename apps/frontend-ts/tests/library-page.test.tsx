@@ -37,10 +37,10 @@ describe("summaries", () => {
     click("Summarise case.pdf");
     expect(await screen.findByText("Preparing the summary…")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Summary of case.pdf" })).toBeTruthy();
-    act(() => reply.send(wire("sources", { sources: [] }) + progress("read", 3, 12)));
-    expect(await screen.findByText("Reading section 3 of 12…")).toBeTruthy();
+    act(() => reply.send(wire("sources", { sources: [], model: "qwen2.5:7b" }) + progress("read", 3, 12)));
+    expect(await screen.findByText("The AI model qwen2.5:7b is reading section 3 of 12…")).toBeTruthy();
     act(() => reply.send(progress("combine", 1, 2)));
-    expect(await screen.findByText("Combining part 1 of 2…")).toBeTruthy();
+    expect(await screen.findByText("The AI model qwen2.5:7b is combining part 1 of 2…")).toBeTruthy();
     act(() => reply.send(token("The claim fails.") + done({ passed: true, warnings: ["1 part was left out"] })));
     expect(await screen.findByText("The claim fails.")).toBeTruthy();
     expect((await screen.findByRole("note")).textContent).toBe("Note: 1 part was left out");

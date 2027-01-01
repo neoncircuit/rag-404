@@ -40,7 +40,7 @@ export function ModelMenu({ models: { read, reload, current, isBlocked, choose }
         if (relatedTarget && !currentTarget.contains(relatedTarget)) setOpen(false);
       }}
     >
-      <ActionButton ref={button} isOff={isBlocked} isExpanded={isOpen} onClick={() => setOpen(!isOpen)}>Model: {current ?? "unknown"}</ActionButton>
+      <ActionButton ref={button} isOff={isBlocked} isExpanded={isOpen} onClick={() => setOpen(!isOpen)}>AI model: {current ?? "unknown"}</ActionButton>
       {isOpen && (
         <div
           role="group"
@@ -49,6 +49,7 @@ export function ModelMenu({ models: { read, reload, current, isBlocked, choose }
         >
           {read.state === "loading" && <p className="px-2 py-1.5 text-muted">Reading the models…</p>}
           {read.state === "failed" && <ReadProblem onRetry={() => void reload()}>{`The models could not be read. ${read.message}`}</ReadProblem>}
+          {read.state === "ready" && <p className="px-2 py-1.5 text-xs text-muted">Installed AI models (LLMs). The one in use writes your answers and summaries.</p>}
           {read.state === "ready" && read.value.models.map(({ name, size_gb, tested }) => (
             <button
               key={name}

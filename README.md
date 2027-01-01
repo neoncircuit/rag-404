@@ -29,7 +29,7 @@ All processing happens on your machine. After initial model download, the system
 - **Compare view** in the demo: one question answered by both pipelines, with sources and time
 - **Document summarization** of the whole document (map-reduce), with progress, next to each stored document
 - **Collections** that keep documents apart, for example one per client
-- **Model menu** beside the question: any installed local model. Every answer names the model that wrote it
+- **Model menu** beside the question: any installed local model. The page names the AI model while it writes and with every answer
 - **Answer settings** in the page: temperature, answer length, number of text parts and least match
 - Dual local LLM backends: **Ollama** and **llama.cpp**
 - Optional local OCR for scanned PDFs (Tesseract/`ocrmypdf`, off by default)

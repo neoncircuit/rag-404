@@ -80,7 +80,8 @@ export interface TokenUsage {
 /** One step of an answer. `type` is the name of the server-sent event. */
 export type ChatEvent =
   | ({ type: "progress" } & Progress)
-  | { type: "sources"; sources: Source[] }
+  /** The model is the one that writes now. Null for a refusal. */
+  | { type: "sources"; sources: Source[]; model: string | null }
   | { type: "token"; text: string }
   | {
       type: "done";

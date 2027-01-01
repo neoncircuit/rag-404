@@ -64,7 +64,7 @@ The full contract, with every endpoint and event, is in [Web app and API contrac
 - **Documents**: preview, add, list and delete PDF, TXT, DOCX and Markdown files
 - **Summaries** of a whole document, with progress. A chat question that asks for one gets an offer to start it, because an answer from a few passages can mix up cases
 - **Collections** that keep documents apart, for example one per client
-- **Model**: a menu beside the question lists the installed models and says which one was tested with this app. Every answer names its model, also when copied
+- **Model**: a menu beside the question lists the installed models and says which one was tested with this app. The page says which AI model is writing, and every answer names its model, also when copied. A refusal says that the model was not asked to write an answer
 - **Settings**: temperature, answer length, number of text parts and least match, with free memory and graphics memory
 - **Domain presets**: general, legal and medical, from `config/prompt_templates.yaml`
 - **Results** of evaluation runs, basic and full side by side

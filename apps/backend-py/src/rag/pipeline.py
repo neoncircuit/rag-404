@@ -600,7 +600,7 @@ class RAGPipeline:
 
             results = self._overviews.add(results)
             # Expose sources for UI before tokens start flowing
-            stream.set_sources(results)
+            yield from stream.announce(results)
 
             prompt, context, notes = self._build_prompt(
                 question, results, search_query, system_prompt, history, max_tokens

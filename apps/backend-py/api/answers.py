@@ -136,7 +136,7 @@ def _run_stream(stream: AnswerStream, stop: threading.Event, publish: Callable[[
 
     def publish_sources() -> None:
         sources = [describe_source(index, result) for index, result in enumerate(stream.sources, start=1)]
-        publish(format_event("sources", {"sources": sources}))
+        publish(format_event("sources", {"sources": sources, "model": stream.model}))
 
     for text in stream:
         if stop.is_set():

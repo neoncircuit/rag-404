@@ -8,7 +8,7 @@ function exchange(id: number, answer: string, state: Exchange["state"] = "done")
 describe("chat state", () => {
   it("starts and accumulates tokens and sources", () => {
     let state = chatReducer([], { type: "start", id: 1, question: "question", summaryOf: null });
-    state = chatReducer(state, { type: "sources", id: 1, sources: [] });
+    state = chatReducer(state, { type: "sources", id: 1, sources: [], model: null });
     state = chatReducer(state, { type: "token", id: 1, text: "hé" });
     expect(state[0]?.answer).toBe("hé");
   });

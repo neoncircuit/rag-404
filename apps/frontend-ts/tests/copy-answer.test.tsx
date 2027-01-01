@@ -31,7 +31,7 @@ describe("copying an answer", () => {
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     render(<CopyAnswer text="Yes [1]." sources={[source(1, 4)]} model="qwen2.5:7b" />);
     await press();
-    expect(writeText).toHaveBeenCalledWith("Yes [1].\n\nSources:\n[1] case.pdf, page 4\n\nWritten by qwen2.5:7b");
+    expect(writeText).toHaveBeenCalledWith("Yes [1].\n\nSources:\n[1] case.pdf, page 4\n\nWritten by the AI model qwen2.5:7b");
   });
 
   it("says that an overview was written by the AI", async () => {

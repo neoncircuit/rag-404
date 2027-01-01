@@ -73,7 +73,7 @@ The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page 
 
 | Event | Data | Count |
 |---|---|---|
-| `sources` | `{"sources": [Source]}`; an empty list for a refusal | 1, unless `error` comes first |
+| `sources` | `{"sources": [Source], "model": "qwen2.5:7b" \| null}`; an empty list and null for a refusal. For a question it is sent after the search, before the model starts to write | 1, unless `error` comes first |
 | `progress` | `{"stage": "read" \| "combine", "step": 3, "steps": 12}`; summaries only, before the text starts | 0 or more |
 | `token` | `{"text": "..."}` | 0 or more |
 | `done` | `{"refusal": null \| "low_confidence" \| "blocked_question", "validation": {"passed": true, "warnings": []}, "latency_ms": 3600, "usage": null \| TokenUsage, "model": "qwen2.5:7b" \| null}` | 1, unless `error` |
@@ -81,7 +81,7 @@ The reply is `text/event-stream`. `EventSource` cannot send a POST, so the page 
 
 - `Source` = `{"index": 1, "filename": "case.pdf", "page": 3, "score": 0.57, "snippet": "first 500 characters", "ocr_backend": null, "region": null}`. `index` matches the `[1]` in the answer. `region` is `"footnote"` for a footnote of a PDF (only with `ingestion.pdf.footnote_detection`), `"overview"` for a text that the model wrote about the document (only with `advanced_rag.document_overview`; it has no page, its score is 0 and its snippet is complete), else null. File paths on disk are never sent.
 - `TokenUsage` = `{"calls": 2, "read_tokens": 1450, "written_tokens": 120, "tokens_per_second": 45.3, "context_used": 1390, "context_size": 4096, "context_cut": false}`. It adds up all model calls of the answer; `context_used` is that of the fullest call. `tokens_per_second` and `context_size` are null if unknown. `usage` is null if no model was asked. `context_cut` means that text was lost because it did not fit (`docs/architecture.md`, Token counts).
-- `model` is the model that was in use when the answer started, so an answer keeps its name after a switch. It is null if the pipeline refused, because no model wrote that text.
+- `model` is the model that was in use when the answer started, so an answer keeps its name after a switch. It is null if the pipeline refused, because no model wrote that text. `sources` has it as well, so the page can name the model while it writes.
 - `refusal` covers only the pipeline's own checks: too little evidence (`low_confidence`; with `document_types`, the text says that the search was limited), or a question refused by the question guard (`blocked_question`, only when `refuse_injection` is on for this question). When the model itself says the context has no answer, that is normal answer text.
 - `validation.warnings` with `passed: true` are notes for the user, for example that parts of a document or instructions to an AI were left out.
 - **Layer 4 runs after the text has been shown**. If `validation.passed` is false, the page must show the warning on that answer.

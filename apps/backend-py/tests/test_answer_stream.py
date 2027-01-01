@@ -84,6 +84,7 @@ def test_nothing_runs_until_the_first_token_is_read(pipeline: RAGPipeline) -> No
 def test_sources_are_known_at_the_first_token_but_validation_is_not(pipeline: RAGPipeline) -> None:
     stream = pipeline.query_stream("one")
 
+    assert next(stream) == ""  # Hands over the sources
     assert next(stream) == TOKENS[0]
 
     assert _pages(stream.sources) == [1]
@@ -92,6 +93,16 @@ def test_sources_are_known_at_the_first_token_but_validation_is_not(pipeline: RA
     list(stream)
     assert stream.validation_passed is True
     assert stream.latency_ms is not None
+
+
+def test_sources_and_model_are_known_before_the_model_writes(pipeline: RAGPipeline) -> None:
+    """The page can say that the model is at work while it still reads the prompt."""
+    pipeline._llm.generate_stream = MagicMock(return_value=iter(TOKENS))
+    stream = pipeline.query_stream("first")
+    assert next(stream) == ""
+    assert (_pages(stream.sources), stream.model) == ([1], "fake")
+    pipeline._llm.generate_stream.assert_not_called()
+    assert "".join(stream) == "".join(TOKENS)
 
 
 def test_interleaved_streams_keep_their_own_results(pipeline: RAGPipeline) -> None:
@@ -113,7 +124,7 @@ def test_interleaved_streams_keep_their_own_results(pipeline: RAGPipeline) -> No
 
 def test_early_close_stops_the_model_and_ends_the_run(pipeline: RAGPipeline, mlflow_run: MagicMock) -> None:
     stream = pipeline.query_stream("question")
-    next(stream)
+    assert [next(stream), next(stream)] == ["", TOKENS[0]]
     mlflow_run.__exit__.assert_not_called()
 
     stream.close()

@@ -75,7 +75,7 @@ export function parseEvent(block: string): ChatEvent | null {
   switch (name) {
     case "sources":
       return Array.isArray(data.sources) && data.sources.every(isSource)
-        ? { type: "sources", sources: data.sources }
+        ? { type: "sources", sources: data.sources, model: isString(data.model) ? data.model : null }
         : null;
     case "progress": {
       const { stage, step, steps } = data;
