@@ -12,7 +12,7 @@
 
 Each entry maps to a folder in `tasks/active/`.
 
-- [ ] Show a recording of the app in the README (`active/p3-readme-recording/`)
+- [x] Show a recording of the app in the README (`sprints/sprint-008/tasks/p3-readme-recording/`)
 - [ ] Record a full demo run as a fallback (`active/p3-backup-recording/`)
 - [x] Make it obvious that an LLM writes the answers (`sprints/sprint-008/tasks/p3-visible-llm/`)
 

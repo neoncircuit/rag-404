@@ -19,8 +19,8 @@ Someone who opens the project on GitHub sees the app at work without installing 
 - [x] Recorded from the real app and model. Every step happened; waiting is not shortened, or labelled
 - [x] The page asked no other host for anything while recording
 - [x] James has seen it and agrees
-- [ ] It plays near the top of `README.md` on GitHub
+- [x] It plays near the top of `README.md` on GitHub
 
 ## Status
 
-`in review`: the clip is in `README.md`; how it plays on the public page can only be checked after the push
+`done`
