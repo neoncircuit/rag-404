@@ -13,4 +13,4 @@ live in `tasks/` beside this file.
 Anything started but not finished, with the reason. Carried-over items should appear
 in the next sprint.
 
-- <task-slug> — <reason>
+- `p3-backup-recording`: James has not rehearsed and recorded it yet. No sprint is open yet.

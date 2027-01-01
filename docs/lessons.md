@@ -616,3 +616,7 @@ Tested against two CDC public domain documents: the 2016 opioid prescribing guid
 - **Patterns find missing facts, not false ones**: they counted no false statement in 36 summaries; reading found 34 (`p2-better-summaries`, 2027-01-01).
   - **Why:** A pattern looks for the mistakes one thought of before. The model swapped people, split a trial in two, and took the print date of a page for the date of the judgment.
   - **How to apply:** Count with patterns to compare runs, then read every text and look up doubtful statements before deciding. Write each counted mistake down, so that somebody else can check it.
+
+- **A status that comes with the result comes too late**: the page said "Searching your documents…" until the first word of the answer, although the model had been at work for more than a second (`p3-visible-llm`, 2027-01-01).
+  - **Why:** The server sent the sources together with the first word, so the page could not know that the search was over. Every test passed, because the order of the events was right. Someone who watched the app could not tell that an AI model answers.
+  - **How to apply:** Send each step when it is done, even if there is no text yet. Say in plain words what works and when, and ask someone who does not know the code what they think is happening.
