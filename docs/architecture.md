@@ -175,7 +175,7 @@ flowchart LR
 
 ## Document summaries
 
-`src/rag/summarizer.py` reads every chunk of a document, not only similar ones. Partial summaries come from the document too, so they are treated as untrusted.
+`src/rag/summarizer.py` reads every chunk of a document, not only similar ones; `src/rag/summary_steps.py` holds the steps with the model. Partial summaries come from the document too, so they are treated as untrusted.
 
 ```mermaid
 flowchart LR
@@ -190,7 +190,7 @@ flowchart LR
 ```
 
 - A document that fits in one section is summarized directly.
-- **Fact sheet** (`summaries.document_context`, off by default, `src/rag/summary_facts.py`): without it, a section is read without knowing which case the document is about. Switched on, the model first fills in a form from the start and the end of the document: title, parties, citation, year, court, outcome. The sheet goes with every section and with the final text. It is written from the document, so it is wrapped as untrusted, and the parts it is made from have passed layer 2. It is left out for a document of one section and for several documents at once. It is still being measured (`p2-better-summaries`), with `scripts/eval_summaries.py`.
+- **Fact sheet** (`summaries.document_context`, on since 2027-01-01, `src/rag/summary_facts.py`): without it, a section is read without knowing which case the document is about. Switched on, the model first fills in a form from the start and the end of the document: title, parties, citation, year, court, outcome. The sheet goes with every section and with the final text. It is written from the document, so it is wrapped as untrusted, and the parts it is made from have passed layer 2. It is left out for a document of one section and for several documents at once. Measured with `scripts/eval_summaries.py`: fewer false statements, about 45% longer (`docs/evaluation.md`, Facts in Summaries).
 - Section size counts 2 bytes per token, although English has about 4: Ollama cuts longer prompts without an error.
 - The topic check of layer 4 does not apply, because there is no question.
 - Parts that were filtered out, or that the model wrote nothing about, are counted in a warning.

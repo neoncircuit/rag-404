@@ -20,15 +20,15 @@ A summary names the document's own case or subject, year, court and outcome corr
 ## Acceptance Criteria
 
 - [x] `data/eval/summary_facts.jsonl` and `scripts/eval_summaries.py`, logged in MLflow, with tests for the scoring.
-- [ ] Measured before and after on the same documents, 3 runs each.
+- [x] Measured before and after on the same documents, 3 runs each.
 - [x] The feature can be switched, is tested on and off, and off gives the same prompts as before.
 - [x] No prompt is larger than the context, also with the additions (test).
-- [ ] Time per summary before and after is reported.
-- [ ] Docs updated. `make check` passes.
+- [x] Time per summary before and after is reported.
+- [x] Docs updated. `make check` passes.
 
 ## Status
 
-`in-progress`
+`review`
 
 ## Outcome
 

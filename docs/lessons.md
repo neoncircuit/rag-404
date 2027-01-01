@@ -612,3 +612,7 @@ Tested against two CDC public domain documents: the 2016 opioid prescribing guid
 - **A made-up fact needs a check in code, and a demo needs the questions people ask**: an overview written by the model said that a judge found no intent, about a person convicted on both charges (`p2-document-overview`, 2026-12-30).
   - **Why:** The model saw only the last page, where the verdict does not stand, and filled the line anyway. No question of the set noticed it; reading every overview did. The feature itself came from an interview demo that failed on "What is Lim Djoe Phing's profession?" after all scripted questions had passed: the article says "the defendant, a neurosurgeon" without the name.
   - **How to apply:** Ask for a statement that must be true as a quote, and let code check that the quote exists. Read what the model stores, not only the answers. Before a demo, try who, what and when questions, also after a summary in the same chat.
+
+- **Patterns find missing facts, not false ones**: they counted no false statement in 36 summaries; reading found 34 (`p2-better-summaries`, 2027-01-01).
+  - **Why:** A pattern looks for the mistakes one thought of before. The model swapped people, split a trial in two, and took the print date of a page for the date of the judgment.
+  - **How to apply:** Count with patterns to compare runs, then read every text and look up doubtful statements before deciding. Write each counted mistake down, so that somebody else can check it.

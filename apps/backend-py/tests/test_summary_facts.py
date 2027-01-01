@@ -23,7 +23,7 @@ def reply(prompt: str) -> list[str]:
 def make(tmp_path: Path, llm: FakeLLM, texts: list[str], enabled: bool = True):
     """Pipeline with the fact sheet on or off."""
     pipeline = make_pipeline(tmp_path, llm, texts)
-    pipeline._summarizer._facts = FactSheet({"enabled": enabled, "max_tokens": 200})
+    pipeline._summarizer._steps.facts = FactSheet({"enabled": enabled, "max_tokens": 200})
     return pipeline
 
 
@@ -103,3 +103,8 @@ def test_stop_works_while_the_sheet_is_written(tmp_path: Path) -> None:
 
 def test_sheet_is_off_without_a_setting() -> None:
     assert FactSheet({}).enabled is False
+
+
+def test_project_setting_switches_it_on() -> None:
+    """Switched on after the measurement in docs/evaluation.md."""
+    assert FactSheet().enabled is True

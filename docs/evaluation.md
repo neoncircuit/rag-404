@@ -484,3 +484,44 @@ python scripts/eval_overviews.py --use confirm --overview
 - One answer got worse: the drug class of metformin.
 - Switched on by default on 2026-12-31 after these runs.
 - The author of the feature wrote the questions, and nobody else has checked them. Not measured: the setup `full`, several documents in one store, llama.cpp, other models.
+
+## Facts in Summaries
+
+`data/eval/summary_facts.jsonl` has the facts that a summary of each of 7 real documents should state, such as the accused, the court, the year and the outcome. They were written from the documents before the change. `scripts/eval_summaries.py` summarizes each document three times and looks for them. It measures `summaries.document_context` (`docs/architecture.md`, Document summaries).
+
+```mermaid
+flowchart LR
+    T[Law article: adjust the wording] --> M[6 other documents, 3 summaries each]
+    M --> P[Patterns count the facts]
+    M --> R[Reading counts false statements]
+```
+
+Measure it (needs Ollama and the real documents; run inside `apps/backend-py/`; without `--context` for the comparison):
+
+```bash
+python scripts/eval_summaries.py --context
+```
+
+### Result (2027-01-01, `qwen2.5:7b`, 6 documents, 18 summaries each)
+
+| Fact sheet | Facts found, three runs | Together | Seconds per summary | MLflow run |
+|---|---|---|---|---|
+| off | 31, 33, 33 of 40 | 97 of 120 | 217 | `01cab132780649daa2f9ae0139436d3f` |
+| on | 37, 37, 32 of 40 | 106 of 120 | 313 | `71a3addc51974b9aaa085a133fe45106` |
+
+The patterns found no false outcome in either setup. They cannot see most mistakes, so all 36 summaries were read and doubtful statements were looked up in the documents:
+
+| Counted by reading, not in MLflow | off | on |
+|---|---|---|
+| Summaries with a false statement about a person, date, figure or decision | 13 of 18 | 7 of 18 |
+| Such statements together | 25 | 9 |
+| Summaries with a sentence cut off in the middle | 1 of 18 | 5 of 18 |
+
+- Without the sheet, summaries told one murder trial as two cases, dated a judgment from 1972 to September 2026 (the print date on its pages; twice, once with a remark that this cannot be right), called the victim's father guilty of the killing, and gave a heart limit of 1.0% instead of under 40% three times.
+- With the sheet, the main outcome and the year of the own case were right in all 18 summaries. Mistakes that are left: the victim Lim Hock Soon, a man, is "her" (twice), the victim is the employer of the accused, and the wrong accused is identified at the parade.
+- The sheet costs something. A summary takes about 45% longer. No summary of *Constance Chee* says that she was also convicted of kidnapping, probably because the sheet has room for one outcome; one even says that this was left open. The share of diabetics with retinopathy (33.8%) is missing in all three summaries of the study; without the sheet it is missing in two.
+- Cut sentences come from partial summaries that reach their length limit. The final text copies them.
+- Years of cited cases: none was wrong in these 36 summaries. On the law article it still happens: a summary in the app after the switch dated *Alcock* to 1990 instead of 1991.
+- The law article was used to adjust the wording, so it is no result: with the sheet, the year of its case was right in 3 of 3 summaries, at 143 to 154 seconds each (`2b431eb4b0d94db48a4abb12cfa0a115`). None names the judge, and all say that the case, not only the operation, "took place" in 1985.
+- Switched on by default on 2027-01-01 after these runs.
+- The reading was done by the AI assistant that built the feature, and it knew which setup it read. Nobody else has checked the count. Not measured: llama.cpp, other models, several documents at once.

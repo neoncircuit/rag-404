@@ -13,6 +13,7 @@ from src.handlers.error_handler import ModelLoadError, SecurityValidationError
 from src.rag.answer_stream import Progress
 from src.rag.chunker import Chunk
 from src.rag.pipeline import RAGPipeline
+from src.rag.summary_facts import FactSheet
 from src.rag.vectorstore import ChromaVectorStore
 from src.utils.mlflow_client import MLflowClient
 
@@ -46,13 +47,15 @@ class FakeLLM:
 
 
 def make_pipeline(tmp_path: Path, llm: FakeLLM, texts: list[str]) -> RAGPipeline:
-    """Pipeline with a real store and all layers on the project's settings."""
+    """Pipeline with a real store and all layers on the project's settings, but without a fact sheet."""
     store = ChromaVectorStore(persist_directory=str(tmp_path / "chroma"))
     chunks = [Chunk(content=text, document_id="doc", chunk_index=index) for index, text in enumerate(texts)]
     if chunks:
         # Stored backwards, so reading order cannot come from Chroma
         store.add_documents(chunks[::-1], [[0.1, 0.2]] * len(chunks))
-    return RAGPipeline(llm, MagicMock(), vectorstore=store, mlflow_client=MLflowClient(enabled=False))
+    pipeline = RAGPipeline(llm, MagicMock(), vectorstore=store, mlflow_client=MLflowClient(enabled=False))
+    pipeline._summarizer._steps.facts = FactSheet({"enabled": False})
+    return pipeline
 
 
 def clauses(count: int, size: int = 480) -> list[str]:

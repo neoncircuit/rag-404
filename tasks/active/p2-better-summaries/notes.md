@@ -1,6 +1,6 @@
 # Notes
 
-State on 2026-12-30: built, tested, switched off. The measurement that decides about switching it on is still missing.
+State on 2027-01-01: built, tested, measured, and switched on after James agreed.
 
 ## Findings
 
@@ -19,9 +19,20 @@ State on 2026-12-30: built, tested, switched off. The measurement that decides a
 - Still wrong: years of cited cases are invented. *Alcock* was dated 1988 and 1990, right is 1991. The patterns do not see this, so the summaries must be read.
 - Two measurements were lost when WSL ran out of memory. The script now saves after every document.
 
-## Next
+## Measurement on 2027-01-01
 
-1. `python scripts/eval_summaries.py`, then the same with `--context` (six documents, 3 runs each).
-2. Read all summaries, and count wrong years of cited cases by hand.
-3. James decides about switching it on. About 50 seconds more per summary on the article.
-4. `src/rag/summarizer.py` has 257 lines, over the limit of about 200 (rule 13). Move the prompts or the combining out before the review.
+Runs `01cab132` (off) and `71a3addc` (on), commit `ff27139`, results in `docs/evaluation.md`. Counted false statements, each looked up in the document. Numbers are the summary of that document.
+
+| Document | Off | On |
+|---|---|---|
+| wong-mimi | 1: Chieko is the accused's daughter; decided in September 2026; the first appellant threw the liquid. 2: two men; her sister threw it; decided in September 2026. 3: the husband was there; a separate legal case | 1: victim is the employer; Chieko identified Wong Mimi at the parade. 2: found guilty with another individual |
+| took-leng-how | 1: two cases; the mother lived with Kelvin Eng. 2: last seen on 10 September | none |
+| constance-chee | 1: decision on the killing deferred. 2: Neo found guilty; Sindee is Neo's wife; Kittiduangrat is an ex-partner who abducted her; the accused exploited Sindee. 3: four doctors made the psychiatric report; Sindee's workplace | 2: kidnapping left open. 3: the accused took her own daughter |
+| tan-chor-jin | 3: Ah Chwee helped to plan it; the 3 am return and the robbery at about 7 am are one event | 1: victim is a woman. 2: gun found near where he was last seen with the victim. 3: victim is a woman; the car change is on 14 February |
+| norvasc | 1: limit 1.0%; no effect on heart muscle. 2: limit 1.0%. 3: limit 1.0% | none |
+| retinopathy | 1: 3,280 participants (only the Malays) | none |
+| Together | 25 in 13 summaries | 9 in 7 summaries |
+
+Cut off in the middle of a sentence: off norvasc 2; on constance-chee 1 and 3, tan-chor-jin 1, 2 and 3.
+
+Two leftovers of the prompt with the sheet: "Part 1" and "Part 2" are still mentioned in took-leng-how 1 and norvasc 2, and the medicine leaflet "does not pertain to any court case" (norvasc 1 and 2).

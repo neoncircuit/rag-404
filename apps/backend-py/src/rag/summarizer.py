@@ -7,7 +7,7 @@ from __future__ import annotations
 import time
 from collections.abc import Generator
 
-from src.handlers.error_handler import ModelLoadError, SecurityValidationError
+from src.handlers.error_handler import SecurityValidationError
 from src.llm.base import LocalLLMBase
 from src.prompt_engineering.templates import RAGPromptTemplate
 from src.rag.answer_stream import AnswerStream
@@ -16,8 +16,8 @@ from src.rag.document_guard import removal_notes
 from src.rag.output_validator import OutputValidator
 from src.rag.pdf_regions import label_region
 from src.rag.retrieval_filter import RetrievalSecurityFilter
-from src.rag.summary_facts import FactSheet
-from src.rag.summary_sections import BYTES_PER_TOKEN, group_texts, split_chunks, text_size
+from src.rag.summary_sections import BYTES_PER_TOKEN, group_texts, split_chunks
+from src.rag.summary_steps import SummarySteps
 from src.rag.vectorstore import ChromaVectorStore
 from src.utils.mlflow_client import MLflowClient
 
@@ -54,12 +54,10 @@ class DocumentSummarizer:
         """
         self._llm = llm
         self._vectorstore = vectorstore
-        self._template = template
         self._filter = retrieval_filter
-        self._assembler = context_assembler
         self._validator = output_validator
         self._mlflow = mlflow
-        self._facts = FactSheet()
+        self._steps = SummarySteps(llm, template, context_assembler)
 
     def run(self, stream: AnswerStream, document_id: str | None, temperature: float) -> Generator[str, None, None]:
         """
@@ -97,11 +95,11 @@ class DocumentSummarizer:
                 raise SecurityValidationError("retrieval", "Every part of the document was filtered out")
             sections = group_texts(kept, limit)
             facts = ""
-            if self._facts.enabled and len(sections) > 1 and len({chunk.document_id for chunk in chunks}) == 1:
+            if self._steps.facts.enabled and len(sections) > 1 and len({chunk.document_id for chunk in chunks}) == 1:
                 stream.set_progress("read", 1, len(sections))
-                facts = yield from self._write_facts(kept, limit)
+                facts = yield from self._steps.write_facts(kept, limit)
             if facts:
-                limit = self._facts.limit(limit)
+                limit = self._steps.facts.limit(limit)
                 sections = group_texts(kept, limit)
             self._mlflow.log_params(
                 {
@@ -113,7 +111,7 @@ class DocumentSummarizer:
                 }
             )
 
-            prompt, skipped = yield from self._read_sections(
+            prompt, skipped = yield from self._steps.read_sections(
                 stream, sections, facts, limit, output_tokens // 2, temperature
             )
             unused = total - len(kept) + skipped
@@ -139,119 +137,3 @@ class DocumentSummarizer:
                     "output_validation_passed": int(result.passed),
                 }
             )
-
-    def _write_facts(self, texts: list[str], limit: int) -> Generator[str, None, str]:
-        """
-        Let the model write the fact sheet from the start and the end of the document.
-
-        Returns:
-            The sheet, wrapped as untrusted text. Empty if the model wrote nothing.
-        """
-        prompt = self._harden(self._facts.sheet_prompt(self._wrap(self._facts.request(texts, limit))))
-        text = yield from self._write(prompt, self._facts.max_tokens, 0.0)
-        return self._wrap(text) if text else ""
-
-    def _read_sections(
-        self,
-        stream: AnswerStream,
-        sections: list[list[str]],
-        facts: str,
-        limit: int,
-        max_tokens: int,
-        temperature: float,
-    ) -> Generator[str, None, tuple[str, int]]:
-        """
-        Turn the sections into the prompt for the final text. A single section needs no partial summary.
-
-        Returns:
-            The prompt, empty if the model wrote nothing, and the number of parts it wrote nothing about.
-        """
-        if len(sections) == 1:
-            return self._section_prompt(sections[0], facts), 0
-        summaries = []
-        skipped = 0
-        for index, section in enumerate(sections, start=1):
-            stream.set_progress("read", index, len(sections))
-            text = yield from self._write(self._section_prompt(section, facts), max_tokens, temperature)
-            if text:
-                summaries.append(text)
-            else:
-                skipped += len(section)
-        if not summaries:
-            return "", skipped
-        summaries = yield from self._shorten(stream, summaries, facts, limit, max_tokens, temperature)
-        return self._combine_prompt(summaries, facts), skipped
-
-    def _section_prompt(self, texts: list[str], facts: str) -> str:
-        """
-        Build the prompt for document text, hardened by layer 3.
-        """
-        text = self._wrap("\n\n".join(texts))
-        if facts:
-            return self._harden(self._facts.section_prompt(facts, text))
-        return self._harden(self._template.format_summarize_chunk(text))
-
-    def _combine_prompt(self, summaries: list[str], facts: str) -> str:
-        """
-        Build the prompt for partial summaries. They come from the document, so they are not trusted either.
-        """
-        texts = [self._wrap(text) for text in summaries]
-        if facts:
-            return self._harden(self._facts.final_prompt(facts, texts))
-        return self._harden(self._template.format_summarize_final(texts))
-
-    def _wrap(self, text: str) -> str:
-        """
-        Mark text as untrusted content.
-        """
-        return self._assembler.wrap_context(text) if self._assembler.enabled else text
-
-    def _harden(self, prompt: str) -> str:
-        """
-        Put the security rules before a prompt.
-        """
-        return self._assembler.harden_system_prompt(prompt) if self._assembler.enabled else prompt
-
-    def _write(self, prompt: str, max_tokens: int, temperature: float) -> Generator[str, None, str]:
-        """
-        Generate text that is not shown.
-
-        Yields:
-            Empty text once before and after each token, so progress shows at once and the caller can stop.
-
-        Returns:
-            The generated text.
-        """
-        yield ""
-        tokens = []
-        for token in self._llm.generate_stream(prompt, max_tokens=max_tokens, temperature=temperature):
-            tokens.append(token)
-            yield ""
-        return "".join(tokens).strip()
-
-    def _shorten(
-        self, stream: AnswerStream, summaries: list[str], facts: str, limit: int, max_tokens: int, temperature: float
-    ) -> Generator[str, None, list[str]]:
-        """
-        Combine neighbouring summaries until all fit in one prompt.
-
-        Returns:
-            Fewer summaries, or the same ones if they fit already.
-        """
-        while len(summaries) > 1 and sum(map(text_size, summaries)) > limit:
-            groups = group_texts(summaries, limit)
-            if len(groups) == len(summaries):
-                # Pairs always make progress
-                groups = [summaries[at : at + 2] for at in range(0, len(summaries), 2)]
-            shorter = []
-            for index, group in enumerate(groups, start=1):
-                stream.set_progress("combine", index, len(groups))
-                if len(group) == 1:
-                    shorter.extend(group)
-                    continue
-                text = yield from self._write(self._combine_prompt(group, facts), max_tokens, temperature)
-                if not text:
-                    raise ModelLoadError(self._llm.model_name, "wrote no text while combining summaries")
-                shorter.append(text)
-            summaries = shorter
-        return summaries

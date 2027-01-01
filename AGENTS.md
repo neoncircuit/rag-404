@@ -82,7 +82,7 @@ src/
                   passage_search (the search step of both answer paths), bm25_retriever (hybrid/RRF), reranker, hyde, query_rewriter,
                   chat_history (how much of a long chat fits in the prompt), ocr (optional),
                   document_types (suggested or corrected label of a document), document_marks (keeps documents apart in the prompt),
-                  document_names (finds the court cases that a question names), summary_facts (fact sheet for the steps of a summary),
+                  document_names (finds the court cases that a question names), summary_steps (partial summaries and combining them), summary_facts (fact sheet for the steps of a summary),
                   document_overview (who, what and when of a document, written once and given to every question);
                   security layers: content_validator, input_sanitizer, retrieval_filter, context_assembler, output_validator
   eval/           judge backends (JudgeBase: ollama, gemini, anthropic) + retrieval/refusal metrics + judge retry
