@@ -28,7 +28,7 @@ A summary names the document's own case or subject, year, court and outcome corr
 
 ## Status
 
-`review`
+`done`
 
 ## Outcome
 
