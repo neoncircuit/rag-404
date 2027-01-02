@@ -55,7 +55,6 @@ Closed 2027-01-02, goal partly met. See `sprints/sprint-008/sprint.md`.
 
 - [ ] `p3-backup-recording` — James rehearses `docs/deck_notes.md` and `docs/demo_script.md` once, timed and aloud, with Wi-Fi off in Windows for step 5, then records a full run as a fallback. Afterwards remove "not made yet" from the script. Task: `sprints/sprint-008/tasks/p3-backup-recording/`
 - [ ] `p2-summary-cut-sentences` — found while measuring summaries: 5 of 18 contain a sentence that stops in the middle, because partial summaries reach their length limit. Needs another measurement
-- [ ] `p2-overview-citation` — found on 2027-01-01: if a judgment has no citation, the overview can make one up after the example in the prompt (`[2010] 1 ABC 22`), and every question gets that overview. Keep a citation only if it stands in the document, as is done for quotes
 
 ## Deferred
 

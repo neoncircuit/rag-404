@@ -1,9 +1,9 @@
-# Current Sprint: `sprint-NNN`
+# Current Sprint: `sprint-009`
 
-**Sprint:** `sprint-NNN`
-**Status:** `IDLE`
-**Dates:** <YYYY-MM-DD> → <YYYY-MM-DD>
-**Goal:** <The single outcome this sprint delivers, in one sentence.>
+**Sprint:** `sprint-009`
+**Status:** `ACTIVE`
+**Dates:** 2027-01-02 → open
+**Goal:** The model is never given a made-up case citation or year of decision together with a question or a summary.
 
 > `Status: IDLE` means no sprint is running — do not invent scope.
 > `Status: ACTIVE` means work the tasks listed below.
@@ -12,14 +12,14 @@
 
 Each entry maps to a folder in `tasks/active/`.
 
-- [ ] <Task name> (`active/<task-slug>/`)
+- [ ] Drop citations that the model made up (`active/p2-overview-citation/`)
 
 ## Constraints
 
 Rules that apply to every task in this sprint.
 
-- <e.g., "No database schema changes this sprint">
-- <e.g., "Backward compatibility with existing sessions is mandatory">
+- No new wording in `config/prompt_templates.yaml`: the measured results belong to the present wording.
+- Files in `data/samples/` belong to James. Do not change, move or commit them.
 
 ## Blockers
 
@@ -39,8 +39,8 @@ Mid-sprint calls worth remembering. One line each.
 2. Work **only** on tasks listed under "Sprint Tasks".
 3. Track progress in `tasks/active/<task-slug>/task.md`; keep scratch context in `notes.md`.
 4. On completion: fill in the task's `Outcome`, move the folder to
-   `tasks/sprints/sprint-NNN/tasks/<task-slug>/`, tick the entry here, and log it in
-   `tasks/sprints/sprint-NNN/completed.md`.
+   `tasks/sprints/sprint-009/tasks/<task-slug>/`, tick the entry here, and log it in
+   `tasks/sprints/sprint-009/completed.md`.
 5. Do **not** pull work from `tasks/todo.md` unless explicitly told to.
 6. Add blockers here immediately; do not work around them silently.
 7. At sprint close, write the retrospective before starting anything new.
