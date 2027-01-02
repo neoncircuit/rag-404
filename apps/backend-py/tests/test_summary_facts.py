@@ -68,6 +68,26 @@ def test_empty_sheet_is_left_out(tmp_path: Path) -> None:
     assert all("fact sheet" not in prompt.lower() for prompt in llm.prompts[1:])
 
 
+def test_made_up_citation_and_year_are_left_out_of_the_sheet(tmp_path: Path) -> None:
+    """The model once took the example of the prompt for a judgment without a citation."""
+    good = "Title: A v B\nCitation of that case: [1993] 3 SLR 317"
+    bad = "Also cited: [2017] 1 ABC 512\nYear of the decision: 2017"
+    llm = FakeLLM(lambda prompt: [f"{good}\n{bad}"] if "fact sheet about" in prompt else ["Fine."])
+    texts = [*clauses(29), "See [1993] 3\nSLR 317."]
+    list(make(tmp_path, llm, texts).summarize_document("doc"))
+    assert len(llm.prompts) > 2
+    for prompt in llm.prompts[1:]:
+        assert (
+            f">\n{good}\n</retrieved_content>" in prompt and "ABC 512" not in prompt and "decision: 2017" not in prompt
+        )
+
+
+def test_sheet_with_nothing_left_is_left_out(tmp_path: Path) -> None:
+    llm = FakeLLM(lambda prompt: ["Citation: [2017] 1 ABC 512"] if "fact sheet about" in prompt else ["Fine."])
+    list(make(tmp_path, llm, clauses(30)).summarize_document("doc"))
+    assert all("fact sheet" not in prompt.lower() for prompt in llm.prompts[1:])
+
+
 @pytest.mark.parametrize("context_size", [2048, 4096, 16384])
 def test_no_prompt_is_larger_than_the_context(tmp_path: Path, context_size: int) -> None:
     llm = FakeLLM(lambda prompt: ["word " * 200], context_size)

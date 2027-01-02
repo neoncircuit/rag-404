@@ -11,6 +11,7 @@ from dataclasses import replace
 from config import get_model_config, get_prompt_config
 from src.llm.base import LocalLLMBase
 from src.rag.chunker import Chunk
+from src.rag.citation_check import drop_unsupported
 from src.rag.context_assembler import ContextAssembler
 from src.rag.pdf_regions import OVERVIEW
 from src.rag.retrieval_filter import RetrievalSecurityFilter
@@ -122,10 +123,12 @@ class DocumentOverviews:
             return results
         found = []
         for document_id in list(dict.fromkeys(result.chunk.document_id for result in results))[: self._max_documents]:
-            first = self._store.get_index_chunks(document_id)[:1]
-            text = first[0].metadata.get(TEXT) if first else None
-            if text:
-                kept = {key: first[0].metadata[key] for key in KEPT_METADATA if key in first[0].metadata}
+            chunks = self._store.get_index_chunks(document_id)
+            metadata = chunks[0].metadata if chunks else {}
+            # Checked here and not when it is written, so overviews stored earlier are corrected too
+            text = drop_unsupported(metadata.get(TEXT, ""), "\n".join(chunk.content for chunk in chunks))
+            if text.strip():
+                kept = {key: metadata[key] for key in KEPT_METADATA if key in metadata}
                 chunk = Chunk(content=text, metadata={**kept, "region": OVERVIEW}, document_id=document_id)
                 found.append(RetrievalResult(chunk=chunk, score=0.0))
         return [*results, *self._filter.filter_results(found)]

@@ -190,7 +190,7 @@ flowchart LR
 ```
 
 - A document that fits in one section is summarized directly.
-- **Fact sheet** (`summaries.document_context`, on since 2027-01-01, `src/rag/summary_facts.py`): without it, a section is read without knowing which case the document is about. Switched on, the model first fills in a form from the start and the end of the document: title, parties, citation, year, court, outcome. The sheet goes with every section and with the final text. It is written from the document, so it is wrapped as untrusted, and the parts it is made from have passed layer 2. It is left out for a document of one section and for several documents at once. Measured with `scripts/eval_summaries.py`: fewer false statements, about 45% longer (`docs/evaluation.md`, Facts in Summaries).
+- **Fact sheet** (`summaries.document_context`, on since 2027-01-01, `src/rag/summary_facts.py`): without it, a section is read without knowing which case the document is about. Switched on, the model first fills in a form from the start and the end of the document: title, parties, citation, year, court, outcome. The sheet goes with every section and with the final text. It is written from the document, so it is wrapped as untrusted, and the parts it is made from have passed layer 2. Lines with a made-up citation or year of decision are left out first, with the same check as for the overview (`src/rag/citation_check.py`, see [Overview of a document](#overview-of-a-document)). The sheet is left out for a document of one section and for several documents at once. Measured with `scripts/eval_summaries.py`: fewer false statements, about 45% longer (`docs/evaluation.md`, Facts in Summaries).
 - Section size counts 2 bytes per token, although English has about 4: Ollama cuts longer prompts without an error.
 - The topic check of layer 4 does not apply, because there is no question.
 - Parts that were filtered out, or that the model wrote nothing about, are counted in a warning.
@@ -628,14 +628,16 @@ flowchart LR
     A[Document added, layer 1] --> B[Start and end of the text] --> C[Layers 2 and 3] --> D[Model writes the overview and copies the outcome] --> K[Keep the outcome only if it is a real quote] --> E[(Stored with the first passage)]
     Q[Question] --> S[Search and layer 2]
     S -->|no passage| R[Refusal]
-    S -->|passages| P[Add the overview of up to 2 documents] --> L[Layer 2 again] --> M[Layer 3, answer, layer 4]
+    S -->|passages| P[Add the overview of up to 2 documents] --> Y[Leave out citations and years of decision that are not in the document] --> L[Layer 2 again] --> M[Layer 3, answer, layer 4]
     E --> P
 ```
 
 - It is text of a model. The prompt says so and tells the model to trust the passages if they differ. The page lists it as "overview written by the AI", shows all of it, and says that it is no quote.
 - It is no evidence by itself. If the search finds no passage, the app refuses as before.
 - `query()` and `query_stream()` use the same step.
-- The outcome is asked for separately and kept only if it stands in the document word for word. In a trial the model had made up what the judge found about a convicted person. The quote can still be a useless one. The other lines are not checked.
+- The outcome is asked for separately and kept only if it stands in the document word for word. In a trial the model had made up what the judge found about a convicted person. The quote can still be a useless one.
+- **Made-up citations** (`src/rag/citation_check.py`): the prompt shows an example, `[2010] 1 ABC 22`, and for a judgment without a citation the model invented `[2017] 1 ABC 512`. A line with a citation is given to the model only if the citation stands in the document, and the line "Year of the decision" only if its year does. Letters and whole numbers must be the same and in the same order. Spaces, line breaks, brackets and dots make no difference. The check runs with every question and not when the overview is written, so overviews that were stored earlier are corrected too. It has no switch of its own.
+- The check does not see a citation that stands in the document but belongs to another case, a year of decision that stands there for another reason, or a citation without brackets around the year. The other lines are not checked.
 - Only the start and the end of a long document are read, so a person who appears only in the middle is missing.
 - Documents that were added before get one when the same file is added again. An overview is kept until the model, its length or the wording changes. If the model fails, the document is added without one.
 - It is deleted together with the document.

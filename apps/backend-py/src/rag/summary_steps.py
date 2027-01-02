@@ -10,6 +10,7 @@ from src.handlers.error_handler import ModelLoadError
 from src.llm.base import LocalLLMBase
 from src.prompt_engineering.templates import RAGPromptTemplate
 from src.rag.answer_stream import AnswerStream
+from src.rag.citation_check import drop_unsupported
 from src.rag.context_assembler import ContextAssembler
 from src.rag.summary_facts import FactSheet
 from src.rag.summary_sections import group_texts, text_size
@@ -39,10 +40,11 @@ class SummarySteps:
         Let the model write the fact sheet from the start and the end of the document.
 
         Returns:
-            The sheet, wrapped as untrusted text. Empty if the model wrote nothing.
+            The sheet without made-up citations, wrapped as untrusted text. Empty if nothing is left.
         """
         prompt = self._harden(self.facts.sheet_prompt(self._wrap(self.facts.request(texts, limit))))
         text = yield from self._write(prompt, self.facts.max_tokens, 0.0)
+        text = drop_unsupported(text, "\n".join(texts)).strip()
         return self._wrap(text) if text else ""
 
     def read_sections(

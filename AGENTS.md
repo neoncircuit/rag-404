@@ -83,7 +83,8 @@ src/
                   chat_history (how much of a long chat fits in the prompt), ocr (optional),
                   document_types (suggested or corrected label of a document), document_marks (keeps documents apart in the prompt),
                   document_names (finds the court cases that a question names), summary_steps (partial summaries and combining them), summary_facts (fact sheet for the steps of a summary),
-                  document_overview (who, what and when of a document, written once and given to every question);
+                  document_overview (who, what and when of a document, written once and given to every question),
+                  citation_check (leaves out citations that the model made up in an overview or a fact sheet);
                   security layers: content_validator, input_sanitizer, retrieval_filter, context_assembler, output_validator
   eval/           judge backends (JudgeBase: ollama, gemini, anthropic) + retrieval/refusal metrics + judge retry
   prompt_engineering/  templates, few-shot, chaining
