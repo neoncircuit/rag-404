@@ -51,10 +51,15 @@ Closed 2027-01-01, goal partly met. See `sprints/sprint-007/sprint.md`.
 
 Closed 2027-01-02, goal partly met. See `sprints/sprint-008/sprint.md`.
 
-## Left over from Sprints 007 and 008 — no sprint yet
+## Sprint 009 — Made-up citations
+
+Closed 2027-01-03. See `sprints/sprint-009/sprint.md`.
+
+## Left over from Sprints 007 to 009 — no sprint yet
 
 - [ ] `p3-backup-recording` — James rehearses `docs/deck_notes.md` and `docs/demo_script.md` once, timed and aloud, with Wi-Fi off in Windows for step 5, then records a full run as a fallback. Afterwards remove "not made yet" from the script. Task: `sprints/sprint-008/tasks/p3-backup-recording/`
 - [ ] `p2-summary-cut-sentences` — found while measuring summaries: 5 of 18 contain a sentence that stops in the middle, because partial summaries reach their length limit. Needs another measurement
+- [ ] `p2-document-year` — found on 2027-01-02: the fact sheet of a judgment from 2021 said "Year of the document: 2023 (assumed …)". `citation_check.py` checks citations and the year of decision only. See whether the same check fits this line
 
 ## Deferred
 

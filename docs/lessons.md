@@ -620,3 +620,7 @@ Tested against two CDC public domain documents: the 2016 opioid prescribing guid
 - **A status that comes with the result comes too late**: the page said "Searching your documents…" until the first word of the answer, although the model had been at work for more than a second (`p3-visible-llm`, 2027-01-01).
   - **Why:** The server sent the sources together with the first word, so the page could not know that the search was over. Every test passed, because the order of the events was right. Someone who watched the app could not tell that an AI model answers.
   - **How to apply:** Send each step when it is done, even if there is no text yet. Say in plain words what works and when, and ask someone who does not know the code what they think is happening.
+
+- **An example in a prompt comes back as a fact**: the prompt showed `[2010] 1 ABC 22` as the form of a citation, and for judgments without one `qwen2.5:7b` wrote `[2017] 1 ABC 22` or `[2017] 1 ABC 512` (`p2-overview-citation`, 2027-01-02).
+  - **Why:** The model fills every line it is asked for, and the example is the nearest pattern. The measurement did not notice, because no citation was made up for its documents.
+  - **How to apply:** Test each field with a document that does not have it. Let code compare what can be compared with the document, numbers as a whole, so that `[2006] SGHC 9` does not pass because of `[2006] SGHC 91`.
