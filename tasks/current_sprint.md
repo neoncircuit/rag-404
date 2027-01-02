@@ -12,7 +12,7 @@
 
 Each entry maps to a folder in `tasks/active/`.
 
-- [ ] Drop citations that the model made up (`active/p2-overview-citation/`)
+- [x] Drop citations that the model made up (`sprints/sprint-009/tasks/p2-overview-citation/`)
 
 ## Constraints
 

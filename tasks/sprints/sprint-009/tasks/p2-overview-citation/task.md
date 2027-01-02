@@ -20,17 +20,17 @@ An overview or a fact sheet names a case citation or a year of decision only if 
 
 ## Acceptance Criteria
 
-- [ ] A line of the overview with a citation that is not in the document is left out, and the other lines stay. Tested for `query()` and `query_stream()`
-- [ ] The same holds for the fact sheet of a summary
-- [ ] The line "Year of the decision" is left out if its year is not in the document
-- [ ] The three real lines under Constraints stay, also with a line break inside the citation in the document
-- [ ] `[2006] SGHC 9` is left out if the document only has `[2006] SGHC 91`
-- [ ] A line without a citation or year, such as "Not applicable", stays as it is, and so does the outcome quote
-- [ ] An overview that was stored before this change is corrected without adding the document again (test: put an overview with a made-up citation in the store, then ask)
-- [ ] With the real model, the overview given to a question and the fact sheet contain no made-up citation for `judgment_clinic_rent.txt`, `judgment_ward_transfer.txt` and `judgment_quoting_contract.txt`. `handoff.md` shows the text before and after the check
-- [ ] `python scripts/eval_overviews.py --overview` gives no fewer right answers than the last saved `measure` run with the overview on (`data/outputs/eval/overviews/measure_20261230T152031Z.json`: 44 of 58 in all three runs, 12 of 12 unanswerable questions recognised, no false statements). The result file and MLflow run are named in `handoff.md`
-- [ ] `docs/architecture.md` ("Overview of a document", with its diagram, and "Fact sheet") describes the check
-- [ ] `make check` passes
+- [x] A line of the overview with a citation that is not in the document is left out, and the other lines stay. Tested for `query()` and `query_stream()`
+- [x] The same holds for the fact sheet of a summary
+- [x] The line "Year of the decision" is left out if its year is not in the document
+- [x] The three real lines under Constraints stay, also with a line break inside the citation in the document
+- [x] `[2006] SGHC 9` is left out if the document only has `[2006] SGHC 91`
+- [x] A line without a citation or year, such as "Not applicable", stays as it is, and so does the outcome quote
+- [x] An overview that was stored before this change is corrected without adding the document again (test: put an overview with a made-up citation in the store, then ask)
+- [x] With the real model, the overview given to a question and the fact sheet contain no made-up citation for `judgment_clinic_rent.txt`, `judgment_ward_transfer.txt` and `judgment_quoting_contract.txt`. `handoff.md` shows the text before and after the check
+- [x] `python scripts/eval_overviews.py --overview` gives no fewer right answers than the last saved `measure` run with the overview on (`data/outputs/eval/overviews/measure_20261230T152031Z.json`: 44 of 58 in all three runs, 12 of 12 unanswerable questions recognised, no false statements). The result file and MLflow run are named in `handoff.md`
+- [x] `docs/architecture.md` ("Overview of a document", with its diagram, and "Fact sheet") describes the check
+- [x] `make check` passes
 
 ## Plan
 
@@ -48,8 +48,8 @@ An overview or a fact sheet names a case citation or a year of decision only if 
 
 ## Status
 
-`todo`
+`done`
 
 ## Outcome
 
-Fill in when the task closes.
+A line with a case citation or a year of decision is given to the model only if it stands in the document (`src/rag/citation_check.py`). This holds for overviews, also those stored earlier, and for the fact sheet of a summary. With the real model, three made-up citations in the three test judgments were left out. The measurement stayed at 44 of 58 right answers. A citation without brackets around the year is not checked, and a year stays if it is anywhere in the document.
